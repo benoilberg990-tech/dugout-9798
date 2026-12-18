@@ -74,7 +74,15 @@ export function aiBuy() {
     bf = 0;
   for (let k = 0; k < 220; k++) {
     const p = pick(S.pl);
-    if (p.p !== wk.pos || p.c === c.id || p.c === S.hc || p.pre != null || p.r < wk.eff + 1 || age(p) > 32)
+    if (
+      p.iw ||
+      p.p !== wk.pos ||
+      p.c === c.id ||
+      p.c === S.hc ||
+      p.pre != null ||
+      p.r < wk.eff + 1 ||
+      age(p) > 32
+    )
       continue;
     const fee = ask(p);
     if (fee > c.tb || demand(p, c) > room) continue;
@@ -101,7 +109,9 @@ export function aiBuy() {
 export function aiFree(c) {
   const X = xi(c.id),
     wk = X.xi.slice().sort((x, y) => x.eff - y.eff)[0];
-  const fa = S.pl.filter(p => p.c < 0 && p.p === wk.pos && willing(p, c, X.str)).sort((a, b) => b.r - a.r)[0];
+  const fa = S.pl
+    .filter(p => p.c < 0 && !p.iw && p.p === wk.pos && willing(p, c, X.str))
+    .sort((a, b) => b.r - a.r)[0];
   if (!fa) return '';
   complete(fa, c.id, 0, demand(fa, c), yrsPref(fa));
   return c.d === me().d ? `${nm(fa)} joins ${c.nm} on a free transfer.` : '';
@@ -135,7 +145,11 @@ export function aiWeek(mw) {
 export function bidsForMe() {
   const s = xi(S.hc).str;
   for (const p of squad(S.hc)) {
-    if (p.pre != null || S.msg.some(m => m.act && m.act.k === 'bid' && m.act.pid === p.id && !m.act.done))
+    if (
+      p.iw ||
+      p.pre != null ||
+      S.msg.some(m => m.act && m.act.k === 'bid' && m.act.pid === p.id && !m.act.done)
+    )
       continue;
     const pr = p.ls ? 0.3 : p.r >= s + 1 ? 0.04 : p.r >= s ? 0.015 : 0;
     if (!pr || rnd() >= pr) continue;

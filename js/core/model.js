@@ -87,6 +87,7 @@ export function value(p) {
   v *= ag <= 21 ? 1.2 : ag <= 27 ? 1 : ag <= 29 ? 0.85 : ag <= 31 ? 0.6 : 0.35;
   if (ag <= 23) v *= 1 + Math.max(0, p.pa - p.r) * 0.12;
   if (lastYear(p)) v *= 0.6;
+  if (p.iw >= 6) v *= 0.8; // out for six weeks or more
   return roundFee(Math.max(5000, v));
 }
 export function ask(p) {

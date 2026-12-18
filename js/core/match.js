@@ -2,7 +2,8 @@ import { A, FM, MT, PRICE } from './data.js';
 import { base, byId, club, fmOf, me, msg, nm } from './model.js';
 import { clamp, gauss, ri, rnd } from './rng.js';
 import { S } from './state.js';
-import { lineup } from './team.js';
+import { physio, injure, length, risk } from './injury.js';
+import { bench, benchFor, effAt, lineup } from './team.js';
 import { mtOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 
@@ -41,8 +42,9 @@ export function pois(l) {
   }
   return k;
 }
-export function scorers(X, g) {
-  const ws = X.xi.map(s =>
+// Who scored g goals, from the players on the pitch (slots), at minutes between from and to.
+export function scorers(xs, g, from = 1, to = 90) {
+  const ws = xs.map(s =>
       s.p
         ? { G: 0.02, D: 0.35, M: 1.2, F: 3.2 }[s.pos] *
           (0.4 + (s.p.a[A.sho] * 0.6 + s.p.a[A.otb] * 0.4) / 10) *
@@ -55,7 +57,7 @@ export function scorers(X, g) {
     let x = rnd() * tot,
       j = 0;
     while (j < ws.length - 1 && (x -= ws[j]) > 0) j++;
-    out.push([X.xi[j].p ? X.xi[j].p.id : 0, ri(1, 90)]);
+    out.push([xs[j].p ? xs[j].p.id : 0, ri(from, to)]);
   }
   return out;
 }
@@ -91,14 +93,80 @@ export function expGoals(df, fh, fa, mh, ma) {
     Math.min(4.5, 1.08 * Math.exp(-0.19 * df) * FA.a * FH.c * MA.a * MH.c)
   ];
 }
+// One side's match: the slots on the pitch now, substitutes left, everyone who played.
+function sideOf(cid, X) {
+  const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
+    subs = (cid === S.hc ? bench() : benchFor(cid, X)).filter(p => p && !p.iw && !inXI.has(p.id));
+  return { X, now: X.xi.slice(), subs, used: 0, played: X.xi.slice(), inj: [] };
+}
+// Rating of a side as it stands: its starting rating moved by the changes since kick-off.
+export const strNow = o =>
+  o.X.str + (o.now.reduce((t, s) => t + s.eff, 0) - o.X.xi.reduce((t, s) => t + s.eff, 0)) / 11;
+// A starter is hurt in minute m: the best-fitting substitute comes on (three at most),
+// otherwise the side plays on a man short.
+function hurt(o, i, m) {
+  const sl = o.now[i],
+    p = sl.p,
+    w = injure(p, length());
+  let sub = null,
+    be = -Infinity;
+  if (o.used < 3)
+    for (const x of o.subs) {
+      const e = effAt(x, sl);
+      if (e > be) {
+        be = e;
+        sub = x;
+      }
+    }
+  if (sub) {
+    o.used++;
+    o.subs = o.subs.filter(x => x !== sub);
+    o.now[i] = { ...sl, p: sub, eff: be };
+    o.played.push(o.now[i]);
+  } else o.now[i] = { ...sl, p: null, eff: 0 };
+  o.inj.push([p, w, m, sub]);
+}
 export function play(h, a, rd, d) {
   const fh = fmOf(club(h)),
     fa = fmOf(club(a)),
-    H = weekXI(h, fh) || lineup(h),
-    A = weekXI(a, fa) || lineup(a),
-    [lh, la] = expGoals(H.str - A.str, fh, fa, mtOf(club(h)), mtOf(club(a))),
-    hg = pois(lh),
-    ag = pois(la);
+    mh = mtOf(club(h)),
+    ma = mtOf(club(a)),
+    sd = [sideOf(h, weekXI(h, fh) || lineup(h)), sideOf(a, weekXI(a, fa) || lineup(a))],
+    ev = [];
+  // Each fit starter may be injured once, at a random minute.
+  sd.forEach((o, k) =>
+    o.X.xi.forEach((s, i) => {
+      if (s.p && !s.p.iw && rnd() < risk(s.p)) ev.push([ri(1, 89), k, i]);
+    })
+  );
+  ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  // Goals come period by period between injuries, at the scoring rates of the sides on the pitch.
+  let t = 0,
+    hg = 0,
+    ag = 0;
+  const sc = [],
+    period = to => {
+      if (to <= t) return;
+      const [lh, la] = expGoals(strNow(sd[0]) - strNow(sd[1]), fh, fa, mh, ma),
+        k = (to - t) / 90,
+        gh = pois(lh * k),
+        ga = pois(la * k);
+      sc.push(
+        ...scorers(sd[0].now, gh, t + 1, to).map(x => [...x, 0]),
+        ...scorers(sd[1].now, ga, t + 1, to).map(x => [...x, 1])
+      );
+      hg += gh;
+      ag += ga;
+      t = to;
+    };
+  for (const [m, k, i] of ev) {
+    period(m);
+    hurt(sd[k], i, m);
+  }
+  period(90);
+  sc.sort((x, y) => x[1] - y[1]);
+  const H = { xi: sd[0].played, str: sd[0].X.str },
+    A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
     ca = club(a),
     att = crowd(ch, ca),
@@ -107,9 +175,6 @@ export function play(h, a, rd, d) {
   tab(ch, hg, ag);
   tab(ca, ag, hg);
   for (const X of [H, A]) for (const s of X.xi) if (s.p) s.p.sa++;
-  const sc = [...scorers(H, hg).map(x => [...x, 0]), ...scorers(A, ag).map(x => [...x, 1])].sort(
-    (x, y) => x[1] - y[1]
-  );
   for (const [pid] of sc) {
     const p = byId(pid);
     if (p) p.sg++;
@@ -126,10 +191,14 @@ export function play(h, a, rd, d) {
       ag,
       att,
       mom: mom ? [nm(mom[0]), mom[1], mom[0].c === S.hc] : null,
-      sc: sc.map(([pid, m, s]) => [byId(pid)?.l || 'Own goal', m, s])
+      sc: sc.map(([pid, m, s]) => [byId(pid)?.l || 'Own goal', m, s, pid]),
+      inj: sd.flatMap((o, k) =>
+        o.inj.map(([p, w, m, sub]) => [p.l, m, sub ? sub.l : null, k, p.id, sub ? sub.id : null])
+      )
     };
     if (h === S.hc) S.f.gate += gate;
     myResult(rd);
+    physio(sd[h === S.hc ? 0 : 1].inj, club(h === S.hc ? a : h).nm);
   }
 }
 export function myResult(rd) {
@@ -145,9 +214,10 @@ export function myResult(rd) {
     100
   );
   const mine = m.sc.filter(x => x[2] === (home ? 0 : 1)).map(x => `${x[0]} ${x[1]}'`);
+  const inj = (m.inj || []).filter(x => x[3] === (home ? 0 : 1));
   msg(
     `${club(m.h).nm} ${m.hg}-${m.ag} ${club(m.a).nm}`,
-    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * me().tp) : ''}`
+    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * me().tp) : ''}`
   );
 }
 export const standings = d =>

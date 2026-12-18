@@ -22,7 +22,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   - `model.js` player and club helpers, valuations, wage demands, willingness, history.
   - `team.js` best XI for a formation (`xi`), your own team selection, division averages.
   - `tactics.js` mentality, AI tactics for each match, and the week's cached elevens.
-  - `world.js` world generation. `match.js` matches, ratings, crowds, tables.
+  - `injury.js` injury risk and length, weekly recovery, physio messages.
+  - `world.js` world generation. `match.js` matches (in periods between injuries, with
+    substitutes), ratings, crowds, tables.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets.
   - `season.js` the week (`advance`), board, summer rollover, development, `startCareer`.
   - `save.js` save, load, upgrades for older saves (`migrate`).
@@ -60,7 +62,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
 - Player: `a` attributes (index with `A.pac` etc., 1-20), `r` ability, `pa` hidden potential,
   `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
-  `mr` last five match ratings, `rt`/`rn` season rating total (x10) and games.
+  `mr` last five match ratings, `rt`/`rn` season rating total (x10) and games,
+  `iw` matches still to miss through injury (missing = fit), `in` the injury's name.
 - Club: `d` division (0 Premier, 1 Division One), `rep` reputation, `bal` bank balance,
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
   `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts].
