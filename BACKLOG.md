@@ -36,11 +36,17 @@ change the golden test on purpose (see CLAUDE.md).
   Clubs accept down to about 83% of the asking price because fees are rounded.
 - Cards and suspensions (uses Aggression).
 - Premier Division clubs build up too much cash over several seasons (the richest reach
-  £30m+ by season four). Needs a money sink: wage inflation, ground costs or spending AI.
+  £30m+ by season four, about 10% more since every club has a sponsor). Needs a money sink:
+  wage inflation, ground costs or spending AI.
+- Finances, left from the finance work: board confidence falls to about 10-20 after a
+  relegation, so a relegated club past its limit is sacked within weeks even with the
+  parachute. Contracts have no relegation clause, so Premier wages stay in Division One.
+  AI clubs don't build. The forecast leaves out win bonuses and future signings.
 - AI clubs should sell surplus players and manage wages, not only buy.
-- Board: ask for more money, ground expansion, sacking warnings with more notice.
+- Board: ask for more money. (Ground expansion and earlier overdraft warnings are done.)
 - Scouting: hide other clubs' attributes until scouted (currently all visible, as in CM).
-- A third division, so careers can start lower.
+- A third division, so careers can start lower. Ben raised it after yo-yoing between the two
+  divisions; it was left for its own feature because the yo-yo comes from the gap between them.
 
 - Forwards have no side, so 4-2-4's wingers and 4-3-3's wide forwards cost nothing out of
   place. Giving forwards a side would fix it but changes world generation.

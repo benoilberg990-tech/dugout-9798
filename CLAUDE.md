@@ -30,6 +30,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
     Prices: `value` is what a player is worth, `ask` what an AI club charges another AI club,
     `askOf` what his club charges you (the figure shown everywhere). Keep `askOf` and
     `offerResp` in step.
+  - `finance.js` sponsorship (`offers`, `chooseSpon`; every AI club signs the win bonus deal),
+    parachute payments (`para`), your ground improvements (`PJ`, `startPj`, paid 20% then
+    weekly), each week's money (`weekly`), what the club can afford (`afford`) and the summer
+    forecast (`fcast`). Keep `fcast` in step with `weekly` and the prize money in `rollover`.
   - `season.js` the week (`advance`), board, summer rollover, development, `startCareer`.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
@@ -72,9 +76,15 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `lp` your asking price while he's on your transfer list (missing = his value).
 - Club: `d` division (0 Premier, 1 Division One), `rep` reputation, `bal` bank balance,
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
-  `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts].
+  `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts],
+  `sp` sponsor deal `{k: f/w/t, w weekly, b bonus, y last season, d division, nm}` (missing =
+  none), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
+  limit `od` steps down through the season).
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
-  in progress, `S.f` this season's money, `S.sl` your shortlist (player ids, missing = empty),
+  in progress, `S.f` this season's money (`para`, `spon`, `bld` may be missing in older saves),
+  `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
+  `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
+  `S.sl` your shortlist (player ids, missing = empty),
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

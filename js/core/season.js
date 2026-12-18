@@ -1,4 +1,4 @@
-import { A, AT, DAY, DIV, DM, FIXED, GKONLY, PRICE, TV, W } from './data.js';
+import { A, AT, DIV, DM, FIXED, GKONLY, PRICE, TV, W } from './data.js';
 import { aiWeek, bidsForMe, pending } from './market.js';
 import { play, standings } from './match.js';
 import {
@@ -6,7 +6,6 @@ import {
   bill,
   blankF,
   club,
-  comm,
   demand,
   locked,
   me,
@@ -15,7 +14,6 @@ import {
   od,
   posS,
   rate,
-  runC,
   squad,
   toFree,
   wageFor,
@@ -27,8 +25,20 @@ import { S } from './state.js';
 import { heal, summer } from './injury.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, xi } from './team.js';
-import { age, fmtD, money, now, ord, roundFee, seasonStart, wkDate } from './util.js';
+import { age, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
 import { addYouth, genFree, genFx } from './world.js';
+import {
+  afford,
+  autoSpon,
+  book,
+  fcast,
+  odWeeks,
+  startFin,
+  summerSpon,
+  summerWks,
+  weekly,
+  wkIncome
+} from './finance.js';
 
 export function advance() {
   if (S.over || S.hc < 0) return { ok: false, why: 'over' };
@@ -49,6 +59,7 @@ export function advance() {
   S.bc = {};
   fixSel();
   S.wk++;
+  if (S.wk === 4) autoSpon();
   const rd = S.wk - 4,
     mw = rd >= 0 && rd < 38;
   if (mw) {
@@ -57,20 +68,7 @@ export function advance() {
   }
   endWeek();
   heal();
-  for (const c of S.cl) {
-    const w = bill(c.id),
-      cm = comm(c),
-      rn = runC(c),
-      tv = mw ? TV[c.d] : 0;
-    c.bal += cm + tv - w - rn;
-    if (c.id === S.hc) {
-      const f = S.f;
-      f.com += cm;
-      f.tv += tv;
-      f.wages += w;
-      f.run += rn;
-    }
-  }
+  for (const c of S.cl) weekly(c, mw);
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';
   aiWeek(mw);
@@ -115,9 +113,15 @@ export function humanChecks() {
       S.odw = S.wk;
       msg(
         'Board warning: overdraft',
-        `The bank balance of ${money(c.bal)} is past the agreed overdraft limit of ${money(-od(c))}. The board expect you to raise money quickly.`
+        `The bank balance of ${money(c.bal)} is past the agreed overdraft limit of ${money(-od(c))}. The board expect you to raise money quickly. At this rate they will lose patience in about ${odWeeks()} week${odWeeks() > 1 ? 's' : ''}.`
       );
     }
+  } else if (c.bal < -od(c) * 0.75 && (S.wk - (S.odv ?? -99) >= 6 || S.wk < S.odv)) {
+    S.odv = S.wk;
+    msg(
+      'Board concern: overdraft',
+      `The bank balance of ${money(c.bal)} is close to the agreed overdraft limit of ${money(-od(c))}. Go past it and the board's confidence will fall every week until the balance recovers. The Finances screen shows where the balance should be after the summer.`
+    );
   }
   if (S.conf <= 0) {
     S.over = true;
@@ -131,7 +135,7 @@ export function review() {
     top = squad(S.hc).sort((a, b) => b.sg - a.sg)[0];
   msg(
     'Season review',
-    `${c.nm} finished ${ord(pos)} in the ${DIV[c.d]}.\nThe board's target was: ${S.tgtT}. ${pos <= S.tgt ? 'They are pleased.' : 'They are disappointed.'}${c.d === 1 && pos <= 3 ? '\nPROMOTED to the Premier Division!' : ''}${c.d === 0 && pos >= 18 ? '\nRelegated to Division One.' : ''}\nChampions: ${standings(0)[0].nm} (${DIV[0]}), ${standings(1)[0].nm} (${DIV[1]}).${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
+    `${c.nm} finished ${ord(pos)} in the ${DIV[c.d]}.\nThe board's target was: ${S.tgtT}. ${pos <= S.tgt ? 'They are pleased.' : 'They are disappointed.'}\nThere are no gates or TV money over the summer. If nothing changes, the bank balance will be about ${money(fcast())} when the new season starts (overdraft limit ${money(-od(c))}).${c.d === 1 && pos <= 3 ? '\nPROMOTED to the Premier Division!' : ''}${c.d === 0 && pos >= 18 ? '\nRelegated to Division One.' : ''}\nChampions: ${standings(0)[0].nm} (${DIV[0]}), ${standings(1)[0].nm} (${DIV[1]}).${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
   );
 }
 export function setTarget() {
@@ -159,9 +163,13 @@ export function setTarget() {
   S.tgt = x[1];
   S.tgtT = x[2];
 }
+// Next season's budgets. Your board won't raise the wage budget past what the club can afford at
+// ordinary crowds (if the bill is already above that, the budget stays at the bill).
 export function budgets(c) {
-  const inc = comm(c) + (TV[c.d] * 38) / 52 + (Math.min(c.cap, base(c)) * PRICE[c.d] * 19) / 52;
-  c.wb = Math.max(r50(bill(c.id) * (c.id === S.hc ? 1.06 : 1.02)), r50(inc * 0.6));
+  const att = Math.min(c.cap, base(c)),
+    b = bill(c.id),
+    wb = Math.max(r50(b * (c.id === S.hc ? 1.06 : 1.02)), r50(wkIncome(c, att, PRICE[c.d]) * 0.6));
+  c.wb = c.id === S.hc ? Math.max(r50(b), Math.min(wb, r50(afford(c, att, PRICE[c.d])))) : wb;
   c.tb = c.bal > 0 ? roundFee(c.bal * (c.id === S.hc ? 0.45 : 0.5)) : 0;
 }
 export function rollover() {
@@ -170,8 +178,12 @@ export function rollover() {
     pos = T[c.d].findIndex(x => x.id === S.hc) + 1,
     pro = c.d === 1 && pos <= 3,
     rel = c.d === 0 && pos >= 18,
-    gap = Math.round((seasonStart(S.yr + 1) - wkDate(S.yr, 41)) / (7 * DAY)),
-    notes = [];
+    gap = summerWks(S.yr),
+    notes = [],
+    qs = {};
+  T.forEach((t, d) => t.forEach((x, i) => (qs[x.id] = (19 - i) / 19)));
+  T[0].slice(17).forEach(x => (qs[x.id] = 0.85));
+  T[1].slice(0, 3).forEach(x => (qs[x.id] = 0.15));
   summer(gap);
   T.forEach((t, d) =>
     t.forEach((x, i) => {
@@ -181,17 +193,12 @@ export function rollover() {
       x.rep = clamp(x.rep + (10.5 - (i + 1)) * 0.05, 3, 20);
     })
   );
-  for (const x of S.cl) {
-    const w = bill(x.id),
-      cm = comm(x),
-      rn = runC(x);
-    x.bal += (cm - rn - w) * gap;
-    if (x.id === S.hc) {
-      S.f.com += cm * gap;
-      S.f.run += rn * gap;
-      S.f.wages += w * gap;
-    }
+  if (c.sp && c.sp.k === 't' && pos <= S.tgt) {
+    c.bal += c.sp.b;
+    book('spon', c.sp.b);
+    notes.push(`${c.sp.nm} paid a bonus of ${money(c.sp.b)} for meeting the board's target.`);
   }
+  for (const x of S.cl) for (let i = 0; i < gap; i++) weekly(x, false);
   S.conf = clamp(
     S.conf +
       (pos <= S.tgt ? 10 + (S.tgt - pos) * 2 : -5 - (pos - S.tgt) * 5) +
@@ -200,12 +207,15 @@ export function rollover() {
     0,
     100
   );
+  for (const x of S.cl) if (x.pc && !--x.pc) delete x.pc;
   T[0].slice(17).forEach(x => {
+    x.pc = 2;
     x.d = 1;
     x.rep = Math.max(3, x.rep - 1);
     x.tp = Math.min(x.tp, PRICE[1] + 4);
   });
   T[1].slice(0, 3).forEach(x => {
+    delete x.pc;
     x.d = 0;
     x.rep = Math.min(20, x.rep + 1.2);
     x.tp = Math.max(x.tp, PRICE[0] - 4);
@@ -287,6 +297,7 @@ export function rollover() {
   }
   let fa = Math.min(fr.length, 110);
   while (fa++ < 60) genFree();
+  const newSp = summerSpon(qs);
   for (const x of S.cl) {
     x.t = [0, 0, 0, 0, 0, 0, 0];
     if (x.id !== S.hc) {
@@ -312,9 +323,22 @@ export function rollover() {
     S.overT = `After finishing ${ord(pos)}, the board of ${c.nm} have decided to make a change. You have been sacked.`;
     return;
   }
+  const att = Math.min(c.cap, base(c)),
+    ok = afford(c, att, PRICE[c.d]),
+    bl = bill(S.hc),
+    money2 = [];
+  if (rel)
+    money2.push(
+      `Relegation brings a parachute payment of ${money(TV[0] / 2)} for each league match this season and ${money(TV[0] / 4)} next season. The overdraft limit starts at ${money(-od(c))} and steps down evenly to ${money(-(1.5e5 + c.rep * 3e4))} by the end of the season, so there's time to bring the wage bill down.`
+    );
+  if (bl > ok)
+    money2.push(
+      `The wage bill of ${money(bl)} a week is above the ${money(r50(ok))} the club can afford at ordinary crowds, so the board won't raise the wage budget. Sell or release players before you add wages.`
+    );
+  if (newSp) money2.push('Three sponsorship offers are waiting on the Finances screen.');
   msg(
     `Welcome to the ${S.yr}/${String(S.yr + 1).slice(2)} season`,
-    `${pro ? `${c.nm} are now a Premier Division club.\n` : ''}${rel ? `${c.nm} have been relegated to Division One.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
+    `${pro ? `${c.nm} are now a Premier Division club.\n` : ''}${rel ? `${c.nm} have been relegated to Division One.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
   );
   S.ui.open = S.mid;
 }
@@ -355,9 +379,11 @@ export function startCareer(cid, name) {
   c.bal = Math.max(c.bal, roundFee(c.tb * 1.5));
   c.wb = r50(bill(cid) * 1.08);
   setTarget();
+  startFin();
+  S.fv = 1;
   msg(
     `Welcome to ${c.nm}`,
-    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience.`
+    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Three sponsorship offers are waiting on the Finances screen.`
   );
   S.hv = 1;
   S.ui.v = 'inbox';

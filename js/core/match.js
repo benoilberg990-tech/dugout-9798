@@ -170,10 +170,11 @@ export function play(h, a, rd, d) {
   const ch = club(h),
     ca = club(a),
     att = crowd(ch, ca),
-    gate = att * ch.tp;
+    gate = Math.round(att * (ch.tp + (h === S.hc && S.gr ? S.gr.ct * 1.5 : 0)));
   ch.bal += gate;
   tab(ch, hg, ag);
   tab(ca, ag, hg);
+  if (hg !== ag) winBonus(hg > ag ? ch : ca);
   for (const X of [H, A]) for (const s of X.xi) if (s.p) s.p.sa++;
   for (const [pid] of sc) {
     const p = byId(pid);
@@ -201,6 +202,12 @@ export function play(h, a, rd, d) {
     physio(sd[h === S.hc ? 0 : 1].inj, club(h === S.hc ? a : h).nm);
   }
 }
+// A sponsor's win bonus (the deal every AI club signs, and one of yours to choose from).
+function winBonus(c) {
+  if (!c.sp || c.sp.k !== 'w') return;
+  c.bal += c.sp.b;
+  if (c.id === S.hc) S.f.spon = (S.f.spon || 0) + c.sp.b;
+}
 export function myResult(rd) {
   const m = S.my[rd],
     home = m.h === S.hc,
@@ -217,7 +224,7 @@ export function myResult(rd) {
   const inj = (m.inj || []).filter(x => x[3] === (home ? 0 : 1));
   msg(
     `${club(m.h).nm} ${m.hg}-${m.ag} ${club(m.a).nm}`,
-    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * me().tp) : ''}`
+    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * (me().tp + (S.gr ? S.gr.ct * 1.5 : 0))) : ''}${mf > of && me().sp && me().sp.k === 'w' ? `\nWin bonus from ${me().sp.nm}: ${money(me().sp.b)}` : ''}`
   );
 }
 export const standings = d =>

@@ -946,3 +946,16 @@ tr.nxt td {
 .flt fieldset:disabled {
   opacity: 0.45;
 }
+.offer {
+  border-top: 1px solid var(--ln);
+  padding: 8px 0;
+}
+.offer:first-of-type {
+  border-top: 0;
+}
+.offer p {
+  margin: 0 0 6px;
+}
+.fig small.bad {
+  color: var(--bad);
+}

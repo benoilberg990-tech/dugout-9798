@@ -1,4 +1,5 @@
-import { byId, me } from './model.js';
+import { startFin } from './finance.js';
+import { byId, me, msg } from './model.js';
 import { S } from './state.js';
 
 export const KEY = 'dugout9798.save.v2',
@@ -17,7 +18,17 @@ export function oldSave() {
   }
 }
 export function migrate() {
-  if (S.hv || S.hc < 0) return;
+  if (S.hc < 0) return;
+  // Careers from before sponsorship: every AI club signs a deal and you get three offers.
+  if (!S.fv) {
+    S.fv = 1;
+    startFin();
+    msg(
+      'New: sponsorship and ground improvements',
+      "Every club now has a shirt sponsor. Three offers are waiting for you on the Finances screen; if you haven't chosen by the first league match of a season, the board sign the steady deal. You can also build executive boxes, better catering or a new stand there, paid for in weekly instalments."
+    );
+  }
+  if (S.hv) return;
   S.hv = 1;
   const pm = t => {
     const m = t.match(/£([\d.,]+)(m|k)?/);

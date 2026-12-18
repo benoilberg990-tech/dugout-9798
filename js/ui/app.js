@@ -12,6 +12,7 @@ import {
   topUp,
   unlist
 } from '../core/market.js';
+import { PJ, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
 import { standings } from '../core/match.js';
 import {
   askOf,
@@ -324,6 +325,26 @@ document.addEventListener('click', e => {
       render();
       break;
     }
+    case 'spon':
+      if (chooseSpon(+b.dataset.n)) {
+        save();
+        render();
+      }
+      break;
+    case 'build': {
+      const k = b.dataset.k,
+        cost = pjCost(k);
+      modal(
+        PJ[k].n,
+        `<p>${esc(PJ[k].n)} for ${money(cost)}: ${money(Math.round(cost * 0.2))} now, then about ${money(Math.round((cost * 0.8) / PJ[k].wks))} a week for ${PJ[k].wks} weeks. It adds ${esc(pjGain(k))}.</p><p class="small">If nothing else changes, the bank balance after the summer would be ${money(fcast() - cost)}.</p><div class="row"><button class="bt go" data-a="buildok" data-k="${k}">Start building</button><button class="bt" data-a="close">Not now</button></div>`
+      );
+      break;
+    }
+    case 'buildok':
+      if (startPj(b.dataset.k)) save();
+      closeModal();
+      render();
+      break;
     case 'tdiv':
       S.ui.td = +b.dataset.d;
       render();
