@@ -2,21 +2,40 @@ import { A, DAY, DIV } from '../core/data.js';
 import {
   bidAccept,
   bidCounter,
+  listFor,
+  minPrice,
   negotiate,
   offerResp,
   pending,
   release,
   topDown,
-  topUp
+  topUp,
+  unlist
 } from '../core/market.js';
 import { standings } from '../core/match.js';
-import { bill, byId, club, demand, me, msg, nm, value, yrsPref } from '../core/model.js';
+import {
+  askOf,
+  bill,
+  byId,
+  club,
+  demand,
+  freeFrom,
+  locked,
+  me,
+  msg,
+  nm,
+  priceWhy,
+  toggleShort,
+  value,
+  wageFit,
+  yrsPref
+} from '../core/model.js';
 import { clamp, r50 } from '../core/rng.js';
 import { clearSave, loadSave, migrate, save } from '../core/save.js';
 import { advance, startCareer } from '../core/season.js';
 import { S, setS } from '../core/state.js';
 import { clearKC, pickForMe, setAuto, setFm, swap } from '../core/team.js';
-import { fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
+import { andList, fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
 import { genWorld, setUsed } from '../core/world.js';
 import { $, closeModal, esc, modal, okBtn } from './dom.js';
 import { vFin } from './views/finances.js';
@@ -98,11 +117,13 @@ export function render() {
 }
 export function openOffer(pid) {
   const p = byId(pid),
+    c = me(),
+    a = askOf(p),
     v = value(p),
-    c = me();
+    wf = wageFit(p);
   modal(
     `Bid for ${nm(p)}`,
-    `<p>${esc(club(p.c).nm)} paid him ${money(p.w)} a week. Estimated value ${money(v)}${p.ls ? `; he is transfer listed` : ''}. Your budget is ${money(c.tb)}.</p><form id="f-offer" data-id="${p.id}"><label for="fee">Your bid in pounds</label><input id="fee" type="number" inputmode="numeric" min="0" step="5000" value="${Math.min(roundFee(v * (p.ls ? 0.85 : 1)), c.tb)}"><div class="row"><button class="bt go" type="submit">Make bid</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="fr" class="resp" aria-live="polite"></p></form>`
+    `<p>${esc(club(p.c).nm)} want <b class="v">${money(a)}</b> for him${a !== v ? `. His value is ${money(v)}: ${esc(andList(priceWhy(p)))}` : ''}. They might take a little less. ${a * 0.8 > c.tb ? `Even with a discount, that's beyond your ${money(c.tb)} budget.` : `Your budget is ${money(c.tb)}.`}</p><p class="small mut">He'd want about ${money(wf.w)} a week. ${wf.fits ? `That fits your wage budget (${money(wf.spare)} a week spare).` : `That's ${money(wf.w - Math.max(0, wf.spare))} a week more than your wage budget allows.`}</p><form id="f-offer" data-id="${p.id}"><label for="fee">Your bid in pounds</label><input id="fee" type="number" inputmode="numeric" min="0" step="5000" value="${Math.min(a, c.tb)}"><div class="row"><button class="bt go" type="submit">Make bid</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="fr" class="resp" aria-live="polite"></p></form>`
   );
 }
 export function openTerms() {
@@ -246,9 +267,17 @@ document.addEventListener('click', e => {
       save();
       render();
       break;
-    case 'list':
-      p.ls = !p.ls;
-      clearKC();
+    case 'list': {
+      const v = value(p),
+        lo = minPrice(p);
+      modal(
+        p.ls ? `Asking price for ${nm(p)}` : `Transfer list ${nm(p)}`,
+        `<p>His value is ${money(v)}. Clubs bid between 80% and 100% of your asking price, and will pay it in full if you counter with it. The higher it is above his value, the fewer bids you'll get: at twice his value, almost none. The lowest you can ask is ${money(lo)}.${locked(p) ? ` He can't move until ${fmtD(freeFrom(p))}, so no bids will come before then.` : ''}</p><form id="f-list" data-id="${p.id}"><label for="lp">Asking price in pounds</label><input id="lp" type="number" inputmode="numeric" step="5000" value="${p.lp ?? v}"><div class="row"><button class="bt go" type="submit">${p.ls ? 'Change price' : 'List him'}</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="lr" class="resp" aria-live="polite"></p></form>`
+      );
+      break;
+    }
+    case 'unlist':
+      unlist(p);
       save();
       render();
       break;
@@ -284,7 +313,7 @@ document.addEventListener('click', e => {
       const m = S.msg.find(x => x.id === id);
       modal(
         'Counter-offer',
-        `<p>${esc(club(m.act.cid).nm)} offered ${money(m.act.fee)}.</p><form id="f-ctr" data-id="${m.id}"><label for="cv">Your asking price in pounds</label><input id="cv" type="number" inputmode="numeric" min="0" step="5000" value="${roundFee(m.act.fee * 1.25)}"><div class="row"><button class="bt go" type="submit">Send</button><button class="bt" type="button" data-a="close">Cancel</button></div></form>`
+        `<p>${esc(club(m.act.cid).nm)} offered ${money(m.act.fee)}.</p><form id="f-ctr" data-id="${m.id}"><label for="cv">Your asking price in pounds</label><input id="cv" type="number" inputmode="numeric" min="0" step="5000" value="${byId(m.act.pid)?.lp ?? roundFee(m.act.fee * 1.25)}"><div class="row"><button class="bt go" type="submit">Send</button><button class="bt" type="button" data-a="close">Cancel</button></div></form>`
       );
       break;
     }
@@ -354,6 +383,15 @@ document.addEventListener('click', e => {
     case 'need':
       Object.assign(S.ui.tf, { pos: b.dataset.p, ty: 'all' });
       go('transfers');
+      break;
+    case 'star':
+      toggleShort(p);
+      save();
+      render();
+      break;
+    case 'tfmore':
+      S.ui.tf.n = (S.ui.tf.n || 50) + 50;
+      $('#trs').innerHTML = trRes();
       break;
     case 'tfreset':
       S.ui.tf = { ...TFD, af: [] };
@@ -439,6 +477,18 @@ document.addEventListener('submit', e => {
       if (r.k === 'ctr') $('#fee').value = r.v;
     }
   }
+  if (f.id === 'f-list') {
+    const p = byId(+f.dataset.id),
+      price = Math.round(+$('#lp').value || 0);
+    if (price < minPrice(p)) {
+      $('#lr').textContent = `The lowest you can ask is ${money(minPrice(p))}.`;
+      return;
+    }
+    listFor(p, price);
+    closeModal();
+    save();
+    render();
+  }
   if (f.id === 'f-terms' && S.ng) {
     const w = r50(+$('#tw').value || 0),
       y = +$('#ty').value;
@@ -464,12 +514,22 @@ export function filt(e) {
     $('#' + e.target.id)?.focus();
     return;
   }
-  f.ty = $('#tf-ty').value;
+  const ty = $('#tf-ty').value,
+    flip = (ty === 'short') !== (f.ty === 'short');
+  f.ty = ty;
+  f.so = $('#tf-so').value;
+  f.n = 50;
   f.wj = $('#tf-wj').value;
   f.pos = $('#tf-pos').value;
   f.mx = $('#tf-mx').value;
   f.ag = $('#tf-ag').value;
   f.q = $('#tf-q').value;
+  if (flip) {
+    // Moving to or from the shortlist greys the other filters out or back in.
+    render();
+    $('#tf-ty')?.focus();
+    return;
+  }
   $('#trs').innerHTML = trRes();
   const rb = $('[data-a=tfreset]');
   if (rb) rb.disabled = tfDef();

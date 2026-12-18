@@ -8,6 +8,7 @@ import {
   club,
   comm,
   demand,
+  locked,
   me,
   msg,
   nm,
@@ -92,7 +93,7 @@ export function humanChecks() {
   if (mo >= 1 && mo <= 4) {
     const s = xi(S.hc).str;
     for (const p of squad(S.hc))
-      if (p.ce === S.yr + 1 && p.pre == null && p.r >= s - 1 && rnd() < 0.04) {
+      if (p.ce === S.yr + 1 && p.pre == null && !locked(p) && p.r >= s - 1 && rnd() < 0.04) {
         const cs = S.cl.filter(x => x.id !== S.hc && x.d <= c.d && willing(p, x));
         if (cs.length) {
           const to = pick(cs);
@@ -235,6 +236,8 @@ export function rollover() {
       p.w = w;
       p.ce = S.yr + 1 + y;
       p.js = S.yr + 1;
+      p.jd = Date.UTC(S.yr + 1, 6, 1);
+      if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id);
       delete p.pre;
       delete p.pw;
       delete p.py;

@@ -33,6 +33,8 @@ export function toFree(p, w) {
   p.w = 0;
   p.ce = 0;
   p.ls = false;
+  delete p.lp;
+  delete p.jd;
   clearKC();
 }
 export const avgR = p => (p.rn ? p.rt / p.rn / 10 : 0),
@@ -76,6 +78,22 @@ export const od = c => (c.d === 0 ? 2e6 + c.rep * 2e5 : 1.5e5 + c.rep * 3e4);
 export const base = c => (c.d === 0 ? 9000 + c.rep * 1200 : 2500 + c.rep * 700);
 export const posS = p => (p.p === 'G' ? 'GK' : p.p + (p.s ? ' (' + p.s + ')' : ''));
 export const preOpen = () => now() >= Date.UTC(S.yr + 1, 0, 1);
+// The six-month rule: a player who joins a club can't move to another for six months (every club;
+// transfer listing doesn't lift it). jd is the date he joined; missing means free to move.
+// Your shortlist: ids of players you're watching. Missing in older saves.
+export const onShort = p => !!S.sl && S.sl.includes(p.id);
+export function toggleShort(p) {
+  const l = S.sl || (S.sl = []),
+    i = l.indexOf(p.id);
+  if (i < 0) l.push(p.id);
+  else l.splice(i, 1);
+}
+export function freeFrom(p) {
+  if (p.c < 0 || !p.jd) return 0;
+  const d = new Date(p.jd);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 6, d.getUTCDate());
+}
+export const locked = p => now() < freeFrom(p);
 export const canPre = p => p.c >= 0 && p.c !== S.hc && lastYear(p) && p.pre == null && preOpen();
 export function msg(t, b, act) {
   S.msg.unshift({ id: ++S.mid, d: fmtD(now()), t, b, act: act || null, rd: false });
@@ -98,6 +116,30 @@ export function ask(p) {
   if (p.ls) v *= 0.85;
   if (c.bal < 0) v *= 0.85;
   return roundFee(v);
+}
+// What his club wants from you: the asking price, plus a premium when a higher-division club
+// sells a first-team player down. This is the price the club answers bids against.
+export function askOf(p, c = me()) {
+  const a = ask(p);
+  return p.c >= 0 && club(p.c).d < c.d && key(p) ? roundFee(a * 1.5) : a;
+}
+// Why the asking price differs from his value, in plain words (empty when it doesn't).
+export function priceWhy(p, c = me()) {
+  if (p.c < 0) return [];
+  const sl = club(p.c),
+    r = [];
+  if (key(p)) r.push(`he's a regular in ${sl.nm}'s first team (+35%)`);
+  if (sl.d < c.d && key(p))
+    r.push(`they charge extra to sell a first-team player to a lower division (+50%)`);
+  if (p.ls) r.push("he's transfer listed (-15%)");
+  if (sl.bal < 0) r.push(`${sl.nm} are in debt (-15%)`);
+  return r;
+}
+// His likely wage with you, and how it sits against your wage budget.
+export function wageFit(p, c = me()) {
+  const w = demand(p, c),
+    spare = c.wb - bill(c.id) + (p.c === c.id ? p.w : 0);
+  return { w, spare, fits: w <= spare };
 }
 export function willing(p, c, s) {
   s = s ?? xi(c.id).str;

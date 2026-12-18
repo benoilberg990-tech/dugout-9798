@@ -25,7 +25,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   - `injury.js` injury risk and length, weekly recovery, physio messages.
   - `world.js` world generation. `match.js` matches (in periods between injuries, with
     substitutes), ratings, crowds, tables.
-  - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets.
+  - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,
+    `noDeal` (why a deal can't happen) and listing at an asking price (`listFor`).
+    Prices: `value` is what a player is worth, `ask` what an AI club charges another AI club,
+    `askOf` what his club charges you (the figure shown everywhere). Keep `askOf` and
+    `offerResp` in step.
   - `season.js` the week (`advance`), board, summer rollover, development, `startCareer`.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
@@ -63,12 +67,15 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and games,
-  `iw` matches still to miss through injury (missing = fit), `in` the injury's name.
+  `iw` matches still to miss through injury (missing = fit), `in` the injury's name,
+  `jd` date he joined his club (no move for six months after; missing = free to move),
+  `lp` your asking price while he's on your transfer list (missing = his value).
 - Club: `d` division (0 Premier, 1 Division One), `rep` reputation, `bal` bank balance,
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
   `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts].
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
-  in progress, `S.f` this season's money, `S.ui` screen state (not part of the golden hash).
+  in progress, `S.f` this season's money, `S.sl` your shortlist (player ids, missing = empty),
+  `S.ui` screen state (not part of the golden hash).
 
 ## Working style
 

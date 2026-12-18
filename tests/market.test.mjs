@@ -5,7 +5,7 @@ import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer, advance } from '../js/core/season.js';
 import { negotiate, offerResp, topUp, topDown, tbFree, bidCounter, release, pending } from '../js/core/market.js';
-import { me, bill, squad, willing, msg, demand, yrsPref, ask } from '../js/core/model.js';
+import { me, bill, squad, willing, msg, demand, yrsPref, askOf } from '../js/core/model.js';
 
 let cid;
 beforeEach(() => {
@@ -67,8 +67,8 @@ test('a player who rates himself too highly refuses to talk', () => {
 
 test('clubs accept, counter or reject bids', () => {
   me().tb = 50e6;
-  const p = S.pl.filter(x => x.c >= 0 && x.c !== cid && S.cl[x.c].d === 1 && S.pl.filter(y => y.c === x.c).length > 16)[0];
-  const need = ask(p);
+  const p = S.pl.filter(x => x.c >= 0 && x.c !== cid && S.cl[x.c].d === 1 && willing(x, me()) && S.pl.filter(y => y.c === x.c).length > 16)[0];
+  const need = askOf(p);
   assert.equal(offerResp(p, need).k, 'yes');
   const ctr = offerResp(p, Math.round(need * 0.76));
   assert.equal(ctr.k, 'ctr');
