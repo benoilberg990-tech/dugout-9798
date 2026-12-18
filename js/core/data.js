@@ -115,6 +115,35 @@ export const SLOT = {
   F3: ['left forward', 'centre forward', 'right forward']
 };
 export const LINE = { G: 'Goalkeeper', D: 'Defence', M: 'Midfield', F: 'Attack' };
+// The slots of each formation, in pitch order (goalkeeper, then each line from left to right).
+// Goalkeepers and forwards have no side; a three-man midfield plays in the centre.
+export const FS = Object.fromEntries(
+  Object.keys(FM).map(k => {
+    const F = FM[k],
+      out = [];
+    for (const [pos, n] of [
+      ['G', 1],
+      ['D', F.D],
+      ['M', F.M],
+      ['F', F.F]
+    ]) {
+      const lab = SLOT[pos === 'G' || pos === 'D' ? pos : pos + n];
+      for (let i = 0; i < n; i++) {
+        const l = lab[i];
+        out.push({
+          pos,
+          s: pos === 'G' || pos === 'F' ? '' : /^left/.test(l) ? 'L' : /^right/.test(l) ? 'R' : 'C',
+          lab: l
+        });
+      }
+    }
+    return [k, out];
+  })
+);
+// Playing a player on the wrong side: a centre player out wide, a wide player in the centre,
+// or a wide player on the other flank. Subtracted from his rating in that slot.
+export const SIDEP = { CW: 0.6, WC: 0.3, LR: 1 };
+export const BENCH = 5;
 export const CN = [
   [
     'Castlebridge City',

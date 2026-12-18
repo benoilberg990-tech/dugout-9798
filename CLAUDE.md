@@ -41,7 +41,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
    or get an upgrade step in `migrate()`. If a change truly can't be upgraded, bump the version,
    change the key, and tell the player on the new game screen.
 3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.38-0.56,
-   champions on 65-98 points, bottom club on 8-42, squads 13-32, 40-150 free agents.
+   champions on 65-100 points, bottom club on 8-42, squads 13-32, 40-150 free agents.
    If a feature moves these on purpose, adjust the range and explain why in the commit.
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).

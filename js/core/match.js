@@ -2,7 +2,7 @@ import { A, FM, PRICE } from './data.js';
 import { base, byId, club, fmOf, me, msg, nm } from './model.js';
 import { clamp, gauss, ri, rnd } from './rng.js';
 import { S } from './state.js';
-import { xi } from './team.js';
+import { lineup } from './team.js';
 import { money } from './util.js';
 
 export function rateGame(X, O, gf, ga, sc, side) {
@@ -79,8 +79,8 @@ export function crowdEst(c, o) {
 }
 export const crowd = (c, o) => Math.round(clamp(crowdEst(c, o) * (0.94 + rnd() * 0.12), 800, c.cap));
 export function play(h, a, rd, d) {
-  const H = xi(h),
-    A = xi(a),
+  const H = lineup(h),
+    A = lineup(a),
     df = H.str - A.str,
     FH = FM[fmOf(club(h))],
     FA = FM[fmOf(club(a))],

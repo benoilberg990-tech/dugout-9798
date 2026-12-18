@@ -28,6 +28,29 @@ try {
     for (const f of ['4-3-3', '4-5-1', '4-4-2']) await page.click(`[data-a=fm][data-f="${f}"]`);
     assert.equal(await page.locator('.pitch g[transform]').count(), 11);
   });
+  await step('pick your own team: swap shirts, substitutes and reserves', async () => {
+    const sel = () => page.evaluate(() => window.dugout.S.sel);
+    await page.click('.pitch g[data-i="1"]');
+    assert.match(await page.textContent('.hint'), /Now tap/);
+    await page.click('.bench .bt >> nth=0');
+    assert.equal((await sel()).auto, false, 'swapping switches to I pick');
+    assert.equal(await page.getAttribute('[data-a=selm][data-m=me]', 'aria-pressed'), 'true');
+    const res = page.locator('.bt.pk.res').first(), rid = +(await res.getAttribute('data-id'));
+    await res.click();
+    await page.click('.pitch g[data-i="2"]');
+    assert.equal((await sel()).xi[2], rid, 'a reserve tapped then a shirt goes into that slot');
+    await page.click('.pitch g[data-i="3"]');
+    await page.keyboard.press('Escape');
+    assert.doesNotMatch(await page.textContent('.hint'), /Now tap/, 'Escape cancels a selection');
+    await page.click('[data-a=fm][data-f="4-3-3"]');
+    assert.equal(new Set((await sel()).xi).size, 11);
+    await page.click('[data-a=fm][data-f="4-4-2"]');
+    await page.click('[data-a=selm][data-m=auto]');
+    assert.equal((await sel()).auto, true);
+    await page.click('[data-a=selm][data-m=me]');
+    await page.click('[data-a=pfm]');
+    assert.equal(await page.locator('.pitch g[transform]').count(), 11);
+  });
   await step('transfer search, attribute filters and reset', async () => {
     await page.click('[data-v=transfers]');
     await page.selectOption('#tf-ty', 'free');
@@ -68,6 +91,7 @@ try {
       if (/^Reply/.test(label)) { await page.click('#go'); await page.locator('[data-a=brej]').first().click(); }
     }
     assert.ok(await page.evaluate(() => window.dugout.S.wk) >= 6);
+    assert.equal(await page.evaluate(() => window.dugout.S.sel.xi.filter(Boolean).length), 11, 'your team is still picked');
   });
   await step('table, fixtures, inbox and game screens', async () => {
     for (const v of ['table', 'fixtures', 'inbox', 'game']) await page.click(`[data-v=${v}]`);

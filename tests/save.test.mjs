@@ -1,11 +1,12 @@
 // Saves: what loads, what doesn't, and the upgrade for careers from before player history.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S } from '../js/core/state.js';
+import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
-import { startCareer } from '../js/core/season.js';
+import { advance, startCareer } from '../js/core/season.js';
 import { save, loadSave, migrate } from '../js/core/save.js';
 import { msg, squad } from '../js/core/model.js';
+import { lineup, pickForMe, swap } from '../js/core/team.js';
 
 const fakeStorage = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 
@@ -34,4 +35,31 @@ test('old careers get transfer history from their inbox', () => {
   migrate();
   assert.deepEqual(p.h.map(e => [e.f, e.fee]), [['Oxbury Town', 250000]]);
   assert.equal(S.hv, 1);
+});
+
+test('a career saved before team selection loads and plays with the coach picking', () => {
+  globalThis.localStorage = fakeStorage();
+  genWorld(5); startCareer(S.cl.find(c => c.d === 1).id, 'Ben');
+  delete S.sel;
+  save();
+  setS(loadSave());
+  assert.equal(S.sel, undefined);
+  for (let i = 0; i < 5; i++) assert.equal(advance().ok, true);
+  assert.equal(lineup(S.hc).xi.filter(s => s.p).length, 11);
+  delete globalThis.localStorage;
+});
+
+test('your picked team survives saving and loading', () => {
+  globalThis.localStorage = fakeStorage();
+  genWorld(6); const cid = S.cl.find(c => c.d === 1).id; startCareer(cid, 'Ben');
+  pickForMe();
+  const res = squad(cid).find(p => !S.sel.xi.includes(p.id) && !S.sel.b.includes(p.id));
+  swap({ k: 'x', i: 3 }, { k: 'p', id: res.id });
+  const want = lineup(cid).xi.map(s => s.p.id), bench = S.sel.b.slice();
+  save();
+  setS(loadSave());
+  assert.deepEqual(lineup(cid).xi.map(s => s.p.id), want);
+  assert.deepEqual(S.sel.b, bench);
+  assert.equal(S.sel.xi[3], res.id);
+  delete globalThis.localStorage;
 });

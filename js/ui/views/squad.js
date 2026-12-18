@@ -1,7 +1,7 @@
-import { A, DIV, FM, LINE, PN } from '../../core/data.js';
+import { A, BENCH, DIV, FM, LINE, PN } from '../../core/data.js';
 import { bill, fmOf, fmtR, lastYear, me, nm, posS, squad } from '../../core/model.js';
 import { S } from '../../core/state.js';
-import { divAvg, rowsOf, xi } from '../../core/team.js';
+import { ab, bench, divAvg, lineup, mySel, outOf, rowsOf, xi } from '../../core/team.js';
 import { age, money, ord } from '../../core/util.js';
 import { RC, band, esc, stars } from '../dom.js';
 
@@ -9,9 +9,12 @@ export function pitch(X, avg, fm) {
   const rows = rowsOf(X),
     H = Math.max(...Object.values(rows).map(r => r.length)) > 4 ? 310 : 260;
   const xs = { G: 42, D: 112, M: 215, F: 308 },
+    sw = S.ui.sw,
     tok = (s, x, y) => {
-      const b = band(s.eff - avg[s.pos]);
-      return `<g transform="translate(${x} ${y})"><path d="M-13-11L-5-15H5L13-11L17-3L10 0V14H-10V0L-17-3Z" fill="${RC[b]}" stroke="#0b2a12" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111">${s.eff.toFixed(1)}</text><text y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="#0b2a12" stroke-width="3" paint-order="stroke">${esc(s.p ? (s.p.l.length > 11 ? s.p.l.slice(0, 10) + '.' : s.p.l) : '(none)')}</text></g>`;
+      const b = band(s.eff - avg[s.pos]),
+        on = sw && sw.k === 'x' && sw.i === s.i,
+        off = s.p && outOf(s.p, s) > 0.05;
+      return `<g transform="translate(${x} ${y})" class="sh${on ? ' on' : ''}" data-a="sw" data-k="x" data-i="${s.i}" role="button" tabindex="0" aria-pressed="${!!on}" aria-label="${esc(s.lab)}: ${esc(s.p ? nm(s.p) : 'nobody')}, ${s.eff.toFixed(1)}${off ? ', out of position' : ''}"><rect x="-24" y="-18" width="48" height="52" fill="transparent"/>${on ? '<circle r="23" fill="#0b2a12" fill-opacity=".45" stroke="#74e2e9" stroke-width="3" stroke-dasharray="5 3"/>' : ''}<path d="M-13-11L-5-15H5L13-11L17-3L10 0V14H-10V0L-17-3Z" fill="${RC[b]}" stroke="#0b2a12" stroke-width="1.5"/>${off ? '<circle cx="14" cy="-12" r="6" fill="#c9261e" stroke="#fff" stroke-width="1.2"/><text x="14" y="-8.5" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">!</text>' : ''}<text y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111">${s.eff.toFixed(1)}</text><text y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="#0b2a12" stroke-width="3" paint-order="stroke">${esc(s.p ? (s.p.l.length > 11 ? s.p.l.slice(0, 10) + '.' : s.p.l) : '(none)')}</text></g>`;
     };
   let g = '';
   for (const k of ['G', 'D', 'M', 'F']) {
@@ -21,16 +24,22 @@ export function pitch(X, avg, fm) {
       g += tok(s, xs[k], n === 1 ? H / 2 - 5 : 28 + i * ((H - 64) / (n - 1)));
     });
   }
-  return `<svg class="pitch" viewBox="0 0 360 ${H}" role="img" aria-label="Your strongest eleven in a ${fm}, each shirt showing the player's rating"><rect width="360" height="${H}" fill="#1f6b2b"/>${[0, 1, 2, 3, 4, 5].map(i => (i % 2 ? `<rect x="${i * 60}" width="60" height="${H}" fill="#24782f"/>` : '')).join('')}<g fill="none" stroke="#dff0e0" stroke-opacity=".7" stroke-width="2"><rect x="6" y="6" width="348" height="${H - 12}"/><path d="M180 6V${H - 6}"/><circle cx="180" cy="${H / 2}" r="34"/><rect x="6" y="${H / 2 - 55}" width="48" height="110"/><rect x="306" y="${H / 2 - 55}" width="48" height="110"/></g>${g}</svg>`;
+  return `<svg class="pitch" viewBox="0 0 360 ${H}" role="group" aria-label="Your team in a ${fm}, each shirt showing the player's rating"><rect width="360" height="${H}" fill="#1f6b2b"/>${[0, 1, 2, 3, 4, 5].map(i => (i % 2 ? `<rect x="${i * 60}" width="60" height="${H}" fill="#24782f"/>` : '')).join('')}<g fill="none" stroke="#dff0e0" stroke-opacity=".7" stroke-width="2"><rect x="6" y="6" width="348" height="${H - 12}"/><path d="M180 6V${H - 6}"/><circle cx="180" cy="${H / 2}" r="34"/><rect x="6" y="${H / 2 - 55}" width="48" height="110"/><rect x="306" y="${H / 2 - 55}" width="48" height="110"/></g>${g}</svg>`;
 }
+const ON = (a, b) => (a && b && a.k === b.k && (a.k === 'p' ? a.id === b.id : a.i === b.i) ? ' on' : '');
 export function vSquad() {
   const c = me(),
     fm = fmOf(c),
-    X = xi(S.hc),
+    man = !!mySel(),
+    X = lineup(S.hc),
+    best = xi(S.hc),
+    subs = bench(),
+    sw = S.ui.sw,
     avg = divAvg(c.d),
     rows = rowsOf(X),
     slots = X.xi.filter(s => s.p).map(s => ({ ...s, gap: s.eff - avg[s.pos] })),
     weak = slots.slice().sort((a, b) => a.gap - b.gap)[0],
+    off = X.xi.filter(s => s.p && outOf(s.p, s) > 0.05),
     lines = ['G', 'D', 'M', 'F'].map(k => {
       const r = rows[k],
         m = r.reduce((t, s) => t + s.eff, 0) / (r.length || 1);
@@ -38,12 +47,15 @@ export function vSquad() {
     }),
     rk =
       S.cl
-        .filter(x => x.d === c.d)
+        .filter(x => x.d === c.d && x.id !== S.hc)
         .map(x => xi(x.id).str)
-        .sort((a, b) => b - a)
-        .indexOf(X.str) + 1,
+        .filter(v => v > X.str).length + 1,
+    where = new Map(),
     sq = squad(S.hc).sort((a, b) => 'GDMF'.indexOf(a.p) - 'GDMF'.indexOf(b.p) || b.r - a.r);
-  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in the ${DIV[c.d]}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><div class="fmp" role="group" aria-label="Formation">${Object.keys(
+  X.xi.forEach(s => s.p && where.set(s.p.id, ab(s.lab)));
+  subs.forEach((p, i) => where.set(p.id, 'S' + (i + 1)));
+  const gapBest = best.str - X.str;
+  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in the ${DIV[c.d]}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp" role="group" aria-label="Formation">${Object.keys(
     FM
   )
     .map(
@@ -52,8 +64,16 @@ export function vSquad() {
     )
     .join(
       ''
-    )}</div><p class="small mut" style="text-align:center;margin:6px 0 0">${fm}: ${FM[fm].t}. The number on each button is your team rating in that shape.</p>${pitch(X, avg, fm)}<p class="small mut" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below.</p>
+    )}</div><p class="small mut" style="text-align:center;margin:6px 0 0">${fm}: ${FM[fm].t}. The number on each button is the coach's best team rating in that shape.</p>${pitch(X, avg, fm)}<p class="small mut" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below. A red ! means out of position.</p>
+<p class="hint${sw ? ' on' : ''}" role="status">${sw ? 'Now tap where he should go, or tap him again to cancel.' : `Tap a shirt, then another shirt, a substitute or a player in the list to swap them.${man ? '' : ' The coach will stop picking for you.'}`}</p>
+${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:4px 0 0">The coach's best eleven would rate ${best.str.toFixed(1)}.</p>` : ''}${off.length ? `<ul class="oop">${off.map(s => `<li><b>${esc(nm(s.p))}</b> (${posS(s.p)}) at ${esc(s.lab)}: <b class="bad">-${outOf(s.p, s).toFixed(1)}</b></li>`).join('')}</ul>` : ''}
+<h3 class="sub">Substitutes</h3><div class="bench">${Array.from({ length: BENCH }, (_, i) => {
+    const p = subs[i];
+    return `<button class="bt${ON(sw, { k: 'b', i })}" data-a="sw" data-k="b" data-i="${i}" aria-pressed="${!!ON(sw, { k: 'b', i })}"><small>S${i + 1}</small>${p ? `${esc(p.l)} <small>${posS(p)}</small>` : '<small>empty</small>'}</button>`;
+  }).join(
+    ''
+  )}</div><p class="small mut" style="text-align:center;margin:4px 0 0">Substitutes don't come on during matches yet. They will once injuries are in the game.</p>
 <div class="lines">${lines.map(([k, m, gp]) => `<div class="ln"><span>${LINE[k]}</span><b style="color:${RC[band(gp)]}">${m.toFixed(1)}</b><span class="mut">avg ${avg[k].toFixed(1)}</span><b style="color:${RC[band(gp)]}">${gp >= 0 ? '+' : ''}${gp.toFixed(1)}</b></div>`).join('')}</div>
-${weak && weak.gap < 0 ? `<p class="weak">Weakest spot: <b>${esc(weak.lab)}</b>, where ${esc(nm(weak.p))} rates ${weak.eff.toFixed(1)} against a division average of ${avg[weak.pos].toFixed(1)}. <button class="bt" data-a="need" data-p="${weak.pos}">Find a ${PN[weak.pos].toLowerCase()}</button></p>` : ''}<p class="sum small">${X.cap ? `<span>Captain: <b>${esc(nm(X.cap))}</b> (Influence ${X.cap.a[A.inf]})</span>` : ''}${X.spt ? `<span>Set pieces: <b>${esc(nm(X.spt))}</b> (${X.spt.a[A.set]})</span>` : ''}</p><p class="mut small" style="text-align:center">The coach picks the strongest players for your chosen shape each week.</p></div>
-<div class="pad scroll"><table><thead><tr><th>Player</th><th>Ability</th><th class="n">Wage</th><th class="n">Apps/Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)}</small></button></td><td>${stars(p.r)}</td><td class="n">${money(p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>`;
+${weak && weak.gap < 0 ? `<p class="weak">Weakest spot: <b>${esc(weak.lab)}</b>, where ${esc(nm(weak.p))} rates ${weak.eff.toFixed(1)} against a division average of ${avg[weak.pos].toFixed(1)}. <button class="bt" data-a="need" data-p="${weak.pos}">Find a ${PN[weak.pos].toLowerCase()}</button></p>` : ''}<p class="sum small">${X.cap ? `<span>Captain: <b>${esc(nm(X.cap))}</b> (Influence ${X.cap.a[A.inf]})</span>` : ''}${X.spt ? `<span>Set pieces: <b>${esc(nm(X.spt))}</b> (${X.spt.a[A.set]})</span>` : ''}</p><p class="mut small" style="text-align:center">${man ? 'You pick the team. It stays the same each week until you change it; if a player leaves, the coach fills the gap.' : 'The coach picks the strongest players for your chosen shape each week, matching left and right-sided players to their sides.'}</p></div>
+<div class="pad scroll"><table><thead><tr><th class="pkc">Pick</th><th>Player</th><th>Ability</th><th class="n">Wage</th><th class="n">Apps/<wbr>Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr><td class="pkc"><button class="bt pk${ON(sw, { k: 'p', id: p.id })}${where.has(p.id) ? '' : ' res'}" data-a="sw" data-k="p" data-id="${p.id}" aria-pressed="${!!ON(sw, { k: 'p', id: p.id })}" aria-label="${esc(nm(p))}: ${where.get(p.id) || 'not picked'}">${where.get(p.id) || '-'}</button></td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)}</small></button></td><td>${stars(p.r)}</td><td class="n">${money(p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>`;
 }

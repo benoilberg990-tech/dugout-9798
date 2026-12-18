@@ -23,7 +23,7 @@ import {
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
-import { clearKC, pickFm, xi } from './team.js';
+import { clearKC, fixSel, pickFm, xi } from './team.js';
 import { age, fmtD, money, now, ord, roundFee, seasonStart, wkDate } from './util.js';
 import { addYouth, genFree, genFx } from './world.js';
 
@@ -40,6 +40,7 @@ export function advance() {
   if (squad(S.hc).length < 13) return { ok: false, why: 'squad' };
   for (const m of S.msg) if (!(m.act && m.act.k === 'bid' && !m.act.done)) m.rd = true;
   S.bc = {};
+  fixSel();
   S.wk++;
   const rd = S.wk - 4,
     mw = rd >= 0 && rd < 38;
