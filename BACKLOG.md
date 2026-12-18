@@ -5,9 +5,9 @@ change the golden test on purpose (see CLAUDE.md).
 
 ## Big features
 
-1. **Pick your own team.** Choose the starting eleven and substitutes; players' sides
-   (left/centre/right) should matter, with a penalty for playing out of position. Foundation for
-   tactics, injuries and morale.
+1. ~~**Pick your own team.**~~ Done: tap-to-swap selection on the Squad screen, side and
+   position penalties for every club. Substitutes are stored but don't come on in matches yet;
+   Injuries (or match events) should give them a job.
 2. **Tactics.** More formations (3-5-2, 5-3-2, 4-2-4), mentality (defensive / normal /
    attacking), and AI clubs that choose tactics by opponent (underdogs go defensive). Today AI
    clubs only pick the shape that suits their squad.
@@ -31,7 +31,6 @@ change the golden test on purpose (see CLAUDE.md).
 - Board: ask for more money, ground expansion, sacking warnings with more notice.
 - Scouting: hide other clubs' attributes until scouted (currently all visible, as in CM).
 - A third division, so careers can start lower.
-- Players should be matched to sides when the coach picks the team.
 
 ## Ideas to think about
 

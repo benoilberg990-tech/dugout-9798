@@ -480,6 +480,80 @@ label {
   font-size: 13px;
   font-weight: 400;
 }
+.selm {
+  flex-wrap: wrap;
+}
+.selm .bt {
+  padding: 0 10px;
+}
+.pitch .sh {
+  cursor: pointer;
+}
+.pitch .sh:focus {
+  outline: none;
+}
+.pitch .sh:focus-visible path {
+  stroke: var(--cy);
+  stroke-width: 3.5;
+}
+.hint {
+  max-width: 620px;
+  margin: 8px auto 0;
+  padding: 6px 10px;
+  text-align: center;
+  font-size: 14px;
+  border: 1px dashed var(--ln);
+  color: var(--mut);
+}
+.hint.on {
+  color: var(--val);
+  border-color: var(--val);
+}
+.oop {
+  max-width: 620px;
+  margin: 8px auto 0;
+  padding: 6px 10px 6px 28px;
+  font-size: 14px;
+  background: #2c1d1b;
+  border-left: 4px solid var(--bad);
+}
+h3.sub {
+  max-width: 620px;
+  margin: 12px auto 6px;
+  font-size: 15px;
+  color: var(--cy);
+}
+.bench {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+.bench .bt {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
+  padding: 4px 6px;
+  white-space: normal;
+  font-size: 14px;
+}
+.bench .bt small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.pkc {
+  padding: 4px 2px 4px 0;
+  width: 44px;
+}
+.bt.pk {
+  min-width: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.bt.pk.res {
+  background: linear-gradient(#8d929b, #6b7079);
+}
 .lines {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));

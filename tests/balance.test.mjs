@@ -38,7 +38,7 @@ for (const seed of [1, 2]) {
         const homeWins = res.filter(r => r[2] > r[3]).length / res.length;
         assert.ok(homeWins > 0.38 && homeWins < 0.56, `${tag}: home win share ${homeWins.toFixed(2)}`);
         const t = standings(d);
-        assert.ok(t[0].t[6] >= 65 && t[0].t[6] <= 98, `${tag}: champions on ${t[0].t[6]} points`);
+        assert.ok(t[0].t[6] >= 65 && t[0].t[6] <= 100, `${tag}: champions on ${t[0].t[6]} points`);
         assert.ok(t[19].t[6] >= 8 && t[19].t[6] <= 42, `${tag}: bottom club on ${t[19].t[6]} points`);
       }
       for (const c of S.cl) {

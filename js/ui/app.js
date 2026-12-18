@@ -15,7 +15,7 @@ import { clamp, r50 } from '../core/rng.js';
 import { clearSave, loadSave, migrate, save } from '../core/save.js';
 import { advance, startCareer } from '../core/season.js';
 import { S, setS } from '../core/state.js';
-import { clearKC } from '../core/team.js';
+import { clearKC, pickForMe, setAuto, setFm, swap } from '../core/team.js';
 import { fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
 import { genWorld, setUsed } from '../core/world.js';
 import { $, closeModal, esc, modal, okBtn } from './dom.js';
@@ -172,6 +172,7 @@ export function next() {
 }
 export function go(v) {
   if (v === 'player' && S.ui.v !== 'player') S.ui.prev = S.ui.v;
+  S.ui.sw = null;
   S.ui.v = v;
   render();
   scrollTo(0, 0);
@@ -315,8 +316,33 @@ document.addEventListener('click', e => {
       }
       break;
     case 'fm':
-      me().fm = b.dataset.f;
-      clearKC();
+      setFm(b.dataset.f);
+      save();
+      render();
+      break;
+    case 'sw': {
+      const r = b.dataset.k === 'p' ? { k: 'p', id } : { k: b.dataset.k, i: +b.dataset.i },
+        o = S.ui.sw;
+      if (!o) S.ui.sw = r;
+      else {
+        S.ui.sw = null;
+        if (JSON.stringify(o) !== JSON.stringify(r) && swap(o, r)) {
+          clearKC();
+          save();
+        }
+      }
+      render();
+      break;
+    }
+    case 'selm':
+      setAuto(b.dataset.m === 'auto');
+      S.ui.sw = null;
+      save();
+      render();
+      break;
+    case 'pfm':
+      pickForMe();
+      S.ui.sw = null;
       save();
       render();
       break;
@@ -446,6 +472,17 @@ export function filt(e) {
 document.addEventListener('input', filt);
 document.addEventListener('change', filt);
 document.addEventListener('keydown', e => {
+  // Shirts on the pitch are SVG, not buttons: let Enter and Space press them too.
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[data-a]')) {
+    e.preventDefault();
+    e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return;
+  }
+  if (e.key === 'Escape' && S?.ui?.sw) {
+    S.ui.sw = null;
+    render();
+    return;
+  }
   if (e.key === 'Escape' && !$('#ov').hidden) {
     closeModal();
     render();
@@ -458,6 +495,7 @@ export function start() {
     migrate();
   } else genWorld((Date.now() % 2147483647) | 0);
   setUsed(new Set(S.pl.map(p => p.f + p.l)));
+  if (S.ui) S.ui.sw = null;
   clearKC();
   render();
 }

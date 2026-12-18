@@ -1,5 +1,5 @@
-import { A, FM, LINE, SLOT } from './data.js';
-import { club, fmOf, rateAs, settle, squad } from './model.js';
+import { A, BENCH, FS, LINE, SIDEP } from './data.js';
+import { club, fmOf, msg, nm, rateAs, settle, squad } from './model.js';
 import { S } from './state.js';
 
 export let KC = null;
@@ -14,44 +14,29 @@ export function key(p) {
   }
   return KC.has(p.id);
 }
-export function xi(cid, fm) {
-  const F = FM[fm || fmOf(club(cid))],
-    sq = squad(cid).sort((a, b) => b.r - a.r),
-    used = new Set(),
-    out = [];
-  let sum = 0;
-  for (const [pos, n] of [
-    ['G', 1],
-    ['D', F.D],
-    ['M', F.M],
-    ['F', F.F]
-  ])
-    for (let i = 0; i < n; i++) {
-      let p = sq.find(x => !used.has(x.id) && x.p === pos),
-        eff;
-      if (p) eff = p.r - settle(p);
-      else {
-        let b = null,
-          be = -1;
-        for (const x of sq)
-          if (!used.has(x.id)) {
-            const e = rateAs(x, pos) * 0.9;
-            if (e > be) {
-              be = e;
-              b = x;
-            }
-          }
-        p = b;
-        eff = b ? be : 3;
-      }
-      if (p) used.add(p.id);
-      out.push({ pos, p: p || null, eff });
-      sum += eff;
-    }
+
+// How much a player loses by playing on the wrong side of the pitch.
+export function sideCost(p, sl) {
+  const a = p.s || '',
+    b = sl.s;
+  if (!a || !b || a === b) return 0;
+  if (a === 'C') return SIDEP.CW;
+  if (b === 'C') return SIDEP.WC;
+  return SIDEP.LR;
+}
+// A player's rating in a slot: a tenth off for the wrong line, less for the wrong side,
+// less again while he settles in.
+export const effAt = (p, sl) =>
+  (p.p === sl.pos ? p.r : rateAs(p, sl.pos) * 0.9) - settle(p) - sideCost(p, sl);
+// What playing him there costs against his natural position (0 when he is in position).
+export const outOf = (p, sl) => p.r - settle(p) - effAt(p, sl);
+
+function finish(out) {
   const ps = out.map(s => s.p).filter(Boolean),
     best = k => ps.reduce((m, x) => (!m || x.a[k] > m.a[k] ? x : m), null),
     cap = best(A.inf),
-    spt = best(A.set);
+    spt = best(A.set),
+    sum = out.reduce((t, s) => t + s.eff, 0);
   return {
     xi: out,
     cap,
@@ -59,10 +44,92 @@ export function xi(cid, fm) {
     str: sum / 11 + (cap ? (cap.a[A.inf] - 10) * 0.015 : 0) + (spt ? (spt.a[A.set] - 10) * 0.015 : 0)
   };
 }
+
+// Fill one line's slots from the pool. A small exact search over a short list of candidates:
+// the best natural for each slot's side, then the best naturals overall, and players from
+// other positions only when there are not enough naturals.
+const dp = new Float64Array(1 << 10),
+  from = new Int8Array(1 << 10),
+  cnt = new Int8Array(1 << 10);
+function fillLine(sl, pool, used) {
+  const n = sl.length,
+    pos = sl[0].pos,
+    nat = pool.filter(x => !used.has(x.id) && x.p === pos),
+    cand = [];
+  if (sl[0].s)
+    for (const s of sl) {
+      const p = nat.find(x => x.s === s.s && !cand.includes(x));
+      if (p) cand.push(p);
+    }
+  for (const p of nat) {
+    if (cand.length >= n + 2) break;
+    if (!cand.includes(p)) cand.push(p);
+  }
+  if (nat.length < n)
+    pool
+      .filter(x => !used.has(x.id) && x.p !== pos)
+      .map(x => [x, rateAs(x, pos)])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n - nat.length + 1)
+      .forEach(([x]) => cand.push(x));
+  while (cand.length < n) cand.push(null);
+  const k = cand.length,
+    E = sl.map(s => cand.map(p => (p ? effAt(p, s) : 3)));
+  // Goalkeepers and forwards have no side, so the best n by rating is already right.
+  if (sl.every(s => !s.s) && !cand.some(p => p && p.p !== pos))
+    return sl.map((s, j) => {
+      const p = cand[j];
+      if (p) used.add(p.id);
+      return { ...s, p, eff: E[j][j] };
+    });
+  // dp[mask] = best total with the first popcount(mask) slots filled by the candidates in mask.
+  const M = 1 << k;
+  dp.fill(-Infinity, 0, M);
+  dp[0] = 0;
+  let best = -1;
+  for (let m = 0; m < M; m++) {
+    if (m) cnt[m] = cnt[m & (m - 1)] + 1;
+    if (dp[m] === -Infinity) continue;
+    const j = cnt[m];
+    if (j === n) {
+      if (best < 0 || dp[m] > dp[best] + 1e-9) best = m;
+      continue;
+    }
+    for (let i = 0; i < k; i++)
+      if (!(m & (1 << i))) {
+        const t = m | (1 << i),
+          v = dp[m] + E[j][i];
+        if (v > dp[t] + 1e-9) {
+          dp[t] = v;
+          from[t] = i;
+        }
+      }
+  }
+  const pick = [];
+  for (let m = best; m; m &= ~(1 << from[m])) pick.unshift(from[m]);
+  return pick.map((i, j) => {
+    const p = cand[i];
+    if (p) used.add(p.id);
+    return { ...sl[j], p, eff: E[j][i] };
+  });
+}
+// The coach's strongest eleven from a pool of players in a formation.
+export function bestXI(pool, fm) {
+  const sq = pool.slice().sort((a, b) => b.r - a.r),
+    used = new Set(),
+    out = [];
+  for (const L of FL[fm]) out.push(...fillLine(L, sq, used));
+  return finish(out);
+}
+// Each formation's slots split into lines (goalkeeper, defence, midfield, attack).
+const FL = Object.fromEntries(
+  Object.keys(FS).map(k => [k, ['G', 'D', 'M', 'F'].map(pos => FS[k].filter(s => s.pos === pos))])
+);
+export const xi = (cid, fm) => bestXI(squad(cid), fm || fmOf(club(cid)));
 export function pickFm(c) {
   let b = '4-4-2',
     bs = -1;
-  for (const k in FM) {
+  for (const k in FS) {
     const v = xi(c.id, k).str;
     if (v > bs + 0.05) {
       bs = v;
@@ -71,6 +138,161 @@ export function pickFm(c) {
   }
   c.fm = b;
 }
+
+// --- Your own team selection ---------------------------------------------------------------
+// S.sel = { cid, auto, fm, xi: [player id per slot], b: [up to five substitutes] }.
+// Missing, or auto, means the coach picks each week, as before this feature.
+export const mySel = () => (S.sel && S.sel.cid === S.hc && !S.sel.auto ? S.sel : null);
+
+function autoBench(X, sq) {
+  const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
+    rest = sq.filter(p => !inXI.has(p.id)).sort((a, b) => b.r - a.r),
+    gk = rest.find(p => p.p === 'G'),
+    b = gk ? [gk] : [];
+  for (const p of rest) if (b.length < BENCH && p !== gk) b.push(p);
+  return b.map(p => p.id);
+}
+// Your selection made good against the current squad: anyone who has left is replaced by the
+// best player available for that slot. Does not change S.
+export function resolve(sel, fm) {
+  const sq = squad(S.hc),
+    at = new Map(sq.map(p => [p.id, p])),
+    F = FS[fm];
+  let ids = sel.xi || [];
+  if (sel.fm !== fm || ids.length !== F.length)
+    ids = bestXI(ids.map(i => at.get(i)).filter(Boolean), fm).xi.map(s => (s.p ? s.p.id : null));
+  const used = new Set(),
+    out = [],
+    gone = [],
+    fills = [];
+  F.forEach((sl, i) => {
+    const p = at.get(ids[i]);
+    if (p && !used.has(p.id)) {
+      used.add(p.id);
+      out[i] = { ...sl, p, eff: effAt(p, sl) };
+    } else if (ids[i] != null && !p) gone.push(ids[i]);
+  });
+  F.forEach((sl, i) => {
+    if (out[i]) return;
+    let b = null,
+      be = -Infinity;
+    for (const x of sq)
+      if (!used.has(x.id)) {
+        const e = effAt(x, sl);
+        if (e > be) {
+          be = e;
+          b = x;
+        }
+      }
+    if (b) {
+      used.add(b.id);
+      fills.push([sl.lab, b]);
+    }
+    out[i] = { ...sl, p: b, eff: b ? be : 3 };
+  });
+  const b = [];
+  for (const i of sel.b || []) if (at.has(i) && !used.has(i) && !b.includes(i) && b.length < BENCH) b.push(i);
+  return { X: finish(out), b, gone, fills };
+}
+// The eleven that plays: your selection for your club, the coach's best for everyone else.
+export function lineup(cid, fm) {
+  fm = fm || fmOf(club(cid));
+  const sel = cid === S.hc && mySel();
+  return sel ? resolve(sel, fm).X : xi(cid, fm);
+}
+// Your substitutes as players (the coach's choice when he picks the team).
+export function bench() {
+  const sel = mySel(),
+    fm = fmOf(club(S.hc));
+  if (!sel) return autoBench(xi(S.hc, fm), squad(S.hc)).map(i => squad(S.hc).find(p => p.id === i));
+  const sq = squad(S.hc);
+  return resolve(sel, fm).b.map(i => sq.find(p => p.id === i));
+}
+// Start picking the team yourself from the coach's current choice (or reset to it).
+export function pickForMe() {
+  const fm = fmOf(club(S.hc)),
+    X = xi(S.hc, fm);
+  S.sel = {
+    cid: S.hc,
+    auto: false,
+    fm,
+    xi: X.xi.map(s => (s.p ? s.p.id : null)),
+    b: autoBench(X, squad(S.hc))
+  };
+}
+export function setAuto(on) {
+  if (on) S.sel = { cid: S.hc, auto: true };
+  else if (!mySel()) pickForMe();
+}
+// Keep the stored selection in step with the squad. Run each week before the matches; tells
+// you in the inbox when the coach had to fill a gap.
+export function fixSel() {
+  const sel = mySel();
+  if (!sel) return;
+  const fm = fmOf(club(S.hc)),
+    r = resolve(sel, fm),
+    ids = r.X.xi.map(s => (s.p ? s.p.id : null));
+  Object.assign(sel, { fm, xi: ids, b: r.b });
+  if (r.fills.length)
+    msg(
+      'Team changes',
+      `Some of your chosen team are no longer at the club, so the coach has filled the gaps:\n${r.fills.map(([lab, p]) => `${nm(p)} at ${lab}`).join('\n')}\nChange the team on the Squad screen.`
+    );
+}
+// Change formation; your chosen eleven are moved to the best slots in the new shape.
+export function setFm(fm) {
+  const c = club(S.hc);
+  c.fm = fm;
+  const sel = mySel();
+  if (sel) {
+    const sq = squad(S.hc),
+      pool = sel.xi.map(i => sq.find(p => p.id === i)).filter(Boolean),
+      X = bestXI(pool, fmOf(c));
+    Object.assign(sel, { fm: fmOf(c), xi: X.xi.map(s => (s.p ? s.p.id : null)) });
+    fixSel();
+  }
+  clearKC();
+}
+// Swap two places in your team. A place is { k: 'x', i } (slot i of the eleven),
+// { k: 'b', i } (substitute i) or { k: 'p', id } (a player, wherever he is).
+export function swap(a, b) {
+  if (!mySel()) pickForMe();
+  fixSel();
+  const sel = S.sel,
+    where = r => {
+      if (r.k !== 'p') return r;
+      const i = sel.xi.indexOf(r.id);
+      if (i >= 0) return { k: 'x', i };
+      const j = sel.b.indexOf(r.id);
+      return j >= 0 ? { k: 'b', i: j } : { k: 'r', id: r.id };
+    },
+    get = r => (r.k === 'x' ? sel.xi[r.i] : r.k === 'b' ? (sel.b[r.i] ?? null) : r.id),
+    put = (r, v) => {
+      if (r.k === 'x') sel.xi[r.i] = v;
+      else if (r.k === 'b') sel.b[r.i] = v;
+    };
+  const x = where(a),
+    y = where(b);
+  if (x.k === 'r' && y.k === 'r') return false;
+  const rid = x.k === 'r' ? x.id : y.k === 'r' ? y.id : null;
+  if (rid != null && !squad(S.hc).some(p => p.id === rid)) return false;
+  if (x.k === 'b' && (x.i < 0 || x.i >= BENCH)) return false;
+  if (y.k === 'b' && (y.i < 0 || y.i >= BENCH)) return false;
+  const u = get(x),
+    v = get(y);
+  if ((x.k === 'x' && v == null) || (y.k === 'x' && u == null)) return false;
+  put(x, v);
+  put(y, u);
+  sel.b = sel.b.filter(i => i != null);
+  return true;
+}
+// Short slot names for the squad list.
+export const ab = lab =>
+  ({ goalkeeper: 'GK', striker: 'ST', midfield: 'CM' })[lab] ||
+  lab
+    .split(' ')
+    .map(w => w[0].toUpperCase())
+    .join('');
 export function divAvg(d) {
   const t = { G: 0, D: 0, M: 0, F: 0 },
     n = { G: 0, D: 0, M: 0, F: 0 };
@@ -84,13 +306,11 @@ export function divAvg(d) {
   return t;
 }
 export function rowsOf(X) {
-  const ord = { L: 0, C: 1, R: 2, '': 1 },
-    rows = { G: [], D: [], M: [], F: [] };
-  X.xi.forEach(s => rows[s.pos].push(s));
-  for (const k in rows) {
-    rows[k].sort((a, b) => (ord[a.p?.s || ''] ?? 1) - (ord[b.p?.s || ''] ?? 1));
-    const lab = SLOT[k === 'G' || k === 'D' ? k : k + rows[k].length] || [];
-    rows[k].forEach((s, i) => (s.lab = lab[i] || LINE[k].toLowerCase()));
-  }
+  const rows = { G: [], D: [], M: [], F: [] };
+  X.xi.forEach((s, i) => {
+    s.i = i;
+    s.lab = s.lab || LINE[s.pos].toLowerCase();
+    rows[s.pos].push(s);
+  });
   return rows;
 }
