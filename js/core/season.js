@@ -237,6 +237,7 @@ export function rollover() {
       p.ce = S.yr + 1 + y;
       p.js = S.yr + 1;
       p.jd = Date.UTC(S.yr + 1, 6, 1);
+      if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id);
       delete p.pre;
       delete p.pw;
       delete p.py;

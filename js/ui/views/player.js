@@ -22,6 +22,7 @@ import {
   wageFit
 } from '../../core/model.js';
 import { noDeal } from '../../core/market.js';
+import { star } from './transfers.js';
 import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
 import { age, andList, fmtD, money } from '../../core/util.js';
@@ -70,6 +71,7 @@ export function vPlayer() {
       b.push(`<button class="bt go" data-a="renew" data-id="${p.id}">Offer new contract</button>`);
     b.push(`<button class="bt" data-a="rel" data-id="${p.id}">Release</button>`);
   } else {
+    b.push(star(p, true));
     if (p.c < 0) {
       if (!whyBid) b.push(`<button class="bt go" data-a="free" data-id="${p.id}">Offer contract</button>`);
     } else {
@@ -83,7 +85,7 @@ export function vPlayer() {
     pa = p.c >= 0 && !own ? askOf(p) : 0,
     deal = own
       ? ''
-      : `${pa && pa !== v ? `<p class="small">The asking price is ${pa > v ? 'more' : 'less'} than his ${money(v)} value: ${esc(andList(why))}.</p>` : ''}${pa && pa * 0.8 > me().tb ? `<p class="small">Even with a discount, that's beyond your ${money(me().tb)} transfer budget.</p>` : ''}${wf.fits ? `<p class="small">His wage would fit your wage budget (${money(wf.spare)} a week spare).</p>` : `<p class="small">His wage is ${money(wf.w - Math.max(0, wf.spare))} a week more than your wage budget allows. You can move transfer money into wages during contract talks.</p>`}${whyBid && !b.length ? `<p class="note">${esc(whyBid)}</p>` : ''}`;
+      : `${pa && pa !== v ? `<p class="small">The asking price is ${pa > v ? 'more' : 'less'} than his ${money(v)} value: ${esc(andList(why))}.</p>` : ''}${pa && pa * 0.8 > me().tb ? `<p class="small">Even with a discount, that's beyond your ${money(me().tb)} transfer budget.</p>` : ''}${wf.fits ? `<p class="small">His wage would fit your wage budget (${money(wf.spare)} a week spare).</p>` : `<p class="small">His wage is ${money(wf.w - Math.max(0, wf.spare))} a week more than your wage budget allows. You can move transfer money into wages during contract talks.</p>`}${whyBid ? `<p class="note">${esc(whyBid)}</p>` : ''}`;
   const tb = S.ui.ptab === 'hist' ? 'hist' : 'skills',
     rc = v => (v >= 7.5 ? 'g' : v >= 6.5 ? 'a' : 'r');
   const hist = `<div class="hist"><h3>Last ${(p.mr || []).length || ''} games</h3>${(p.mr || []).length ? `<p class="chips">${p.mr.map(v => `<span style="background:${RC[rc(v)]}">${v.toFixed(1)}</span>`).join('')}</p><p class="small mut">Most recent on the right. Form: ${formOf(p)}.</p>` : '<p class="mut small">No games played yet.</p>'}

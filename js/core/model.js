@@ -79,6 +79,14 @@ export const posS = p => (p.p === 'G' ? 'GK' : p.p + (p.s ? ' (' + p.s + ')' : '
 export const preOpen = () => now() >= Date.UTC(S.yr + 1, 0, 1);
 // The six-month rule: a player who joins a club can't move to another for six months (every club;
 // transfer listing doesn't lift it). jd is the date he joined; missing means free to move.
+// Your shortlist: ids of players you're watching. Missing in older saves.
+export const onShort = p => !!S.sl && S.sl.includes(p.id);
+export function toggleShort(p) {
+  const l = S.sl || (S.sl = []),
+    i = l.indexOf(p.id);
+  if (i < 0) l.push(p.id);
+  else l.splice(i, 1);
+}
 export function freeFrom(p) {
   if (p.c < 0 || !p.jd) return 0;
   const d = new Date(p.jd);

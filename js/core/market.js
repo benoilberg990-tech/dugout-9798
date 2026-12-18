@@ -60,6 +60,7 @@ export function complete(p, to, fee, w, y) {
   p.ls = false;
   p.js = S.yr;
   p.jd = now();
+  if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id); // signed: off the shortlist
   delete p.pre;
   delete p.pw;
   delete p.py;

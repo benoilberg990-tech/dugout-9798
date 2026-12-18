@@ -20,6 +20,7 @@ import {
   msg,
   nm,
   priceWhy,
+  toggleShort,
   value,
   wageFit,
   yrsPref
@@ -370,6 +371,15 @@ document.addEventListener('click', e => {
       Object.assign(S.ui.tf, { pos: b.dataset.p, ty: 'all' });
       go('transfers');
       break;
+    case 'star':
+      toggleShort(p);
+      save();
+      render();
+      break;
+    case 'tfmore':
+      S.ui.tf.n = (S.ui.tf.n || 50) + 50;
+      $('#trs').innerHTML = trRes();
+      break;
     case 'tfreset':
       S.ui.tf = { ...TFD, af: [] };
       render();
@@ -479,12 +489,22 @@ export function filt(e) {
     $('#' + e.target.id)?.focus();
     return;
   }
-  f.ty = $('#tf-ty').value;
+  const ty = $('#tf-ty').value,
+    flip = (ty === 'short') !== (f.ty === 'short');
+  f.ty = ty;
+  f.so = $('#tf-so').value;
+  f.n = 50;
   f.wj = $('#tf-wj').value;
   f.pos = $('#tf-pos').value;
   f.mx = $('#tf-mx').value;
   f.ag = $('#tf-ag').value;
   f.q = $('#tf-q').value;
+  if (flip) {
+    // Moving to or from the shortlist greys the other filters out or back in.
+    render();
+    $('#tf-ty')?.focus();
+    return;
+  }
   $('#trs').innerHTML = trRes();
   const rb = $('[data-a=tfreset]');
   if (rb) rb.disabled = tfDef();

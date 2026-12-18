@@ -2,13 +2,15 @@
 // search and asking prices for your own listed players.
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { S } from '../js/core/state.js';
+import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { complete, noDeal, offerResp, release } from '../js/core/market.js';
-import { askOf, bill, club, demand, freeFrom, locked, me, priceWhy, squad, value, wageFit, willing } from '../js/core/model.js';
+import { askOf, bill, club, demand, freeFrom, locked, me, onShort, priceWhy, squad, toggleShort, value, wageFit, willing } from '../js/core/model.js';
+import { loadSave, save } from '../js/core/save.js';
+import { TFD, trRes } from '../js/ui/views/transfers.js';
 import { key, xi } from '../js/core/team.js';
-import { now } from '../js/core/util.js';
+import { age, now } from '../js/core/util.js';
 
 let cid;
 beforeEach(() => {
@@ -159,4 +161,69 @@ test('the summer counts towards the six months, and old saves start unlocked', (
   const q = S.pl.find(x => x.c === cid && x !== p);
   delete q.jd;
   assert.equal(locked(q), false);
+});
+
+// The rows the search would show, as players, in order.
+const rows = () => [...trRes().matchAll(/data-a="pl" data-id="(\d+)"/g)].map(m => S.pl.find(p => p.id === +m[1]));
+const search = f => Object.assign(S.ui.tf, { ...TFD, af: [], n: 50 }, f);
+const fakeStorage = () => {
+  const m = new Map();
+  globalThis.localStorage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+};
+
+test('the shortlist: star and unstar, survives saving, and a player you sign comes off it', () => {
+  const [a, b, c] = biddable();
+  toggleShort(a);
+  toggleShort(b);
+  toggleShort(c);
+  toggleShort(b);
+  assert.deepEqual(S.sl, [a.id, c.id]);
+  assert.equal(onShort(b), false);
+  fakeStorage();
+  save();
+  setS(loadSave());
+  assert.deepEqual(S.sl, [a.id, c.id], 'kept in the save');
+  complete(S.pl.find(p => p.id === a.id), cid, askOf(a), 1000, 3);
+  assert.deepEqual(S.sl, [c.id], 'signed, so off the list');
+  delete S.sl; // an older save has no shortlist
+  search({ ty: 'short' });
+  assert.match(trRes(), /Your shortlist is empty/);
+  delete globalThis.localStorage;
+});
+
+test('the shortlist view shows everyone starred, whatever the other filters say', () => {
+  const no = S.pl.find(p => p.c >= 0 && p.c !== cid && !willing(p, me()));
+  const fa = S.pl.find(p => p.c < 0);
+  toggleShort(no);
+  toggleShort(fa);
+  search({ ty: 'short', pos: no.p === 'G' ? 'F' : 'G', wj: '1', mx: '50000' });
+  assert.deepEqual(new Set(rows()), new Set([no, fa]));
+  assert.match(trRes(), /Showing 2 of 2 on your shortlist/);
+});
+
+test('search sorts by ability, price, age or wage', () => {
+  const ordered = (k, f) => {
+    search({ so: k, wj: '0' });
+    const r = rows();
+    assert.equal(r.length, 50);
+    for (let i = 1; i < r.length; i++) assert.ok(f(r[i - 1]) <= f(r[i]), `${k}: row ${i} out of order`);
+  };
+  ordered('r', p => -p.r);
+  ordered('price', p => askOf(p));
+  ordered('age', p => age(p));
+  ordered('wage', p => demand(p, me()));
+  search({ so: 'price', wj: '0' });
+  assert.equal(rows()[0].c, -1, 'free agents cost nothing, so they come first');
+});
+
+test('search shows 50 at a time, with a count and a button for more', () => {
+  search({ wj: '0' });
+  const total = +trRes().match(/Showing 50 of (\d+) matches/)[1];
+  assert.ok(total > 300);
+  assert.match(trRes(), /data-a="tfmore">Show 50 more/);
+  S.ui.tf.n = 100;
+  assert.equal(rows().length, 100);
+  S.ui.tf.n = total + 50;
+  assert.equal(rows().length, total);
+  assert.doesNotMatch(trRes(), /tfmore/);
 });
