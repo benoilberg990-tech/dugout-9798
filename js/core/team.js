@@ -126,17 +126,21 @@ const FL = Object.fromEntries(
   Object.keys(FS).map(k => [k, ['G', 'D', 'M', 'F'].map(pos => FS[k].filter(s => s.pos === pos))])
 );
 export const xi = (cid, fm) => bestXI(squad(cid), fm || fmOf(club(cid)));
-export function pickFm(c) {
+// The shape with the best rating; a later shape must beat an earlier one by 0.05.
+export function bestFm(str) {
   let b = '4-4-2',
     bs = -1;
-  for (const k in FS) {
-    const v = xi(c.id, k).str;
-    if (v > bs + 0.05) {
-      bs = v;
+  for (const k in FS)
+    if (str[k] > bs + 0.05) {
+      bs = str[k];
       b = k;
     }
-  }
-  c.fm = b;
+  return b;
+}
+export function pickFm(c) {
+  const str = {};
+  for (const k in FS) str[k] = xi(c.id, k).str;
+  c.fm = bestFm(str);
 }
 
 // --- Your own team selection ---------------------------------------------------------------
@@ -290,7 +294,7 @@ export function swap(a, b) {
 export const ab = lab =>
   ({ goalkeeper: 'GK', striker: 'ST', midfield: 'CM' })[lab] ||
   lab
-    .split(' ')
+    .split(/[ -]/)
     .map(w => w[0].toUpperCase())
     .join('');
 export function divAvg(d) {

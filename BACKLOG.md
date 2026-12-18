@@ -8,9 +8,10 @@ change the golden test on purpose (see CLAUDE.md).
 1. ~~**Pick your own team.**~~ Done: tap-to-swap selection on the Squad screen, side and
    position penalties for every club. Substitutes are stored but don't come on in matches yet;
    Injuries (or match events) should give them a job.
-2. **Tactics.** More formations (3-5-2, 5-3-2, 4-2-4), mentality (defensive / normal /
-   attacking), and AI clubs that choose tactics by opponent (underdogs go defensive). Today AI
-   clubs only pick the shape that suits their squad.
+2. ~~**Tactics.**~~ Done: 3-5-2, 5-3-2 and 4-2-4; Defensive / Normal / Attacking mentality;
+   AI clubs set mentality per match from the strength gap. Left for later: AI clubs switching to
+   a defensive or attacking shape (tried; stacked with mentality it cut goals too far), and
+   reacting to your tactics.
 3. **Injuries.** Use Injury proneness and Stamina. Injury length, a physio report in the inbox,
    injured players unavailable for selection, value and morale effects.
 4. **Morale.** Driven by results, playing time, being transfer listed, contract talks and
@@ -31,6 +32,11 @@ change the golden test on purpose (see CLAUDE.md).
 - Board: ask for more money, ground expansion, sacking warnings with more notice.
 - Scouting: hide other clubs' attributes until scouted (currently all visible, as in CM).
 - A third division, so careers can start lower.
+
+- Forwards have no side, so 4-2-4's wingers and 4-3-3's wide forwards cost nothing out of
+  place. Giving forwards a side would fix it but changes world generation.
+- 4-3-3's goal multipliers (x1.1 scored, x1.08 conceded) make it slightly better than 4-4-2 at
+  almost every strength gap. Worth evening out in a balance pass.
 
 ## Ideas to think about
 

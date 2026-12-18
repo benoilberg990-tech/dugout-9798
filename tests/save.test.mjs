@@ -63,3 +63,16 @@ test('your picked team survives saving and loading', () => {
   assert.equal(S.sel.xi[3], res.id);
   delete globalThis.localStorage;
 });
+
+test('your mentality and a new formation survive saving and loading', () => {
+  globalThis.localStorage = fakeStorage();
+  genWorld(8); const cid = S.cl.find(c => c.d === 1).id; startCareer(cid, 'Ben');
+  S.cl[cid].mt = 'A';
+  S.cl[cid].fm = '3-5-2';
+  save();
+  setS(loadSave());
+  assert.equal(S.cl[cid].mt, 'A');
+  assert.equal(S.cl[cid].fm, '3-5-2');
+  assert.equal(advance().ok, true);
+  delete globalThis.localStorage;
+});
