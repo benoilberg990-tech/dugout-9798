@@ -109,6 +109,28 @@ try {
     assert.equal(await page.evaluate(() => window.dugout.S.sel.xi.filter(Boolean).length), 11, 'your team is still picked');
     assert.match(await page.evaluate(() => window.dugout.S.msg.map(m => m.b).find(b => /You played/.test(b))), /\(defensive\)/);
   });
+  await step('injuries: tag, locked pick button, player screen and a replacement in your team', async () => {
+    const id = await page.evaluate(() => {
+      const d = window.dugout, p = d.S.pl.find(x => x.id === d.S.sel.xi[5]);
+      p.iw = 3;
+      p.in = 'a hamstring strain';
+      d.render();
+      return p.id;
+    });
+    await page.click('[data-v=squad]');
+    const row = page.locator('tbody tr', { has: page.locator(`.lk[data-id="${id}"]`) });
+    assert.match(await row.textContent(), /Inj 3w.*hamstring strain, back /);
+    assert.equal(await row.locator('.pkc button').isDisabled(), true, 'an injured player cannot be picked');
+    await row.locator('.lk').click();
+    assert.match(await page.textContent('body'), /Injured: a hamstring strain\. Back around /);
+    await page.click('#go');
+    while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
+    if (/^Reply/.test(await page.textContent('#go'))) { await page.click('#go'); await page.locator('[data-a=brej]').first().click(); }
+    const S = () => page.evaluate(() => window.dugout.S);
+    assert.ok(!(await S()).sel.xi.includes(id), 'the coach replaced him in your team');
+    assert.ok((await S()).msg.some(m => /\(.+ is injured\)/.test(m.b)), 'you were told who replaced him');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('table, fixtures, inbox and game screens', async () => {
     for (const v of ['table', 'fixtures', 'inbox', 'game']) await page.click(`[data-v=${v}]`);
     await page.click('[data-a=tdiv][data-d="0"]').catch(() => {});

@@ -1,5 +1,5 @@
 import { A, BENCH, FS, LINE, SIDEP } from './data.js';
-import { club, fmOf, msg, nm, rateAs, settle, squad } from './model.js';
+import { byId, club, fmOf, msg, nm, rateAs, settle, squad } from './model.js';
 import { S } from './state.js';
 
 export let KC = null;
@@ -125,7 +125,20 @@ export function bestXI(pool, fm) {
 const FL = Object.fromEntries(
   Object.keys(FS).map(k => [k, ['G', 'D', 'M', 'F'].map(pos => FS[k].filter(s => s.pos === pos))])
 );
-export const xi = (cid, fm) => bestXI(squad(cid), fm || fmOf(club(cid)));
+// Players who can be picked: the fit ones. A club with fewer than eleven fit players has to
+// use the injured players closest to fitness.
+export function pool(cid) {
+  const sq = squad(cid),
+    fit = sq.filter(p => !p.iw);
+  if (fit.length >= 11) return fit;
+  return fit.concat(
+    sq
+      .filter(p => p.iw)
+      .sort((a, b) => a.iw - b.iw)
+      .slice(0, 11 - fit.length)
+  );
+}
+export const xi = (cid, fm) => bestXI(pool(cid), fm || fmOf(club(cid)));
 // The shape with the best rating; a later shape must beat an earlier one by 0.05.
 export function bestFm(str) {
   let b = '4-4-2',
@@ -148,19 +161,23 @@ export function pickFm(c) {
 // Missing, or auto, means the coach picks each week, as before this feature.
 export const mySel = () => (S.sel && S.sel.cid === S.hc && !S.sel.auto ? S.sel : null);
 
-function autoBench(X, sq) {
+// Five substitutes for any club: a goalkeeper if there is one, then the best fit players left.
+function benchP(X, sq) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
-    rest = sq.filter(p => !inXI.has(p.id)).sort((a, b) => b.r - a.r),
+    rest = sq.filter(p => !inXI.has(p.id) && !p.iw).sort((a, b) => b.r - a.r),
     gk = rest.find(p => p.p === 'G'),
     b = gk ? [gk] : [];
   for (const p of rest) if (b.length < BENCH && p !== gk) b.push(p);
-  return b.map(p => p.id);
+  return b;
 }
-// Your selection made good against the current squad: anyone who has left is replaced by the
-// best player available for that slot. Does not change S.
+export const benchFor = (cid, X) => benchP(X, squad(cid));
+const autoBench = (X, sq) => benchP(X, sq).map(p => p.id);
+// Your selection made good against the current squad: anyone who has left or is injured is
+// replaced by the best player available for that slot, substitutes first. Does not change S.
 export function resolve(sel, fm) {
   const sq = squad(S.hc),
     at = new Map(sq.map(p => [p.id, p])),
+    can = new Set(pool(S.hc).map(p => p.id)),
     F = FS[fm];
   let ids = sel.xi || [];
   if (sel.fm !== fm || ids.length !== F.length)
@@ -171,18 +188,20 @@ export function resolve(sel, fm) {
     fills = [];
   F.forEach((sl, i) => {
     const p = at.get(ids[i]);
-    if (p && !used.has(p.id)) {
+    if (p && can.has(p.id) && !used.has(p.id)) {
       used.add(p.id);
       out[i] = { ...sl, p, eff: effAt(p, sl) };
-    } else if (ids[i] != null && !p) gone.push(ids[i]);
+    } else if (ids[i] != null && (!p || !can.has(p.id))) gone.push(ids[i]);
   });
+  const subs = new Set((sel.b || []).filter(i => can.has(i)));
   F.forEach((sl, i) => {
     if (out[i]) return;
     let b = null,
       be = -Infinity;
     for (const x of sq)
-      if (!used.has(x.id)) {
-        const e = effAt(x, sl);
+      if (can.has(x.id) && !used.has(x.id)) {
+        // A substitute gets the place unless a reserve is clearly better (by a point).
+        const e = effAt(x, sl) + (subs.has(x.id) ? 1 : 0);
         if (e > be) {
           be = e;
           b = x;
@@ -190,12 +209,13 @@ export function resolve(sel, fm) {
       }
     if (b) {
       used.add(b.id);
-      fills.push([sl.lab, b]);
+      fills.push([sl.lab, b, ids[i] ?? null]);
     }
-    out[i] = { ...sl, p: b, eff: b ? be : 3 };
+    out[i] = { ...sl, p: b, eff: b ? effAt(b, sl) : 3 };
   });
   const b = [];
-  for (const i of sel.b || []) if (at.has(i) && !used.has(i) && !b.includes(i) && b.length < BENCH) b.push(i);
+  for (const i of sel.b || [])
+    if (can.has(i) && !used.has(i) && !b.includes(i) && b.length < BENCH) b.push(i);
   return { X: finish(out), b, gone, fills };
 }
 // The eleven that plays: your selection for your club, the coach's best for everyone else.
@@ -240,7 +260,12 @@ export function fixSel() {
   if (r.fills.length)
     msg(
       'Team changes',
-      `Some of your chosen team are no longer at the club, so the coach has filled the gaps:\n${r.fills.map(([lab, p]) => `${nm(p)} at ${lab}`).join('\n')}\nChange the team on the Squad screen.`
+      `The coach has filled gaps in your chosen team:\n${r.fills
+        .map(([lab, p, was]) => {
+          const o = was != null ? byId(was) : null;
+          return `${nm(p)} at ${lab}${o ? (o.c === S.hc ? ` (${nm(o)} is injured)` : ` (${nm(o)} has left)`) : ''}`;
+        })
+        .join('\n')}\nChange the team on the Squad screen.`
     );
 }
 // Change formation; your chosen eleven are moved to the best slots in the new shape.
@@ -283,8 +308,11 @@ export function swap(a, b) {
   if (x.k === 'b' && (x.i < 0 || x.i >= BENCH)) return false;
   if (y.k === 'b' && (y.i < 0 || y.i >= BENCH)) return false;
   const u = get(x),
-    v = get(y);
+    v = get(y),
+    hurt = id => id != null && !!byId(id)?.iw,
+    picked = r => r.k === 'x' || r.k === 'b';
   if ((x.k === 'x' && v == null) || (y.k === 'x' && u == null)) return false;
+  if ((picked(x) && hurt(v)) || (picked(y) && hurt(u))) return false;
   put(x, v);
   put(y, u);
   sel.b = sel.b.filter(i => i != null);

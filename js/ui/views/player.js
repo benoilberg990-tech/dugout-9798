@@ -18,6 +18,7 @@ import {
   value,
   willing
 } from '../../core/model.js';
+import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
 import { age, money } from '../../core/util.js';
 import { RC, esc, stars } from '../dom.js';
@@ -33,7 +34,8 @@ export function vPlayer() {
     ['Club', cl ? cl.nm : 'None'],
     ['Wage', p.c < 0 ? 'Unattached' : money(p.w) + ' a week'],
     ['Contract', p.c < 0 ? 'None' : 'Until 30.6.' + String(p.ce).slice(2)],
-    ['Value', money(value(p))]
+    ['Value', money(value(p))],
+    ['Fitness', p.iw ? `Injured: ${p.in}. Back around ${backOn(p)}` : 'Fit']
   ];
   const jn = joined(p);
   if (cl)

@@ -5,7 +5,7 @@ import { FM, HOMEADV, MT } from './data.js';
 import { club, fmOf } from './model.js';
 import { hsh } from './rng.js';
 import { S } from './state.js';
-import { bestFm, lineup, xi } from './team.js';
+import { bestFm, bestXI, lineup, pool } from './team.js';
 
 export const mtOf = c => (MT[c.mt] ? c.mt : 'N');
 
@@ -22,9 +22,10 @@ export function planWeek() {
   for (const c of S.cl)
     if (c.id !== S.hc) {
       const X = {},
-        str = {};
+        str = {},
+        ps = pool(c.id);
       for (const k in FM) {
-        X[k] = xi(c.id, k);
+        X[k] = bestXI(ps, k);
         str[k] = X[k].str;
       }
       WK.set(c.id, X);

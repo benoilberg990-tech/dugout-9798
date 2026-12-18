@@ -6,14 +6,17 @@ change the golden test on purpose (see CLAUDE.md).
 ## Big features
 
 1. ~~**Pick your own team.**~~ Done: tap-to-swap selection on the Squad screen, side and
-   position penalties for every club. Substitutes are stored but don't come on in matches yet;
-   Injuries (or match events) should give them a job.
+   position penalties for every club. Substitutes come on for injured players (see Injuries).
 2. ~~**Tactics.**~~ Done: 3-5-2, 5-3-2 and 4-2-4; Defensive / Normal / Attacking mentality;
    AI clubs set mentality per match from the strength gap. Left for later: AI clubs switching to
    a defensive or attacking shape (tried; stacked with mentality it cut goals too far), and
    reacting to your tactics.
-3. **Injuries.** Use Injury proneness and Stamina. Injury length, a physio report in the inbox,
-   injured players unavailable for selection, value and morale effects.
+3. ~~**Injuries.**~~ Done: risk from Injury proneness and Stamina, lengths from a week to six
+   months, a physio report in the inbox, injured players can't be picked, up to three
+   substitutes during a match (the result changes with who is on the pitch), long injuries cut a
+   player's value and AI clubs won't buy injured players. Left for later: morale effects (part of
+   Morale), a fitness model (Stamina is only a risk factor), and AI clubs signing cover when
+   several players are out.
 4. **Morale.** Driven by results, playing time, being transfer listed, contract talks and
    Influence of the captain. Feeds into match ratings and performance.
 5. **Loans.** Loan players in and out, wage split, recall clause, loan listing.

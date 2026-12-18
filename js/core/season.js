@@ -23,6 +23,7 @@ import {
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
+import { heal, summer } from './injury.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, xi } from './team.js';
 import { age, fmtD, money, now, ord, roundFee, seasonStart, wkDate } from './util.js';
@@ -54,6 +55,7 @@ export function advance() {
     for (const d of [0, 1]) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
   }
   endWeek();
+  heal();
   for (const c of S.cl) {
     const w = bill(c.id),
       cm = comm(c),
@@ -169,6 +171,7 @@ export function rollover() {
     rel = c.d === 0 && pos >= 18,
     gap = Math.round((seasonStart(S.yr + 1) - wkDate(S.yr, 41)) / (7 * DAY)),
     notes = [];
+  summer(gap);
   T.forEach((t, d) =>
     t.forEach((x, i) => {
       const pz = (20 - i) * (d === 0 ? 1e5 : 1e4);
