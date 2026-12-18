@@ -4,10 +4,11 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
-import { startCareer } from '../js/core/season.js';
-import { noDeal, offerResp } from '../js/core/market.js';
-import { askOf, bill, club, demand, me, priceWhy, squad, value, wageFit, willing } from '../js/core/model.js';
-import { key } from '../js/core/team.js';
+import { advance, startCareer } from '../js/core/season.js';
+import { complete, noDeal, offerResp, release } from '../js/core/market.js';
+import { askOf, bill, club, demand, freeFrom, locked, me, priceWhy, squad, value, wageFit, willing } from '../js/core/model.js';
+import { key, xi } from '../js/core/team.js';
+import { now } from '../js/core/util.js';
 
 let cid;
 beforeEach(() => {
@@ -70,4 +71,92 @@ test('his likely wage is the wage he asks for in talks, checked against your bud
   assert.equal(wageFit(p).fits, true);
   me().wb -= 50;
   assert.equal(wageFit(p).fits, false);
+});
+
+const clearBids = () => {
+  for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'Rejected in test.';
+};
+const week = () => {
+  clearBids();
+  assert.equal(advance().ok, true);
+};
+const sixMonths = t => {
+  const d = new Date(t);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 6, d.getUTCDate());
+};
+
+test('a new signing draws no bids for six months, even when transfer listed', () => {
+  const p = S.pl.filter(x => x.c < 0).sort((a, b) => b.r - a.r)[0];
+  complete(p, cid, 0, 1000, 3);
+  p.ls = true; // listed players draw a bid about one week in three
+  assert.equal(freeFrom(p), sixMonths(now()));
+  const bidWeeks = [];
+  while (bidWeeks.length < 3 && S.wk < 41) {
+    const n = S.msg.length;
+    week();
+    if (S.msg.slice(0, S.msg.length - n + 1).some(m => m.act && m.act.k === 'bid' && m.act.pid === p.id)) bidWeeks.push(now());
+  }
+  assert.ok(bidWeeks.length >= 1, 'bids come once the six months are up');
+  assert.ok(bidWeeks.every(t => t >= freeFrom(p)), 'and never before');
+});
+
+test('AI clubs make no club-to-club moves while everyone is inside six months, then trade again', () => {
+  const t0 = now();
+  for (const p of S.pl) if (p.c >= 0) p.jd = t0; // as if every player had just joined his club
+  const moved = () => S.pl.reduce((n, p) => n + (p.h || []).filter(e => e.f && e.to).length, 0);
+  const before = moved();
+  while (now() + 7 * 864e5 < sixMonths(t0)) week(); // the market runs on the new week's date
+  assert.equal(moved(), before, 'no player moved between clubs inside the six months');
+  while (S.wk < 41) week();
+  assert.ok(moved() - before > 10, `${moved() - before} moves once the six months were up`);
+});
+
+test("you can't bid for, or agree a pre-contract with, another club's new signing", () => {
+  const p = biddable()[0];
+  complete(p, (p.c + 1) % S.cl.length === cid ? (p.c + 2) % S.cl.length : (p.c + 1) % S.cl.length, 100000, 500, 1);
+  assert.equal(locked(p), true);
+  assert.match(noDeal(p), /only joined .+ on .+\. He can't move again until .+\./);
+  assert.match(noDeal(p, 'pre'), /can't move again/);
+  assert.equal(offerResp(p, askOf(p) * 2).k, 'no');
+  assert.equal(noDeal(p, 'free'), noDeal({ ...p, c: -1, jd: undefined }, 'free'), 'the lock is not a free-agent rule');
+});
+
+test('AI clubs cannot sign your new signings to pre-contracts either', () => {
+  while (new Date(now()).getUTCMonth() !== 11) week(); // December
+  const ps = S.pl.filter(x => x.c < 0).sort((a, b) => b.r - a.r).slice(0, 12);
+  for (const p of ps) {
+    complete(p, cid, 0, 500, 1); // contract ends next summer
+    p.r = Math.ceil(xi(cid).str); // as good as our team, so other clubs want him and he'd join them
+  }
+  while (S.wk < 41) week(); // January to April, when AI clubs make pre-contract offers
+  assert.equal(ps.filter(p => p.pre != null).length, 0);
+});
+
+test('a released player is free to sign for anyone at once', () => {
+  const p = S.pl.filter(x => x.c < 0).sort((a, b) => b.r - a.r)[0];
+  complete(p, cid, 0, 1000, 3);
+  assert.equal(locked(p), true);
+  release(p);
+  assert.equal(p.c, -1);
+  assert.equal(locked(p), false);
+  assert.equal(p.jd, undefined);
+});
+
+test('the summer counts towards the six months, and old saves start unlocked', () => {
+  while (S.wk < 34) week(); // late February
+  const p = S.pl.filter(x => x.c < 0).sort((a, b) => b.r - a.r)[0];
+  complete(p, cid, 0, 1000, 3);
+  const until = freeFrom(p);
+  const yr = S.yr;
+  while (S.yr === yr) week(); // through the summer into the new pre-season
+  assert.ok(until > now(), 'signed in late February, so he is still inside six months');
+  assert.ok(locked(p), 'still locked in the new pre-season');
+  while (now() < until) {
+    assert.ok(locked(p));
+    week();
+  }
+  assert.equal(locked(p), false, 'free from six months after joining');
+  const q = S.pl.find(x => x.c === cid && x !== p);
+  delete q.jd;
+  assert.equal(locked(q), false);
 });

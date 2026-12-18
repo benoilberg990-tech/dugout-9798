@@ -7,6 +7,8 @@ import {
   club,
   demand,
   ev,
+  freeFrom,
+  locked,
   me,
   msg,
   nm,
@@ -20,7 +22,7 @@ import {
 import { hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
-import { age, money, now, roundFee } from './util.js';
+import { age, fmtD, money, now, roundFee } from './util.js';
 
 export const tbFree = () => Math.max(0, me().tb - (S.ng && S.ng.k === 'buy' ? S.ng.fee : 0));
 export function topUp(wk) {
@@ -57,6 +59,7 @@ export function complete(p, to, fee, w, y) {
   p.ce = S.yr + y;
   p.ls = false;
   p.js = S.yr;
+  p.jd = now();
   delete p.pre;
   delete p.pw;
   delete p.py;
@@ -77,6 +80,7 @@ export function aiBuy() {
     const p = pick(S.pl);
     if (
       p.iw ||
+      locked(p) ||
       p.p !== wk.pos ||
       p.c === c.id ||
       p.c === S.hc ||
@@ -148,6 +152,7 @@ export function bidsForMe() {
   for (const p of squad(S.hc)) {
     if (
       p.iw ||
+      locked(p) ||
       p.pre != null ||
       S.msg.some(m => m.act && m.act.k === 'bid' && m.act.pid === p.id && !m.act.done)
     )
@@ -175,6 +180,8 @@ export function bidsForMe() {
 // k: 'bid' for a player at another club, 'free' for a free agent, 'pre' for a pre-contract.
 export function noDeal(p, k = p.c < 0 ? 'free' : 'bid') {
   if (p.pre != null) return `${nm(p)} has already agreed to join ${club(p.pre).nm} in the summer.`;
+  if (k !== 'free' && locked(p))
+    return `${nm(p)} only joined ${club(p.c).nm} on ${fmtD(p.jd)}. He can't move again until ${fmtD(freeFrom(p))}.`;
   if (p.nx === S.yr) return `${nm(p)} won't talk to us again this season.`;
   if (!willing(p, me()))
     return k === 'bid'

@@ -33,6 +33,7 @@ export function toFree(p, w) {
   p.w = 0;
   p.ce = 0;
   p.ls = false;
+  delete p.jd;
   clearKC();
 }
 export const avgR = p => (p.rn ? p.rt / p.rn / 10 : 0),
@@ -76,6 +77,14 @@ export const od = c => (c.d === 0 ? 2e6 + c.rep * 2e5 : 1.5e5 + c.rep * 3e4);
 export const base = c => (c.d === 0 ? 9000 + c.rep * 1200 : 2500 + c.rep * 700);
 export const posS = p => (p.p === 'G' ? 'GK' : p.p + (p.s ? ' (' + p.s + ')' : ''));
 export const preOpen = () => now() >= Date.UTC(S.yr + 1, 0, 1);
+// The six-month rule: a player who joins a club can't move to another for six months (every club;
+// transfer listing doesn't lift it). jd is the date he joined; missing means free to move.
+export function freeFrom(p) {
+  if (p.c < 0 || !p.jd) return 0;
+  const d = new Date(p.jd);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 6, d.getUTCDate());
+}
+export const locked = p => now() < freeFrom(p);
 export const canPre = p => p.c >= 0 && p.c !== S.hc && lastYear(p) && p.pre == null && preOpen();
 export function msg(t, b, act) {
   S.msg.unshift({ id: ++S.mid, d: fmtD(now()), t, b, act: act || null, rd: false });

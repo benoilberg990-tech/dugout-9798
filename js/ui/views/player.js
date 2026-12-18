@@ -7,8 +7,10 @@ import {
   evText,
   fmtR,
   formOf,
+  freeFrom,
   joined,
   lastYear,
+  locked,
   me,
   nm,
   preOpen,
@@ -22,7 +24,7 @@ import {
 import { noDeal } from '../../core/market.js';
 import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
-import { age, andList, money } from '../../core/util.js';
+import { age, andList, fmtD, money } from '../../core/util.js';
 import { RC, esc, stars } from '../dom.js';
 
 export function vPlayer() {
@@ -53,6 +55,7 @@ export function vPlayer() {
             : `Free agent, ${jn.d.split(' ').pop()}`
         : 'Before 1997'
     ]);
+  if (locked(p)) kv.push(['Can move', `From ${fmtD(freeFrom(p))}`]);
   if (!own && p.c >= 0) kv.push(['Asking price', money(askOf(p))]);
   if (!own) kv.push(['Likely wage', `${money(wf.w)} a week`]);
   kv.push(['Ability', stars(p.r)], ['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);

@@ -5,6 +5,7 @@ import {
   canPre,
   club,
   lastYear,
+  locked,
   me,
   nm,
   posS,
@@ -138,5 +139,5 @@ export function trRes() {
     .slice(0, 50);
   if (!rs.length)
     return `<p class="mut">No players match${hid ? `, and ${hid} who would match won't join us` : ''}. Try widening the search.</p>`;
-  return `<p class="mut small">Showing the ${rs.length} best matches${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p><div class="scroll"><table><thead><tr><th>Player</th><th>Ability</th><th class="n">Price</th></tr></thead><tbody>${rs.map(p => `<tr><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : esc(club(p.c).nm)}${p.pre != null ? ' · pre-contract signed' : ''}</small>${fs.length ? `<small class="afv">${fs.map(([i]) => `${AT[i]} <b>${p.a[i]}</b>`).join(' · ')}</small>` : ''}</button></td><td>${stars(p.r)}</td><td class="n">${p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<p class="mut small">Showing the ${rs.length} best matches${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p><div class="scroll"><table><thead><tr><th>Player</th><th>Ability</th><th class="n">Price</th></tr></thead><tbody>${rs.map(p => `<tr><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${locked(p) ? '<span class="tag">New signing</span>' : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : esc(club(p.c).nm)}${p.pre != null ? ' · pre-contract signed' : ''}</small>${fs.length ? `<small class="afv">${fs.map(([i]) => `${AT[i]} <b>${p.a[i]}</b>`).join(' · ')}</small>` : ''}</button></td><td>${stars(p.r)}</td><td class="n">${p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td></tr>`).join('')}</tbody></table></div>`;
 }
