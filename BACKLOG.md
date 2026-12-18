@@ -27,7 +27,13 @@ change the golden test on purpose (see CLAUDE.md).
 
 ## Smaller improvements
 
-- Sort transfer search results by any attribute; show more than the best 50.
+- ~~Sort transfer search results; show more than the best 50.~~ Done in the transfer review:
+  sort by ability, price, age or wage, 50 more at a time, and a shortlist. Sorting by a single
+  attribute is still open.
+- Transfers, left from the review: pricing a listed player below his value brings no more bids
+  than pricing him at it, only lower fees (cheaper could mean more bidders). Bid replies are
+  instant; replies by the next week, CM-style, were considered and left out for phone pace.
+  Clubs accept down to about 83% of the asking price because fees are rounded.
 - Cards and suspensions (uses Aggression).
 - Premier Division clubs build up too much cash over several seasons (the richest reach
   £30m+ by season four). Needs a money sink: wage inflation, ground costs or spending AI.

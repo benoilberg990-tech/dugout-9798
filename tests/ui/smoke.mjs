@@ -92,6 +92,51 @@ try {
       else await page.click('[data-a=close]');
     }
   });
+  await step('transfers: asking prices, shortlist, sorting, listing price and the six-month rule', async () => {
+    await page.click('[data-v=transfers]');
+    await page.click('[data-a=tfreset]').catch(() => {});
+    await page.selectOption('#tf-so', 'price');
+    await page.locator('#trs [data-a=star]').first().click();
+    await page.selectOption('#tf-ty', 'short');
+    assert.equal(await page.locator('#trs tbody tr').count(), 1, 'one player on the shortlist');
+    assert.equal(await page.isDisabled('#tf-pos'), true, 'other filters greyed out on the shortlist');
+    await page.selectOption('#tf-ty', 'all');
+    await page.selectOption('#tf-so', 'r');
+    await page.selectOption('#tf-wj', '1');
+    await page.locator('#trs .lk', { hasNotText: 'Free agent' }).first().click();
+    if (await page.locator('[data-a=bid]').count()) {
+      await page.click('[data-a=bid]');
+      assert.match(await page.textContent('#mdl'), /want £[\d.,]+[mk]? for him/);
+      assert.match(await page.textContent('#mdl'), /He'd want about £[\d,]+ a week/);
+      await page.click('[data-a=close]');
+    }
+    // List one of your own players at a price, and try one below the floor first.
+    const own = await page.evaluate(() => window.dugout.S.pl.find(p => p.c === window.dugout.S.hc && !p.ls).id);
+    await page.evaluate(id => { const d = window.dugout; d.S.ui.pid = id; d.S.ui.v = 'player'; d.render(); }, own);
+    await page.click('[data-a=list]');
+    await page.fill('#lp', '0');
+    await page.click('#f-list [type=submit]');
+    assert.match(await page.textContent('#lr'), /The lowest you can ask is/);
+    await page.fill('#lp', '900000');
+    await page.click('#f-list [type=submit]');
+    assert.equal(await page.evaluate(id => window.dugout.S.pl.find(p => p.id === id).lp, own), 900000);
+    assert.match(await page.textContent('.kv'), /Asking price£900k/);
+    await page.click('[data-a=unlist]');
+    assert.equal(await page.evaluate(id => window.dugout.S.pl.find(p => p.id === id).ls, own), false);
+    // A free agent you sign can't move for six months.
+    const fa = await page.evaluate(async () => {
+      const d = window.dugout, mk = await import('/js/core/market.js');
+      const p = d.S.pl.filter(x => x.c < 0).sort((a, b) => b.r - a.r)[0];
+      mk.complete(p, d.S.hc, 0, 500, 2);
+      d.S.ui.pid = p.id;
+      d.S.ui.v = 'player';
+      d.render();
+      return p.id;
+    });
+    assert.match(await page.textContent('.kv'), /Can moveFrom \w{3} \d+\.\d+\.\d+/);
+    assert.ok(fa >= 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('finances and budget move', async () => {
     await page.click('[data-v=finances]');
     await page.click('[data-a=tp][data-d="1"]');

@@ -272,7 +272,7 @@ document.addEventListener('click', e => {
         lo = minPrice(p);
       modal(
         p.ls ? `Asking price for ${nm(p)}` : `Transfer list ${nm(p)}`,
-        `<p>His value is ${money(v)}. Clubs bid between 80% and 100% of your asking price, and will pay it in full if you counter with it. The higher it is above his value, the fewer bids you'll get: at twice his value, almost none. The lowest you can ask is ${money(lo)}.${locked(p) ? ` He can't move until ${fmtD(freeFrom(p))}, so no bids will come before then.` : ''}</p><form id="f-list" data-id="${p.id}"><label for="lp">Asking price in pounds</label><input id="lp" type="number" inputmode="numeric" min="${lo}" step="5000" value="${p.lp ?? v}"><div class="row"><button class="bt go" type="submit">${p.ls ? 'Change price' : 'List him'}</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="lr" class="resp" aria-live="polite"></p></form>`
+        `<p>His value is ${money(v)}. Clubs bid between 80% and 100% of your asking price, and will pay it in full if you counter with it. The higher it is above his value, the fewer bids you'll get: at twice his value, almost none. The lowest you can ask is ${money(lo)}.${locked(p) ? ` He can't move until ${fmtD(freeFrom(p))}, so no bids will come before then.` : ''}</p><form id="f-list" data-id="${p.id}"><label for="lp">Asking price in pounds</label><input id="lp" type="number" inputmode="numeric" step="5000" value="${p.lp ?? v}"><div class="row"><button class="bt go" type="submit">${p.ls ? 'Change price' : 'List him'}</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="lr" class="resp" aria-live="polite"></p></form>`
       );
       break;
     }
