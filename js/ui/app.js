@@ -33,7 +33,7 @@ import {
 } from '../core/model.js';
 import { clamp, r50 } from '../core/rng.js';
 import { clearSave, loadSave, migrate, save } from '../core/save.js';
-import { advance, startCareer } from '../core/season.js';
+import { advance, setMgr, startCareer } from '../core/season.js';
 import { S, setS } from '../core/state.js';
 import { clearKC, pickForMe, setAuto, setFm, swap } from '../core/team.js';
 import { andList, fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
@@ -497,6 +497,13 @@ document.addEventListener('submit', e => {
       $('#fr').textContent = r.t;
       if (r.k === 'ctr') $('#fee').value = r.v;
     }
+  }
+  if (f.id === 'f-mgr') {
+    if (setMgr($('#mgn').value)) {
+      save();
+      render();
+      $('#mgr-r').textContent = `Done. You are now ${S.mgr}.`;
+    } else $('#mgr-r').textContent = 'Type a name first.';
   }
   if (f.id === 'f-list') {
     const p = byId(+f.dataset.id),

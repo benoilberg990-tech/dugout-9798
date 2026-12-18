@@ -191,12 +191,16 @@ try {
   await step('table, fixtures, inbox and game screens', async () => {
     for (const v of ['table', 'fixtures', 'inbox', 'game']) await page.click(`[data-v=${v}]`);
     await page.click('[data-a=tdiv][data-d="0"]').catch(() => {});
+    await page.fill('#mgn', 'Sam Holt');
+    await page.click('#f-mgr [type=submit]');
+    assert.match(await page.textContent('header'), /Manager: Sam Holt/);
   });
   await step('career survives a reload', async () => {
     const wk = await page.evaluate(() => window.dugout.S.wk);
     await page.reload();
     await page.waitForFunction(() => window.dugout && window.dugout.S && window.dugout.S.hc >= 0);
     assert.equal(await page.evaluate(() => window.dugout.S.wk), wk);
+    assert.equal(await page.evaluate(() => window.dugout.S.mgr), 'Sam Holt', 'the new name was saved');
   });
   assert.deepEqual(errors, [], 'no page errors');
   console.log('UI smoke test passed');
