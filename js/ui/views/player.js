@@ -58,6 +58,7 @@ export function vPlayer() {
     ]);
   if (locked(p)) kv.push(['Can move', `From ${fmtD(freeFrom(p))}`]);
   if (!own && p.c >= 0) kv.push(['Asking price', money(askOf(p))]);
+  if (own && p.ls) kv.push(['Asking price', money(p.lp ?? value(p))]);
   if (!own) kv.push(['Likely wage', `${money(wf.w)} a week`]);
   kv.push(['Ability', stars(p.r)], ['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
   if (formOf(p)) kv.push(['Form', formOf(p)]);
@@ -65,8 +66,10 @@ export function vPlayer() {
   let b = [];
   if (own) {
     b.push(
-      `<button class="bt" data-a="list" data-id="${p.id}">${p.ls ? 'Take off the transfer list' : 'Transfer list'}</button>`
+      `<button class="bt" data-a="list" data-id="${p.id}">${p.ls ? 'Change asking price' : 'Transfer list'}</button>`
     );
+    if (p.ls)
+      b.push(`<button class="bt" data-a="unlist" data-id="${p.id}">Take off the transfer list</button>`);
     if (p.pre == null && p.ce <= S.yr + 2 && p.nx !== S.yr)
       b.push(`<button class="bt go" data-a="renew" data-id="${p.id}">Offer new contract</button>`);
     b.push(`<button class="bt" data-a="rel" data-id="${p.id}">Release</button>`);

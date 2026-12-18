@@ -14,6 +14,7 @@ import {
   posS,
   preOpen,
   squad,
+  value,
   willing
 } from '../../core/model.js';
 import { S } from '../../core/state.js';
@@ -115,7 +116,7 @@ export function vTransfers() {
       ''
     )}${af().length < 4 ? `<button class="bt" type="button" data-a="afadd">Add attribute filter</button>` : ''}</fieldset><div class="rst"><button class="bt" type="button" data-a="tfreset"${tfDef() ? ' disabled' : ''}>Reset search</button></div></form></div>
 <div class="pad" id="trs">${trRes()}</div>
-${mine.length || inn.length || outp.length ? `<h2 class="hb">Your dealings</h2><div class="pad">${[...mine.map(p => [p, 'Transfer listed']), ...inn.map(p => [p, 'Joining 1 July']), ...outp.map(p => [p, `Leaving for ${club(p.pre).nm}`])].map(([p, t]) => `<button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}<small>${t}</small></button>`).join('<br>')}</div>` : ''}`;
+${mine.length || inn.length || outp.length ? `<h2 class="hb">Your dealings</h2><div class="pad">${[...mine.map(p => [p, `Transfer listed at ${money(p.lp ?? value(p))}`]), ...inn.map(p => [p, 'Joining 1 July']), ...outp.map(p => [p, `Leaving for ${club(p.pre).nm}`])].map(([p, t]) => `<button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}<small>${t}</small></button>`).join('<br>')}</div>` : ''}`;
 }
 export const af = () => S.ui.tf.af || (S.ui.tf.af = []);
 // Players on your shortlist who are still about (not retired, not already yours).

@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
-import { complete, noDeal, offerResp, release } from '../js/core/market.js';
+import { bidCounter, bidsForMe, complete, listFor, minPrice, noDeal, offerResp, release, unlist } from '../js/core/market.js';
 import { askOf, bill, club, demand, freeFrom, locked, me, onShort, priceWhy, squad, toggleShort, value, wageFit, willing } from '../js/core/model.js';
 import { loadSave, save } from '../js/core/save.js';
 import { TFD, trRes } from '../js/ui/views/transfers.js';
 import { key, xi } from '../js/core/team.js';
-import { age, now } from '../js/core/util.js';
+import { age, now, roundFee } from '../js/core/util.js';
 
 let cid;
 beforeEach(() => {
@@ -226,4 +226,81 @@ test('search shows 50 at a time, with a count and a button for more', () => {
   S.ui.tf.n = total + 50;
   assert.equal(rows().length, total);
   assert.doesNotMatch(trRes(), /tfmore/);
+});
+
+// List every one of your players at the given multiple of his value and count bids over many weeks.
+const bidsAt = (k, weeks = 300) => {
+  const sq = squad(cid);
+  for (const p of sq) listFor(p, value(p) * k);
+  let n = 0;
+  const lv = [];
+  for (let w = 0; w < weeks; w++) {
+    const m0 = S.msg.length;
+    bidsForMe();
+    for (const m of S.msg.slice(0, S.msg.length - m0)) {
+      if (!(m.act && m.act.k === 'bid')) continue;
+      n++;
+      const p = sq.find(x => x.id === m.act.pid);
+      lv.push([m.act.fee, m.act.mx, m, p.lp]);
+    }
+    clearBids();
+    S.msg.length = Math.min(S.msg.length, 20);
+  }
+  return { rate: n / (weeks * sq.length), lv };
+};
+
+test('your asking price: never below half his value, and cleared when he leaves the list', () => {
+  const p = squad(cid)[0];
+  listFor(p, 1);
+  assert.equal(p.ls, true);
+  assert.equal(p.lp, minPrice(p));
+  assert.ok(Math.abs(minPrice(p) - value(p) / 2) <= 25000);
+  listFor(p, value(p) * 1.3);
+  assert.ok(p.lp > value(p));
+  unlist(p);
+  assert.equal(p.ls, false);
+  assert.equal(p.lp, undefined);
+});
+
+test('clubs bid 80-100% of your asking price, and pay it in full if you counter with it', () => {
+  const { lv } = bidsAt(1.2);
+  assert.ok(lv.length > 100, `${lv.length} bids`);
+  for (const [fee, mx, , lp] of lv) {
+    // 80-100% of your price, rounded to a whole fee (5k, 25k or 100k steps).
+    assert.ok(fee >= roundFee(lp * 0.8) && fee <= roundFee(lp), `bid of ${fee} against ${lp}`);
+    assert.equal(mx, Math.max(fee, lp), 'their limit is your price');
+  }
+  const m = lv[0][2],
+    p = S.pl.find(x => x.id === m.act.pid);
+  delete m.act.done;
+  bidCounter(m, p.lp);
+  assert.match(m.act.done, /Deal done/);
+});
+
+test('the higher the price above his value, the fewer the bids: almost none at twice his value', () => {
+  const r1 = bidsAt(1).rate,
+    r15 = bidsAt(1.5).rate,
+    r2 = bidsAt(2).rate;
+  assert.ok(r1 > 0.2, `at his value: ${r1.toFixed(3)} bids per player-week`);
+  assert.ok(r15 < r1 * 0.7 && r15 > r1 * 0.3, `at 1.5x: ${r15.toFixed(3)}`);
+  assert.ok(r2 < 0.01, `at 2x: ${r2.toFixed(3)} (a price rounded just under twice his value leaves a sliver)`);
+});
+
+test('a player listed in an older save, with no asking price, is priced at his value', () => {
+  for (const p of squad(cid)) {
+    p.ls = true;
+    delete p.lp;
+  }
+  let n = 0;
+  for (let w = 0; w < 50; w++) {
+    const m0 = S.msg.length;
+    bidsForMe();
+    for (const m of S.msg.slice(0, S.msg.length - m0)) {
+      const p = S.pl.find(x => x.id === m.act.pid);
+      assert.ok(m.act.fee >= roundFee(value(p) * 0.8) && m.act.fee <= value(p));
+      n++;
+    }
+    clearBids();
+  }
+  assert.ok(n > 50);
 });

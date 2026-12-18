@@ -1,20 +1,20 @@
 {
-  "hash": "8e093f85731691a9ad9ead7c6b5484ba9ed851073e31980436410c2382ad8a18",
+  "hash": "91b30d9350beccbd51c09b7b8092379ec4ccf0dc4bb35a8466404ba6e46c62c0",
   "summary": {
     "season": 1999,
     "week": 0,
-    "players": 1019,
+    "players": 1040,
     "messages": 150,
     "myClub": "Hollins Bay",
-    "myBalance": 1203748,
+    "myBalance": 966405,
     "lastSeason": {
-      "gate": 1506175,
+      "gate": 1406526,
       "tv": 456000,
-      "com": 443201,
-      "prize": 60000,
+      "com": 413779,
+      "prize": 40000,
       "sale": 0,
-      "wages": 1092000,
-      "run": 859425,
+      "wages": 1141400,
+      "run": 847925,
       "buy": 0,
       "pay": 0
     },

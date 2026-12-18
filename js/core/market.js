@@ -19,7 +19,7 @@ import {
   willing,
   yrsPref
 } from './model.js';
-import { hsh, pick, r50, ri, rnd } from './rng.js';
+import { clamp, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
 import { age, fmtD, money, now, roundFee } from './util.js';
@@ -63,6 +63,7 @@ export function complete(p, to, fee, w, y) {
   if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id); // signed: off the shortlist
   delete p.pre;
   delete p.pw;
+  delete p.lp;
   delete p.py;
   clearKC();
 }
@@ -158,21 +159,26 @@ export function bidsForMe() {
       S.msg.some(m => m.act && m.act.k === 'bid' && m.act.pid === p.id && !m.act.done)
     )
       continue;
-    const pr = p.ls ? 0.3 : p.r >= s + 1 ? 0.04 : p.r >= s ? 0.015 : 0;
-    if (!pr || rnd() >= pr) continue;
     const v = value(p),
-      cs = S.cl.filter(c => c.id !== S.hc && c.tb >= v * 0.7 && c.bal > 0);
+      lp = p.ls ? (p.lp ?? v) : 0, // your asking price (older saves listed without one: his value)
+      // Listed: a bid about one week in three at or below his value, rarer above it, none at twice.
+      pr = p.ls ? 0.3 * clamp(2 - lp / v, 0, 1) : p.r >= s + 1 ? 0.04 : p.r >= s ? 0.015 : 0;
+    if (!pr || rnd() >= pr) continue;
+    const cs = S.cl.filter(c => c.id !== S.hc && c.tb >= (p.ls ? lp : v * 0.7) && c.bal > 0);
     if (!cs.length) continue;
     const c = pick(cs),
       X = xi(c.id),
       weak = Math.min(...X.xi.filter(x => x.pos === p.p).map(x => x.eff));
     if (!p.ls && p.r < weak - 0.5) continue;
-    const fee = roundFee(Math.min(c.tb, v * (p.ls ? 0.7 + rnd() * 0.3 : 0.85 + rnd() * 0.35))),
-      mx = roundFee(Math.min(c.tb, fee * (1.05 + rnd() * 0.25)));
+    // Listed: they bid 80-100% of your price and will go to your price if you counter with it.
+    const fee = roundFee(Math.min(c.tb, p.ls ? lp * (0.8 + rnd() * 0.2) : v * (0.85 + rnd() * 0.35))),
+      mx = p.ls
+        ? Math.max(fee, lp) // they can afford your price, so a counter at it is accepted
+        : roundFee(Math.min(c.tb, fee * (1.05 + rnd() * 0.25)));
     if (fee < 5000) continue;
     msg(
       `${c.nm} bid ${money(fee)} for ${nm(p)}`,
-      `${c.nm} have offered ${money(fee)} for ${nm(p)}. He is valued at about ${money(v)}.\nYou need to reply before you can continue.`,
+      `${c.nm} have offered ${money(fee)} for ${nm(p)}. He is valued at about ${money(v)}${p.ls ? ` and your asking price is ${money(lp)}` : ''}.\nYou need to reply before you can continue.`,
       { k: 'bid', pid: p.id, cid: c.id, fee, mx, exp: S.wk + 2 }
     );
   }
@@ -240,6 +246,18 @@ export function bidCounter(m, v) {
     m.t = `${club(a.cid).nm} raise their bid to ${money(a.mx)}`;
     m.b += `\n\nThey have improved their offer to ${money(a.mx)}. They say it is their final offer.`;
   } else a.done = `${club(a.cid).nm} have walked away after your counter-offer.`;
+}
+// Transfer listing one of your players at an asking price, never below half his value.
+export const minPrice = p => roundFee(value(p) / 2);
+export function listFor(p, price) {
+  p.ls = true;
+  p.lp = Math.max(minPrice(p), roundFee(price));
+  clearKC();
+}
+export function unlist(p) {
+  p.ls = false;
+  delete p.lp;
+  clearKC();
 }
 export function release(p) {
   const wl = Math.max(0, (Date.UTC(p.ce, 5, 30) - now()) / (7 * DAY)),

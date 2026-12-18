@@ -33,6 +33,7 @@ export function toFree(p, w) {
   p.w = 0;
   p.ce = 0;
   p.ls = false;
+  delete p.lp;
   delete p.jd;
   clearKC();
 }
