@@ -8,6 +8,8 @@ export function money(x) {
   if (x >= 1e5) return s + '£' + Math.round(x / 1e3) + 'k';
   return s + '£' + Math.round(x).toLocaleString('en-GB');
 }
+// 'a', 'a and b', 'a, b and c'.
+export const andList = xs => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 export function ord(n) {
   const s = ['th', 'st', 'nd', 'rd'],
     v = n % 100;

@@ -10,13 +10,26 @@ import {
   topUp
 } from '../core/market.js';
 import { standings } from '../core/match.js';
-import { bill, byId, club, demand, me, msg, nm, value, yrsPref } from '../core/model.js';
+import {
+  askOf,
+  bill,
+  byId,
+  club,
+  demand,
+  me,
+  msg,
+  nm,
+  priceWhy,
+  value,
+  wageFit,
+  yrsPref
+} from '../core/model.js';
 import { clamp, r50 } from '../core/rng.js';
 import { clearSave, loadSave, migrate, save } from '../core/save.js';
 import { advance, startCareer } from '../core/season.js';
 import { S, setS } from '../core/state.js';
 import { clearKC, pickForMe, setAuto, setFm, swap } from '../core/team.js';
-import { fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
+import { andList, fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
 import { genWorld, setUsed } from '../core/world.js';
 import { $, closeModal, esc, modal, okBtn } from './dom.js';
 import { vFin } from './views/finances.js';
@@ -98,11 +111,13 @@ export function render() {
 }
 export function openOffer(pid) {
   const p = byId(pid),
+    c = me(),
+    a = askOf(p),
     v = value(p),
-    c = me();
+    wf = wageFit(p);
   modal(
     `Bid for ${nm(p)}`,
-    `<p>${esc(club(p.c).nm)} paid him ${money(p.w)} a week. Estimated value ${money(v)}${p.ls ? `; he is transfer listed` : ''}. Your budget is ${money(c.tb)}.</p><form id="f-offer" data-id="${p.id}"><label for="fee">Your bid in pounds</label><input id="fee" type="number" inputmode="numeric" min="0" step="5000" value="${Math.min(roundFee(v * (p.ls ? 0.85 : 1)), c.tb)}"><div class="row"><button class="bt go" type="submit">Make bid</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="fr" class="resp" aria-live="polite"></p></form>`
+    `<p>${esc(club(p.c).nm)} want <b class="v">${money(a)}</b> for him${a !== v ? `. His value is ${money(v)}: ${esc(andList(priceWhy(p)))}` : ''}. They might take a little less. ${a * 0.8 > c.tb ? `Even with a discount, that's beyond your ${money(c.tb)} budget.` : `Your budget is ${money(c.tb)}.`}</p><p class="small mut">He'd want about ${money(wf.w)} a week. ${wf.fits ? `That fits your wage budget (${money(wf.spare)} a week spare).` : `That's ${money(wf.w - Math.max(0, wf.spare))} a week more than your wage budget allows.`}</p><form id="f-offer" data-id="${p.id}"><label for="fee">Your bid in pounds</label><input id="fee" type="number" inputmode="numeric" min="0" step="5000" value="${Math.min(a, c.tb)}"><div class="row"><button class="bt go" type="submit">Make bid</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="fr" class="resp" aria-live="polite"></p></form>`
   );
 }
 export function openTerms() {

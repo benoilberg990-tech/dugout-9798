@@ -99,6 +99,30 @@ export function ask(p) {
   if (c.bal < 0) v *= 0.85;
   return roundFee(v);
 }
+// What his club wants from you: the asking price, plus a premium when a higher-division club
+// sells a first-team player down. This is the price the club answers bids against.
+export function askOf(p, c = me()) {
+  const a = ask(p);
+  return p.c >= 0 && club(p.c).d < c.d && key(p) ? roundFee(a * 1.5) : a;
+}
+// Why the asking price differs from his value, in plain words (empty when it doesn't).
+export function priceWhy(p, c = me()) {
+  if (p.c < 0) return [];
+  const sl = club(p.c),
+    r = [];
+  if (key(p)) r.push(`he's a regular in ${sl.nm}'s first team (+35%)`);
+  if (sl.d < c.d && key(p))
+    r.push(`they charge extra to sell a first-team player to a lower division (+50%)`);
+  if (p.ls) r.push("he's transfer listed (-15%)");
+  if (sl.bal < 0) r.push(`${sl.nm} are in debt (-15%)`);
+  return r;
+}
+// His likely wage with you, and how it sits against your wage budget.
+export function wageFit(p, c = me()) {
+  const w = demand(p, c),
+    spare = c.wb - bill(c.id) + (p.c === c.id ? p.w : 0);
+  return { w, spare, fits: w <= spare };
+}
 export function willing(p, c, s) {
   s = s ?? xi(c.id).str;
   let gap = p.r - s;

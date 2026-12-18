@@ -1,6 +1,7 @@
 import { DAY, WRATE } from './data.js';
 import {
   ask,
+  askOf,
   bill,
   byId,
   club,
@@ -170,20 +171,30 @@ export function bidsForMe() {
     );
   }
 }
+// Why you can't sign him at all right now, before any fee or wage (null when you can try).
+// k: 'bid' for a player at another club, 'free' for a free agent, 'pre' for a pre-contract.
+export function noDeal(p, k = p.c < 0 ? 'free' : 'bid') {
+  if (p.pre != null) return `${nm(p)} has already agreed to join ${club(p.pre).nm} in the summer.`;
+  if (p.nx === S.yr) return `${nm(p)} won't talk to us again this season.`;
+  if (!willing(p, me()))
+    return k === 'bid'
+      ? `${nm(p)} has no interest in joining a club of our standing, so ${club(p.c).nm} won't discuss a fee.`
+      : `${nm(p)} has no interest in joining a club of our standing.`;
+  if (k === 'bid' && squad(p.c).length <= 16) return `${club(p.c).nm} can't afford to lose any more players.`;
+  return null;
+}
 export function offerResp(p, fee) {
-  const a = ask(p),
-    sl = club(p.c);
-  if (p.pre != null)
-    return { k: 'no', t: `${nm(p)} has already agreed to join ${club(p.pre).nm} in the summer.` };
+  const sl = club(p.c),
+    why = noDeal(p, 'bid');
+  if (why) return { k: 'no', t: why };
   if (fee > me().tb) return { k: 'no', t: `That's more than your transfer budget of ${money(me().tb)}.` };
-  if (squad(p.c).length <= 16) return { k: 'no', t: `${sl.nm} can't afford to lose any more players.` };
-  const need = sl.d < me().d && key(p) ? roundFee(a * 1.5) : a;
+  const need = askOf(p);
   if (fee >= roundFee(need * (0.9 + hsh(p.id * 17 + S.wk * 3) * 0.1))) return { k: 'yes' };
   if (fee >= need * 0.75)
     return { k: 'ctr', v: need, t: `${sl.nm} reject the bid but would accept ${money(need)}.` };
   return {
     k: 'no',
-    t: fee < need * 0.5 ? `${sl.nm} laugh off the bid. They rate him far higher.` : `${sl.nm} reject the bid.`
+    t: `${fee < need * 0.5 ? `${sl.nm} laugh off the bid.` : `${sl.nm} reject the bid.`} Their asking price is ${money(need)}.`
   };
 }
 export function pending() {

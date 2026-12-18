@@ -1,6 +1,6 @@
 import { A, AT, HOME, NAT, PN, SN } from '../../core/data.js';
 import {
-  ask,
+  askOf,
   byId,
   canPre,
   club,
@@ -15,12 +15,14 @@ import {
   scout,
   settle,
   showA,
+  priceWhy,
   value,
-  willing
+  wageFit
 } from '../../core/model.js';
+import { noDeal } from '../../core/market.js';
 import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
-import { age, money } from '../../core/util.js';
+import { age, andList, money } from '../../core/util.js';
 import { RC, esc, stars } from '../dom.js';
 
 export function vPlayer() {
@@ -29,7 +31,9 @@ export function vPlayer() {
   const own = p.c === S.hc,
     cl = p.c >= 0 ? club(p.c) : null,
     tag = p.c < 0 ? 'Free Agent' : p.ls ? 'Transfer Listed' : lastYear(p) ? 'Contract Expiring' : '',
-    blocked = !own && p.nx === S.yr;
+    whyBid = own ? null : noDeal(p),
+    whyPre = own || p.c < 0 ? null : noDeal(p, 'pre'),
+    wf = own ? null : wageFit(p);
   const kv = [
     ['Club', cl ? cl.nm : 'None'],
     ['Wage', p.c < 0 ? 'Unattached' : money(p.w) + ' a week'],
@@ -49,7 +53,8 @@ export function vPlayer() {
             : `Free agent, ${jn.d.split(' ').pop()}`
         : 'Before 1997'
     ]);
-  if (!own && p.c >= 0 && p.ls) kv.push(['Asking price', money(ask(p))]);
+  if (!own && p.c >= 0) kv.push(['Asking price', money(askOf(p))]);
+  if (!own) kv.push(['Likely wage', `${money(wf.w)} a week`]);
   kv.push(['Ability', stars(p.r)], ['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
   if (formOf(p)) kv.push(['Form', formOf(p)]);
   if (p.pre != null) kv.push(['Next club', club(p.pre).nm + ' (1 July)']);
@@ -61,14 +66,21 @@ export function vPlayer() {
     if (p.pre == null && p.ce <= S.yr + 2 && p.nx !== S.yr)
       b.push(`<button class="bt go" data-a="renew" data-id="${p.id}">Offer new contract</button>`);
     b.push(`<button class="bt" data-a="rel" data-id="${p.id}">Release</button>`);
-  } else if (!blocked && p.pre == null) {
-    if (p.c < 0) b.push(`<button class="bt go" data-a="free" data-id="${p.id}">Offer contract</button>`);
-    else {
-      b.push(`<button class="bt go" data-a="bid" data-id="${p.id}">Make a bid</button>`);
-      if (canPre(p))
+  } else {
+    if (p.c < 0) {
+      if (!whyBid) b.push(`<button class="bt go" data-a="free" data-id="${p.id}">Offer contract</button>`);
+    } else {
+      if (!whyBid) b.push(`<button class="bt go" data-a="bid" data-id="${p.id}">Make a bid</button>`);
+      if (canPre(p) && !whyPre)
         b.push(`<button class="bt" data-a="pre" data-id="${p.id}">Pre-contract (Bosman)</button>`);
     }
   }
+  const why = priceWhy(p),
+    v = value(p),
+    pa = p.c >= 0 && !own ? askOf(p) : 0,
+    deal = own
+      ? ''
+      : `${pa && pa !== v ? `<p class="small">The asking price is ${pa > v ? 'more' : 'less'} than his ${money(v)} value: ${esc(andList(why))}.</p>` : ''}${pa && pa * 0.8 > me().tb ? `<p class="small">Even with a discount, that's beyond your ${money(me().tb)} transfer budget.</p>` : ''}${wf.fits ? `<p class="small">His wage would fit your wage budget (${money(wf.spare)} a week spare).</p>` : `<p class="small">His wage is ${money(wf.w - Math.max(0, wf.spare))} a week more than your wage budget allows. You can move transfer money into wages during contract talks.</p>`}${whyBid && !b.length ? `<p class="note">${esc(whyBid)}</p>` : ''}`;
   const tb = S.ui.ptab === 'hist' ? 'hist' : 'skills',
     rc = v => (v >= 7.5 ? 'g' : v >= 6.5 ? 'a' : 'r');
   const hist = `<div class="hist"><h3>Last ${(p.mr || []).length || ''} games</h3>${(p.mr || []).length ? `<p class="chips">${p.mr.map(v => `<span style="background:${RC[rc(v)]}">${v.toFixed(1)}</span>`).join('')}</p><p class="small mut">Most recent on the right. Form: ${formOf(p)}.</p>` : '<p class="mut small">No games played yet.</p>'}
@@ -104,6 +116,6 @@ export function vPlayer() {
           })
           .join('')}</div>`
   }
-<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scout(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && p.a[A.adp] <= 8 ? ' He may take time to adapt to English football.' : ''}${own ? '' : ` ${willing(p, me()) ? 'He would consider joining us.' : 'He is unlikely to want to join a club of our standing.'}`}${blocked ? ' He will not talk to us again this season.' : ''}${!own && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>
-<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
+<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scout(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && p.a[A.adp] <= 8 ? ' He may take time to adapt to English football.' : ''}${own || whyBid ? '' : ' He would consider joining us.'}${!own && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>
+${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
 }
