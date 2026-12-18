@@ -480,6 +480,25 @@ label {
   font-size: 13px;
   font-weight: 400;
 }
+.fmg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 420px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.fmg .bt {
+  min-width: 0;
+}
+.mtg {
+  margin-top: 10px;
+}
+.mtg .bt {
+  padding: 0 12px;
+}
+.nxo {
+  margin-top: 8px;
+}
 .selm {
   flex-wrap: wrap;
 }

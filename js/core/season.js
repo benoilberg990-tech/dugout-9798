@@ -23,7 +23,8 @@ import {
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
-import { clearKC, fixSel, pickFm, xi } from './team.js';
+import { endWeek, planWeek, setTactics } from './tactics.js';
+import { clearKC, fixSel, xi } from './team.js';
 import { age, fmtD, money, now, ord, roundFee, seasonStart, wkDate } from './util.js';
 import { addYouth, genFree, genFx } from './world.js';
 
@@ -32,19 +33,27 @@ export function advance() {
   const pd = pending();
   if (pd.length) return { ok: false, why: 'offers', m: pd[pd.length - 1] };
   clearKC();
-  for (const c of S.cl) if (c.id !== S.hc) pickFm(c);
+  planWeek();
   if (S.wk >= 41) {
+    endWeek();
     rollover();
     return { ok: true, rollover: true };
   }
-  if (squad(S.hc).length < 13) return { ok: false, why: 'squad' };
+  if (squad(S.hc).length < 13) {
+    endWeek();
+    return { ok: false, why: 'squad' };
+  }
   for (const m of S.msg) if (!(m.act && m.act.k === 'bid' && !m.act.done)) m.rd = true;
   S.bc = {};
   fixSel();
   S.wk++;
   const rd = S.wk - 4,
     mw = rd >= 0 && rd < 38;
-  if (mw) for (const d of [0, 1]) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
+  if (mw) {
+    setTactics(rd);
+    for (const d of [0, 1]) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
+  }
+  endWeek();
   for (const c of S.cl) {
     const w = bill(c.id),
       cm = comm(c),

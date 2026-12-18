@@ -39,7 +39,10 @@ for (const seed of [1, 2]) {
         assert.ok(homeWins > 0.38 && homeWins < 0.56, `${tag}: home win share ${homeWins.toFixed(2)}`);
         const t = standings(d);
         assert.ok(t[0].t[6] >= 65 && t[0].t[6] <= 100, `${tag}: champions on ${t[0].t[6]} points`);
-        assert.ok(t[19].t[6] >= 8 && t[19].t[6] <= 42, `${tag}: bottom club on ${t[19].t[6]} points`);
+        // The bottom AI club: the scripted manager here never sets tactics, so he can sink lower
+        // than any club that does, which says nothing about the league's balance.
+        const bot = t.filter(c => c.id !== S.hc).at(-1);
+        assert.ok(bot.t[6] >= 8 && bot.t[6] <= 42, `${tag}: bottom AI club on ${bot.t[6]} points`);
       }
       for (const c of S.cl) {
         const n = S.pl.filter(p => p.c === c.id).length;

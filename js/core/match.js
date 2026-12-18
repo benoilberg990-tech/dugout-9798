@@ -1,8 +1,9 @@
-import { A, FM, PRICE } from './data.js';
+import { A, FM, MT, PRICE } from './data.js';
 import { base, byId, club, fmOf, me, msg, nm } from './model.js';
 import { clamp, gauss, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { lineup } from './team.js';
+import { mtOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 
 export function rateGame(X, O, gf, ga, sc, side) {
@@ -78,14 +79,26 @@ export function crowdEst(c, o) {
   return base(c) * (1 + form + big) * Math.pow(PRICE[c.d] / c.tp, 1.3);
 }
 export const crowd = (c, o) => Math.round(clamp(crowdEst(c, o) * (0.94 + rnd() * 0.12), 800, c.cap));
+// Expected goals for the home and away sides, from the rating gap, both shapes and both
+// mentalities.
+export function expGoals(df, fh, fa, mh, ma) {
+  const FH = FM[fh],
+    FA = FM[fa],
+    MH = MT[mh],
+    MA = MT[ma];
+  return [
+    Math.min(4.5, 1.42 * Math.exp(0.19 * df) * FH.a * FA.c * MH.a * MA.c),
+    Math.min(4.5, 1.08 * Math.exp(-0.19 * df) * FA.a * FH.c * MA.a * MH.c)
+  ];
+}
 export function play(h, a, rd, d) {
-  const H = lineup(h),
-    A = lineup(a),
-    df = H.str - A.str,
-    FH = FM[fmOf(club(h))],
-    FA = FM[fmOf(club(a))],
-    hg = pois(Math.min(4.5, 1.42 * Math.exp(0.19 * df) * FH.a * FA.c)),
-    ag = pois(Math.min(4.5, 1.08 * Math.exp(-0.19 * df) * FA.a * FH.c));
+  const fh = fmOf(club(h)),
+    fa = fmOf(club(a)),
+    H = weekXI(h, fh) || lineup(h),
+    A = weekXI(a, fa) || lineup(a),
+    [lh, la] = expGoals(H.str - A.str, fh, fa, mtOf(club(h)), mtOf(club(a))),
+    hg = pois(lh),
+    ag = pois(la);
   const ch = club(h),
     ca = club(a),
     att = crowd(ch, ca),
@@ -134,7 +147,7 @@ export function myResult(rd) {
   const mine = m.sc.filter(x => x[2] === (home ? 0 : 1)).map(x => `${x[0]} ${x[1]}'`);
   msg(
     `${club(m.h).nm} ${m.hg}-${m.ag} ${club(m.a).nm}`,
-    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())}; they played ${fmOf(opp)}.${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * me().tp) : ''}`
+    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * me().tp) : ''}`
   );
 }
 export const standings = d =>

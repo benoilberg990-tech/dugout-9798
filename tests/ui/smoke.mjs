@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // Browser smoke test: starts the local server, plays through every screen on a phone-sized
 // window and fails on any page error. Run with `npm run test:ui` (needs `npx playwright install chromium`
 // the first time, or set CHROME_PATH to an installed Chrome).
@@ -51,6 +51,21 @@ try {
     await page.click('[data-a=pfm]');
     assert.equal(await page.locator('.pitch g[transform]').count(), 11);
   });
+  await step('tactics: new formations and mentality', async () => {
+    assert.equal(await page.locator('[data-a=fm]').count(), 6);
+    for (const f of ['3-5-2', '5-3-2', '4-2-4']) {
+      await page.click(`[data-a=fm][data-f="${f}"]`);
+      assert.equal(await page.locator('.pitch g[transform]').count(), 11, f);
+    }
+    for (const m of ['D', 'A', 'N']) {
+      await page.click(`[data-a=mt][data-m=${m}]`);
+      assert.equal(await page.getAttribute(`[data-a=mt][data-m=${m}]`, 'aria-pressed'), 'true');
+    }
+    await page.click('[data-a=mt][data-m=D]');
+    await page.click('[data-a=fm][data-f="4-4-2"]');
+    assert.equal(await page.evaluate(() => window.dugout.S.cl[window.dugout.S.hc].mt), 'D');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('transfer search, attribute filters and reset', async () => {
     await page.click('[data-v=transfers]');
     await page.selectOption('#tf-ty', 'free');
@@ -92,6 +107,7 @@ try {
     }
     assert.ok(await page.evaluate(() => window.dugout.S.wk) >= 6);
     assert.equal(await page.evaluate(() => window.dugout.S.sel.xi.filter(Boolean).length), 11, 'your team is still picked');
+    assert.match(await page.evaluate(() => window.dugout.S.msg.map(m => m.b).find(b => /You played/.test(b))), /\(defensive\)/);
   });
   await step('table, fixtures, inbox and game screens', async () => {
     for (const v of ['table', 'fixtures', 'inbox', 'game']) await page.click(`[data-v=${v}]`);

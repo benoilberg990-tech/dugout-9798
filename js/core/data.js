@@ -99,47 +99,84 @@ export const GKONLY = [A.han, A.ref],
 export const PN = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward' },
   SN = { L: 'Left', C: 'Centre', R: 'Right' };
 export const DIV = ['Premier Division', 'Division One'];
+// a and c multiply the goals a side scores and concedes. Shape is chosen mainly for how the
+// players fit; these nudge games towards more or fewer goals.
 export const FM = {
   '4-4-2': { D: 4, M: 4, F: 2, a: 1, c: 1, t: 'Balanced' },
   '4-3-3': { D: 4, M: 3, F: 3, a: 1.1, c: 1.08, t: 'More goals at both ends' },
-  '4-5-1': { D: 4, M: 5, F: 1, a: 0.9, c: 0.9, t: 'Tighter, lower-scoring games' }
-};
-export const SLOT = {
-  G: ['goalkeeper'],
-  D: ['left back', 'centre back', 'centre back', 'right back'],
-  M3: ['midfield', 'midfield', 'midfield'],
-  M4: ['left midfield', 'centre midfield', 'centre midfield', 'right midfield'],
-  M5: ['left midfield', 'centre midfield', 'centre midfield', 'centre midfield', 'right midfield'],
-  F1: ['striker'],
-  F2: ['striker', 'striker'],
-  F3: ['left forward', 'centre forward', 'right forward']
+  '4-5-1': { D: 4, M: 5, F: 1, a: 0.9, c: 0.9, t: 'Tighter, lower-scoring games' },
+  '3-5-2': { D: 3, M: 5, F: 2, a: 1.03, c: 1.04, t: 'Wing-backs and a packed midfield' },
+  '5-3-2': { D: 5, M: 3, F: 2, a: 0.92, c: 0.9, t: 'Hard to break down, few goals' },
+  '4-2-4': { D: 4, M: 2, F: 4, a: 1.1, c: 1.13, t: 'All-out attack, open at the back' }
 };
 export const LINE = { G: 'Goalkeeper', D: 'Defence', M: 'Midfield', F: 'Attack' };
 // The slots of each formation, in pitch order (goalkeeper, then each line from left to right).
-// Goalkeepers and forwards have no side; a three-man midfield plays in the centre.
+const LB = 'left back',
+  CB = 'centre back',
+  RB = 'right back',
+  LM = 'left midfield',
+  CM = 'centre midfield',
+  RM = 'right midfield',
+  ST = 'striker',
+  LWB = 'left wing-back',
+  RWB = 'right wing-back',
+  SL = {
+    '4-4-2': [
+      [LB, CB, CB, RB],
+      [LM, CM, CM, RM],
+      [ST, ST]
+    ],
+    '4-3-3': [
+      [LB, CB, CB, RB],
+      ['midfield', 'midfield', 'midfield'],
+      ['left forward', 'centre forward', 'right forward']
+    ],
+    '4-5-1': [[LB, CB, CB, RB], [LM, CM, CM, CM, RM], [ST]],
+    '3-5-2': [
+      [CB, CB, CB],
+      [LWB, CM, CM, CM, RWB],
+      [ST, ST]
+    ],
+    '5-3-2': [
+      [LWB, CB, CB, CB, RWB],
+      [CM, CM, CM],
+      [ST, ST]
+    ],
+    '4-2-4': [
+      [LB, CB, CB, RB],
+      [CM, CM],
+      ['left winger', 'centre forward', 'centre forward', 'right winger']
+    ]
+  };
+// Goalkeepers and forwards have no side; in defence and midfield, left and right slots want
+// left and right-sided players and the rest play in the centre.
 export const FS = Object.fromEntries(
-  Object.keys(FM).map(k => {
-    const F = FM[k],
-      out = [];
-    for (const [pos, n] of [
-      ['G', 1],
-      ['D', F.D],
-      ['M', F.M],
-      ['F', F.F]
-    ]) {
-      const lab = SLOT[pos === 'G' || pos === 'D' ? pos : pos + n];
-      for (let i = 0; i < n; i++) {
-        const l = lab[i];
-        out.push({
-          pos,
-          s: pos === 'G' || pos === 'F' ? '' : /^left/.test(l) ? 'L' : /^right/.test(l) ? 'R' : 'C',
-          lab: l
-        });
-      }
-    }
-    return [k, out];
-  })
+  Object.keys(FM).map(k => [
+    k,
+    [
+      { pos: 'G', s: '', lab: 'goalkeeper' },
+      ...SL[k].flatMap((labs, j) =>
+        labs.map(lab => {
+          const pos = 'DMF'[j];
+          return {
+            pos,
+            s: pos === 'F' ? '' : /^left/.test(lab) ? 'L' : /^right/.test(lab) ? 'R' : 'C',
+            lab
+          };
+        })
+      )
+    ]
+  ])
 );
+// Mentality: multiplies the goals a side scores (a) and concedes (c). Defending helps a side
+// that is clearly weaker, attacking one that is clearly stronger (see tests/tactics.test.mjs).
+export const MT = {
+  D: { n: 'Defensive', a: 0.8, c: 0.75, d: 'Defensive: you score fewer and concede fewer.' },
+  N: { n: 'Normal', a: 1, c: 1, d: 'Normal: no change.' },
+  A: { n: 'Attacking', a: 1.2, c: 1.25, d: 'Attacking: you score more and concede more.' }
+};
+// Home advantage expressed as team rating: where 1.42e^(0.19g) = 1.08e^(-0.19g).
+export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;
 // Playing a player on the wrong side: a centre player out wide, a wide player in the centre,
 // or a wide player on the other flank. Subtracted from his rating in that slot.
 export const SIDEP = { CW: 0.6, WC: 0.3, LR: 1 };

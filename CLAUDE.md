@@ -6,7 +6,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
 ## Commands
 
 - `npm start` - play locally at http://localhost:8080 (modules don't load from `file://`)
-- `npm test` - lint, then unit, balance and golden tests (about 2 seconds). Run after every change.
+- `npm test` - lint, then unit, balance and golden tests (about 5 seconds). Run after every change.
 - `npm run test:ui` - browser smoke test through every screen. Run before pushing UI changes.
   First time: `npx playwright install chromium`.
 - `npm run golden` - rewrite `tests/golden.json` (only when a behaviour change is intended).
@@ -20,7 +20,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
     and `hsh()` for repeatable per-player decisions. This keeps games reproducible.
   - `data.js` constants: attributes and weights (`AT`, `A`, `W`), formations (`FM`), names, clubs.
   - `model.js` player and club helpers, valuations, wage demands, willingness, history.
-  - `team.js` best XI for a formation (`xi`), division averages.
+  - `team.js` best XI for a formation (`xi`), your own team selection, division averages.
+  - `tactics.js` mentality, AI tactics for each match, and the week's cached elevens.
   - `world.js` world generation. `match.js` matches, ratings, crowds, tables.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets.
   - `season.js` the week (`advance`), board, summer rollover, development, `startCareer`.
@@ -41,7 +42,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
    or get an upgrade step in `migrate()`. If a change truly can't be upgraded, bump the version,
    change the key, and tell the player on the new game screen.
 3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.38-0.56,
-   champions on 65-100 points, bottom club on 8-42, squads 13-32, 40-150 free agents.
+   champions on 65-100 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents.
    If a feature moves these on purpose, adjust the range and explain why in the commit.
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
@@ -62,7 +63,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and games.
 - Club: `d` division (0 Premier, 1 Division One), `rep` reputation, `bal` bank balance,
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
-  `fm` formation, `t` table row [P, W, D, L, F, A, Pts].
+  `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts].
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
   in progress, `S.f` this season's money, `S.ui` screen state (not part of the golden hash).
 

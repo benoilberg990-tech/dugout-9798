@@ -320,6 +320,11 @@ document.addEventListener('click', e => {
       save();
       render();
       break;
+    case 'mt':
+      me().mt = b.dataset.m;
+      save();
+      render();
+      break;
     case 'sw': {
       const r = b.dataset.k === 'p' ? { k: 'p', id } : { k: b.dataset.k, i: +b.dataset.i },
         o = S.ui.sw;
