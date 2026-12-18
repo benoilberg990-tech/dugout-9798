@@ -370,6 +370,15 @@ export function develop(p) {
   if (ag >= 24) p.pa = p.r;
   else p.pa = Math.max(p.pa, p.r);
 }
+// Your name as manager (shown in the header and the board's messages). Empty names are refused.
+export function setMgr(name) {
+  const n = String(name || '')
+    .trim()
+    .slice(0, 24);
+  if (!n) return false;
+  S.mgr = n;
+  return true;
+}
 export function startCareer(cid, name) {
   const n = String(name || '').trim() || 'The Gaffer';
   S.hc = cid;

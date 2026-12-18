@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
-import { advance, startCareer } from '../js/core/season.js';
+import { advance, setMgr, startCareer } from '../js/core/season.js';
 import { save, loadSave, migrate } from '../js/core/save.js';
 import { msg, squad } from '../js/core/model.js';
 import { lineup, pickForMe, swap } from '../js/core/team.js';
@@ -75,4 +75,15 @@ test('your mentality and a new formation survive saving and loading', () => {
   assert.equal(S.cl[cid].fm, '3-5-2');
   assert.equal(advance().ok, true);
   delete globalThis.localStorage;
+});
+
+test('you can change your name mid-career, but not to nothing', () => {
+  genWorld(8); startCareer(S.cl.find(c => c.d === 1).id, '');
+  assert.equal(S.mgr, 'The Gaffer');
+  assert.equal(setMgr('  Sam Holt  '), true);
+  assert.equal(S.mgr, 'Sam Holt');
+  assert.equal(setMgr('   '), false);
+  assert.equal(S.mgr, 'Sam Holt');
+  setMgr('x'.repeat(40));
+  assert.equal(S.mgr.length, 24);
 });
