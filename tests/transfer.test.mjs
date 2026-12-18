@@ -304,3 +304,18 @@ test('a player listed in an older save, with no asking price, is priced at his v
   }
   assert.ok(n > 50);
 });
+
+test('search by the wage he would want: a cap, or what fits your wage budget', () => {
+  search({ wj: '0', mw: '2500', n: 2000 });
+  const capped = rows();
+  assert.ok(capped.length > 20);
+  assert.ok(capped.every(p => demand(p, me()) <= 2500));
+  assert.match(trRes(), /wanting up to £2,500 a week/);
+  search({ wj: '0', n: 2000 });
+  assert.ok(rows().some(p => demand(p, me()) > 2500), 'the cap really removes someone');
+  const spare = me().wb - bill(cid);
+  search({ wj: '0', mw: 'fit', n: 2000 });
+  assert.ok(rows().every(p => demand(p, me()) <= spare));
+  me().wb = bill(cid);
+  assert.match(trRes(), /no spare wage room/);
+});

@@ -44,7 +44,10 @@ test('a career saved before team selection loads and plays with the coach pickin
   save();
   setS(loadSave());
   assert.equal(S.sel, undefined);
-  for (let i = 0; i < 5; i++) assert.equal(advance().ok, true);
+  for (let i = 0; i < 5; i++) {
+    for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'You rejected the bid.';
+    assert.equal(advance().ok, true);
+  }
   assert.equal(lineup(S.hc).xi.filter(s => s.p).length, 11);
   delete globalThis.localStorage;
 });

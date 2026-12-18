@@ -95,6 +95,9 @@ try {
   await step('transfers: asking prices, shortlist, sorting, listing price and the six-month rule', async () => {
     await page.click('[data-v=transfers]');
     await page.click('[data-a=tfreset]').catch(() => {});
+    await page.selectOption('#tf-mw', '2500');
+    assert.match(await page.textContent('#trs'), /wanting up to £2,500 a week/);
+    await page.selectOption('#tf-mw', '');
     await page.selectOption('#tf-so', 'price');
     await page.locator('#trs [data-a=star]').first().click();
     await page.selectOption('#tf-ty', 'short');
