@@ -33,12 +33,14 @@ export function pname(n) {
   for (let k = 0; k < 8; k++) {
     const f = pick(F),
       l = pick(L);
-    if (!USED.has(f + l)) {
+    if (f !== l && !USED.has(f + l)) {
       USED.add(f + l);
       return [f, l];
     }
   }
-  return [pick(F), pick(L)];
+  const f = pick(F),
+    l = pick(L.filter(x => x !== f));
+  return [f, l];
 }
 export function pickNat(d, youth) {
   if (rnd() < (youth ? 0.04 : d === 0 ? 0.26 : 0.12)) return pick(FOREIGN);

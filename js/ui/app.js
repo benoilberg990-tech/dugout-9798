@@ -550,6 +550,7 @@ export function filt(e) {
   f.wj = $('#tf-wj').value;
   f.pos = $('#tf-pos').value;
   f.mx = $('#tf-mx').value;
+  f.mw = $('#tf-mw').value;
   f.ag = $('#tf-ag').value;
   f.q = $('#tf-q').value;
   if (flip) {
