@@ -22,6 +22,19 @@ export const rateAs = (p, pos) => {
 };
 export const rate = p => rateAs(p, p.p);
 export const wageFor = r => 1200 * Math.exp(0.3 * (r - 9));
+// Hidden gems: about 1 player in 100 is under-rated by the football world (g = 1.25 points of
+// ability, which halves his price and takes about a third off his wage demand).
+// Prices, wage demands and AI clubs go by kr, the rating everyone thinks he has; his stars and
+// his play show the truth. The discount ends after a season of 15 or more league games.
+export const kr = p => p.r - (p.g || 0);
+export const gemRoll = (p, salt) => p.r >= 9 && p.r <= 15 && hsh(p.id * 7717 + salt) < 0.01;
+// Your scout's range for a young player's potential, in ability points (null from 24, when
+// potential is reached). It always contains his true potential.
+export function potRange(p) {
+  if (age(p) >= 24) return null;
+  const est = p.pa + (hsh(p.id * 13 + S.yr) - 0.5) * 2.4;
+  return [Math.max(p.r, est - 1.5), Math.min(20, est + 1.5)];
+}
 export const lastYear = p => p.c >= 0 && p.ce === S.yr + 1;
 export function ev(p, e) {
   (p.h || (p.h = [])).push({ d: fmtD(now()), ...e });
@@ -120,7 +133,7 @@ export function msg(t, b, act) {
 }
 export function value(p) {
   const ag = age(p);
-  let v = 30000 * Math.exp(0.55 * (p.r - 9));
+  let v = 30000 * Math.exp(0.55 * (kr(p) - 9));
   v *= ag <= 21 ? 1.2 : ag <= 27 ? 1 : ag <= 29 ? 0.85 : ag <= 31 ? 0.6 : 0.35;
   if (ag <= 23) v *= 1 + Math.max(0, p.pa - p.r) * 0.12;
   if (lastYear(p)) v *= 0.6;
@@ -162,13 +175,13 @@ export function wageFit(p, c = me()) {
 }
 export function willing(p, c, s) {
   s = s ?? xi(c.id).str;
-  let gap = p.r - s;
+  let gap = kr(p) - s;
   if (p.c >= 0 && club(p.c).d < c.d) gap += 1.2;
   if (p.c < 0) gap -= 1;
   return hsh(p.id * 7919 + c.id * 104729 + S.yr * 31) >= clamp((gap - 1.5) * 0.3, 0, 0.95);
 }
 export function demand(p, c) {
-  let b = wageFor(p.r) * DM[c.d];
+  let b = wageFor(kr(p)) * DM[c.d];
   if (age(p) >= 32) b *= 0.85;
   if (p.c === c.id) return r50(Math.max(p.w * 1.05, b));
   const down = p.c >= 0 && club(p.c).d < c.d;

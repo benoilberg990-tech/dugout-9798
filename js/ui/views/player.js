@@ -13,11 +13,12 @@ import {
   locked,
   me,
   nm,
+  potRange,
   preOpen,
+  priceWhy,
   scout,
   settle,
   showA,
-  priceWhy,
   value,
   wageFit
 } from '../../core/model.js';
@@ -60,7 +61,15 @@ export function vPlayer() {
   if (!own && p.c >= 0) kv.push(['Asking price', money(askOf(p))]);
   if (own && p.ls) kv.push(['Asking price', money(p.lp ?? value(p))]);
   if (!own) kv.push(['Likely wage', `${money(wf.w)} a week`]);
-  kv.push(['Ability', stars(p.r)], ['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
+  kv.push(['Ability', stars(p.r)]);
+  const pr = potRange(p),
+    half = r => Math.round(((r - 5) / 3) * 2) / 2;
+  if (pr)
+    kv.push([
+      'Potential',
+      half(pr[0]) === half(pr[1]) ? stars(pr[1]) : `${stars(pr[0])}<span class="pto">to</span>${stars(pr[1])}`
+    ]);
+  kv.push(['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
   if (formOf(p)) kv.push(['Form', formOf(p)]);
   if (p.pre != null) kv.push(['Next club', club(p.pre).nm + ' (1 July)']);
   let b = [];
@@ -124,6 +133,6 @@ export function vPlayer() {
           })
           .join('')}</div>`
   }
-<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scout(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && p.a[A.adp] <= 8 ? ' He may take time to adapt to English football.' : ''}${own || whyBid ? '' : ' He would consider joining us.'}${!own && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>
+<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scout(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && p.a[A.adp] <= 8 ? ' He may take time to adapt to English football.' : ''}${own || whyBid ? '' : ' He would consider joining us.'}${!own && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>
 ${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
 }
