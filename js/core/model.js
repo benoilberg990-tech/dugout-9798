@@ -71,10 +71,29 @@ export function evText(e) {
   if (e.b) return `Joined ${e.to} from ${e.f} on a Bosman free transfer`;
   return `Joined ${e.to} from ${e.f}${fee ? ' for ' + fee : ' on a free transfer'}`;
 }
-export const blankF = () => ({ gate: 0, tv: 0, com: 0, prize: 0, sale: 0, wages: 0, run: 0, buy: 0, pay: 0 });
+export const blankF = () => ({
+  gate: 0,
+  tv: 0,
+  para: 0,
+  com: 0,
+  spon: 0,
+  prize: 0,
+  sale: 0,
+  wages: 0,
+  run: 0,
+  bld: 0,
+  buy: 0,
+  pay: 0
+});
 export const comm = c => Math.round(c.d === 0 ? 14 * c.rep ** 3 : 200 * c.rep ** 2);
 export const runC = c => Math.round(c.d === 0 ? 15000 + c.rep * 3500 : 10000 + c.rep * 1000);
-export const od = c => (c.d === 0 ? 2e6 + c.rep * 2e5 : 1.5e5 + c.rep * 3e4);
+// Overdraft limit. In its first season after relegation (pc 2) a club's limit steps down evenly
+// from the Premier Division's to Division One's, so the drop isn't overnight.
+export const od = c => {
+  const d0 = 2e6 + c.rep * 2e5,
+    d1 = 1.5e5 + c.rep * 3e4;
+  return Math.round(c.d === 0 ? d0 : c.pc >= 2 ? d0 - ((d0 - d1) * clamp(S.wk, 0, 41)) / 41 : d1);
+};
 export const base = c => (c.d === 0 ? 9000 + c.rep * 1200 : 2500 + c.rep * 700);
 export const posS = p => (p.p === 'G' ? 'GK' : p.p + (p.s ? ' (' + p.s + ')' : ''));
 export const preOpen = () => now() >= Date.UTC(S.yr + 1, 0, 1);

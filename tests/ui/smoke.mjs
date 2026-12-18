@@ -143,6 +143,18 @@ try {
     const up = page.locator('[data-a=topup][data-n="500"]');
     if (!(await up.isDisabled())) await up.click();
   });
+  await step('sponsorship and ground work', async () => {
+    assert.match(await page.textContent('body'), /Sponsorship offers/);
+    assert.equal(await page.locator('[data-a=spon]').count(), 3);
+    await page.locator('[data-a=spon]').nth(1).click();
+    assert.match(await page.textContent('body'), /for every league win/);
+    assert.equal(await page.evaluate(() => window.dugout.S.so), null);
+    await page.evaluate(() => { window.dugout.S.cl[window.dugout.S.hc].bal = 5e7; window.dugout.render(); });
+    await page.click('[data-a=build][data-k=ct]');
+    await page.click('[data-a=buildok]');
+    assert.match(await page.textContent('body'), /Building now: catering and club shop/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('ten weeks, answering any offers', async () => {
     for (let i = 0; i < 10; i++) {
       await page.click('#go');
