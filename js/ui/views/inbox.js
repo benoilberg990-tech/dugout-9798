@@ -1,0 +1,32 @@
+import { pending } from '../../core/market.js';
+import { byId, fmtR, formOf, joined } from '../../core/model.js';
+import { S } from '../../core/state.js';
+import { money } from '../../core/util.js';
+import { esc } from '../dom.js';
+
+export function vInbox() {
+  const n = pending().length;
+  return `<h2 class="hb">Inbox</h2>${n ? `<p class="wait">${n} offer${n > 1 ? 's are' : ' is'} waiting for your answer. Accept, counter or reject ${n > 1 ? 'them' : 'it'} to carry on.</p>` : ''}${S.msg.length ? '' : '<p class="pad mut">No messages.</p>'}${S.msg
+    .map(m => {
+      const op = S.ui.open === m.id;
+      return `<article class="ms${m.rd ? '' : ' un'}${op ? ' op' : ''}"><button class="mh" data-a="msg" data-id="${m.id}" aria-expanded="${op}"><span class="mdt">${esc(m.d)}</span><span class="mt">${esc(m.t)}</span></button>${op ? `<div class="mb">${esc(m.b).replace(/\n/g, '<br>')}${acts(m)}</div>` : ''}</article>`;
+    })
+    .join('')}`;
+}
+export function acts(m) {
+  const a = m.act;
+  if (!a) return '';
+  if (a.k === 'pl')
+    return byId(a.pid)
+      ? `<div class="row"><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`
+      : '';
+  if (a.k === 'bid') {
+    if (a.done) return `<p class="note">${esc(a.done)}</p>`;
+    const p = byId(a.pid),
+      jn = p && joined(p),
+      paid = jn && jn.f && jn.fee ? jn.fee : 0,
+      pl = a.fee - paid;
+    return `${p ? `<p class="small sc">${jn ? (jn.w === 'youth' ? 'He came through your youth team.' : jn.f ? `You signed him from ${esc(jn.f)} ${jn.fee ? `for ${money(jn.fee)}` : 'on a free transfer'} (${esc(jn.d.split(' ').pop())}).` : `You signed him as a free agent (${esc(jn.d.split(' ').pop())}).`) : 'He was at the club before you arrived.'} This season: ${p.sa} apps, ${p.sg} goals${p.rn ? `, average rating ${fmtR(p)}` : ''}${formOf(p) ? `, form ${formOf(p).toLowerCase()}` : ''}.</p>` : ''}<div class="row"><button class="bt go" data-a="bacc" data-id="${m.id}">Accept ${money(a.fee)}${paid ? ` <small>(${pl >= 0 ? '+' : '-'}${money(Math.abs(pl))})</small>` : ''}</button><button class="bt" data-a="bctr" data-id="${m.id}">Counter</button><button class="bt" data-a="brej" data-id="${m.id}">Reject</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;
+  }
+  return '';
+}

@@ -1,0 +1,136 @@
+import { A, AT, DM, FM, GKONLY, HOME, W } from './data.js';
+import { clamp, hsh, r50 } from './rng.js';
+import { S } from './state.js';
+import { clearKC, key, xi } from './team.js';
+import { age, fmtD, money, now, roundFee } from './util.js';
+
+export const showA = p => AT.map((n, i) => i).filter(i => p.p === 'G' || !GKONLY.includes(i));
+export const settle = p =>
+  p.js === S.yr && !HOME.includes(p.n) ? clamp((12 - p.a[A.adp]) * 0.05, 0, 0.45) : 0;
+export const fmOf = c => (FM[c.fm] ? c.fm : '4-4-2');
+export const club = id => S.cl[id],
+  me = () => S.cl[S.hc],
+  byId = id => S.pl.find(p => p.id === id),
+  nm = p => p.f + ' ' + p.l;
+export const squad = cid => S.pl.filter(p => p.c === cid);
+export const bill = cid => S.pl.reduce((s, p) => (p.c === cid ? s + p.w : s), 0);
+export const rateAs = (p, pos) => {
+  const w = W[pos];
+  let s = 0;
+  for (let i = 0; i < w.length; i++) s += w[i] * p.a[i];
+  return s;
+};
+export const rate = p => rateAs(p, p.p);
+export const wageFor = r => 1200 * Math.exp(0.3 * (r - 9));
+export const lastYear = p => p.c >= 0 && p.ce === S.yr + 1;
+export function ev(p, e) {
+  (p.h || (p.h = [])).push({ d: fmtD(now()), ...e });
+  if (p.h.length > 20) p.h.shift();
+}
+export function toFree(p, w) {
+  if (p.c >= 0) ev(p, { f: club(p.c).nm, to: '', fee: 0, w });
+  p.c = -1;
+  p.w = 0;
+  p.ce = 0;
+  p.ls = false;
+  clearKC();
+}
+export const avgR = p => (p.rn ? p.rt / p.rn / 10 : 0),
+  fmtR = p => (p.rn ? avgR(p).toFixed(2) : '-');
+export const formOf = p => {
+  const m = p.mr || [];
+  if (!m.length) return '';
+  const a = m.reduce((t, x) => t + x, 0) / m.length;
+  return a >= 7.6
+    ? 'Superb'
+    : a >= 7.1
+      ? 'Very good'
+      : a >= 6.7
+        ? 'Good'
+        : a >= 6.3
+          ? 'Fair'
+          : a >= 5.9
+            ? 'Poor'
+            : 'Very poor';
+};
+export function joined(p) {
+  const c = p.c >= 0 ? club(p.c).nm : '';
+  const e = (p.h || [])
+    .slice()
+    .reverse()
+    .find(x => x.to === c && c);
+  return e || null;
+}
+export function evText(e) {
+  const fee = e.fee ? money(e.fee) : '';
+  if (e.w === 'youth') return `Came through the youth team at ${e.to}`;
+  if (!e.to) return e.w === 'end' ? `Contract with ${e.f} ended` : `Released by ${e.f}`;
+  if (!e.f) return `Signed for ${e.to} as a free agent`;
+  if (e.b) return `Joined ${e.to} from ${e.f} on a Bosman free transfer`;
+  return `Joined ${e.to} from ${e.f}${fee ? ' for ' + fee : ' on a free transfer'}`;
+}
+export const blankF = () => ({ gate: 0, tv: 0, com: 0, prize: 0, sale: 0, wages: 0, run: 0, buy: 0, pay: 0 });
+export const comm = c => Math.round(c.d === 0 ? 14 * c.rep ** 3 : 200 * c.rep ** 2);
+export const runC = c => Math.round(c.d === 0 ? 15000 + c.rep * 3500 : 10000 + c.rep * 1000);
+export const od = c => (c.d === 0 ? 2e6 + c.rep * 2e5 : 1.5e5 + c.rep * 3e4);
+export const base = c => (c.d === 0 ? 9000 + c.rep * 1200 : 2500 + c.rep * 700);
+export const posS = p => (p.p === 'G' ? 'GK' : p.p + (p.s ? ' (' + p.s + ')' : ''));
+export const preOpen = () => now() >= Date.UTC(S.yr + 1, 0, 1);
+export const canPre = p => p.c >= 0 && p.c !== S.hc && lastYear(p) && p.pre == null && preOpen();
+export function msg(t, b, act) {
+  S.msg.unshift({ id: ++S.mid, d: fmtD(now()), t, b, act: act || null, rd: false });
+  if (S.msg.length > 150) S.msg.length = 150;
+}
+export function value(p) {
+  const ag = age(p);
+  let v = 30000 * Math.exp(0.55 * (p.r - 9));
+  v *= ag <= 21 ? 1.2 : ag <= 27 ? 1 : ag <= 29 ? 0.85 : ag <= 31 ? 0.6 : 0.35;
+  if (ag <= 23) v *= 1 + Math.max(0, p.pa - p.r) * 0.12;
+  if (lastYear(p)) v *= 0.6;
+  return roundFee(Math.max(5000, v));
+}
+export function ask(p) {
+  if (p.c < 0) return 0;
+  const c = club(p.c);
+  let v = value(p);
+  if (key(p)) v *= 1.35;
+  if (p.ls) v *= 0.85;
+  if (c.bal < 0) v *= 0.85;
+  return roundFee(v);
+}
+export function willing(p, c, s) {
+  s = s ?? xi(c.id).str;
+  let gap = p.r - s;
+  if (p.c >= 0 && club(p.c).d < c.d) gap += 1.2;
+  if (p.c < 0) gap -= 1;
+  return hsh(p.id * 7919 + c.id * 104729 + S.yr * 31) >= clamp((gap - 1.5) * 0.3, 0, 0.95);
+}
+export function demand(p, c) {
+  let b = wageFor(p.r) * DM[c.d];
+  if (age(p) >= 32) b *= 0.85;
+  if (p.c === c.id) return r50(Math.max(p.w * 1.05, b));
+  const down = p.c >= 0 && club(p.c).d < c.d;
+  return r50(Math.max(p.w * (down ? 0.9 : 1.1), b) * (p.c < 0 || lastYear(p) ? 1.2 : 1.05));
+}
+export const yrsPref = p => {
+  const a = age(p);
+  return a <= 23 ? 4 : a <= 28 ? 3 : a <= 31 ? 2 : 1;
+};
+export function scout(p) {
+  const ag = age(p),
+    est = p.pa + (hsh(p.id * 13 + S.yr) - 0.5) * 2.4;
+  if (ag >= 30)
+    return p.r >= 14
+      ? 'Experienced and still a fine player, but past his peak.'
+      : 'Past his best. A short-term option at most.';
+  if (ag >= 25) return 'At his peak. What you see is what you get.';
+  return est >= 17
+    ? 'A rare talent who could become a superstar.'
+    : est >= 15
+      ? 'Has the potential to become a top player.'
+      : est >= 13
+        ? 'Could develop into a very good player.'
+        : est >= 11
+          ? 'Should become a decent squad player.'
+          : 'Unlikely to improve much.';
+}

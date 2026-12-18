@@ -1,0 +1,32 @@
+{
+  "hash": "bb504dadff95a580d066e3130c97e957eb4736a1ffb819d6418e8a5429b47007",
+  "summary": {
+    "season": 1999,
+    "week": 0,
+    "players": 1031,
+    "messages": 150,
+    "myClub": "Hollins Bay",
+    "myBalance": 910998,
+    "lastSeason": {
+      "gate": 1366233,
+      "tv": 456000,
+      "com": 416387,
+      "prize": 10000,
+      "sale": 0,
+      "wages": 1081600,
+      "run": 848875,
+      "buy": 0,
+      "pay": 0
+    },
+    "premierTop3": [
+      "Aldermere Athletic 0",
+      "Brackwater Rovers 0",
+      "Castlebridge City 0"
+    ],
+    "divisionOneTop3": [
+      "Ambleton United 0",
+      "Ashcombe United 0",
+      "Bellhurst Rovers 0"
+    ]
+  }
+}

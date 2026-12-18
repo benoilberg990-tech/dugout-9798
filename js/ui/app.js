@@ -1,0 +1,471 @@
+import { A, DAY, DIV } from '../core/data.js';
+import {
+  bidAccept,
+  bidCounter,
+  negotiate,
+  offerResp,
+  pending,
+  release,
+  topDown,
+  topUp
+} from '../core/market.js';
+import { standings } from '../core/match.js';
+import { bill, byId, club, demand, me, msg, nm, value, yrsPref } from '../core/model.js';
+import { clamp, r50 } from '../core/rng.js';
+import { clearSave, loadSave, migrate, save } from '../core/save.js';
+import { advance, startCareer } from '../core/season.js';
+import { S, setS } from '../core/state.js';
+import { clearKC } from '../core/team.js';
+import { fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
+import { genWorld, setUsed } from '../core/world.js';
+import { $, closeModal, esc, modal, okBtn } from './dom.js';
+import { vFin } from './views/finances.js';
+import { vGame, vNew, vOver } from './views/home.js';
+import { vInbox } from './views/inbox.js';
+import { vFix, vTable } from './views/league.js';
+import { vPlayer } from './views/player.js';
+import { vSquad } from './views/squad.js';
+import { TFD, af, tfDef, trRes, vTransfers } from './views/transfers.js';
+
+export const NAV = [
+  ['inbox', 'Inbox'],
+  ['squad', 'Squad'],
+  ['transfers', 'Transfers'],
+  ['finances', 'Finances'],
+  ['table', 'Table'],
+  ['fixtures', 'Fixtures'],
+  ['game', 'Game']
+];
+export function render() {
+  const ng = S.hc < 0 || S.over;
+  $('#hd').hidden = ng;
+  $('#nv').hidden = ng;
+  $('#cb').hidden = ng;
+  if (S.over) {
+    $('#mn').innerHTML = vOver();
+    return;
+  }
+  if (S.hc < 0) {
+    $('#mn').innerHTML = vNew();
+    return;
+  }
+  const c = me(),
+    pos = standings(c.d).findIndex(x => x.id === S.hc) + 1,
+    un = S.msg.filter(m => !m.rd).length;
+  $('#cn').textContent = c.nm;
+  $('#cs').innerHTML = [
+    DIV[c.d],
+    S.wk >= 4 ? ord(pos) : 'Pre-season',
+    'Balance ' + money(c.bal),
+    'Manager: ' + S.mgr
+  ]
+    .map(x => `<span>${esc(x)}</span>`)
+    .join(' · ');
+  $('#dt').textContent = fmtD(now());
+  $('#nvb').innerHTML = NAV.map(
+    ([k, l]) =>
+      `<button class="bt${S.ui.v === k || (k === 'transfers' && S.ui.v === 'player' && S.ui.prev === 'transfers') ? ' on' : ''}" data-a="view" data-v="${k}">${l}${k === 'inbox' && un ? ` (${un})` : ''}</button>`
+  ).join('');
+  const nr = S.wk + 1 - 4;
+  let nx = '';
+  if (S.wk >= 41) nx = '<b>Season over.</b> Next: the summer';
+  else if (nr < 0) nx = `<b>Pre-season</b> · First match ${fmtD(wkDate(S.yr, 4))}`;
+  else {
+    const f = S.fx[c.d][nr].find(m => m.includes(S.hc));
+    const h = f[0] === S.hc;
+    nx = `Next: <b>${esc(club(h ? f[1] : f[0]).nm)} (${h ? 'H' : 'A'})</b> · ${fmtD(wkDate(S.yr, S.wk + 1))}`;
+  }
+  $('#nx').innerHTML = nx;
+  {
+    const n = pending().length;
+    $('#go').textContent = n
+      ? `Reply to ${n} offer${n > 1 ? 's' : ''}`
+      : S.wk >= 41
+        ? 'Start next season'
+        : 'Continue';
+  }
+  const V = {
+    inbox: vInbox,
+    squad: vSquad,
+    player: vPlayer,
+    transfers: vTransfers,
+    finances: vFin,
+    table: vTable,
+    fixtures: vFix,
+    game: vGame
+  };
+  $('#mn').innerHTML = (V[S.ui.v] || vInbox)();
+}
+export function openOffer(pid) {
+  const p = byId(pid),
+    v = value(p),
+    c = me();
+  modal(
+    `Bid for ${nm(p)}`,
+    `<p>${esc(club(p.c).nm)} paid him ${money(p.w)} a week. Estimated value ${money(v)}${p.ls ? `; he is transfer listed` : ''}. Your budget is ${money(c.tb)}.</p><form id="f-offer" data-id="${p.id}"><label for="fee">Your bid in pounds</label><input id="fee" type="number" inputmode="numeric" min="0" step="5000" value="${Math.min(roundFee(v * (p.ls ? 0.85 : 1)), c.tb)}"><div class="row"><button class="bt go" type="submit">Make bid</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="fr" class="resp" aria-live="polite"></p></form>`
+  );
+}
+export function openTerms() {
+  const g = S.ng,
+    p = byId(g.pid),
+    c = me(),
+    dm = demand(p, c),
+    pref = yrsPref(p),
+    ends = y => (g.k === 'renew' || g.k === 'pre' ? S.yr + 1 + y : S.yr + y);
+  modal(
+    `Contract talks: ${nm(p)}`,
+    `<p>${g.k === 'pre' ? 'Pre-contract: he would join on 1 July. ' : g.fee ? `Fee agreed: ${money(g.fee)}. ` : ''}His agent is asking for about <b class="v">${money(dm)}</b> a week on a ${pref}-year deal.</p><p class="mut small" id="wbl">Wage bill ${money(bill(S.hc))} of ${money(c.wb)} budget${g.k === 'renew' ? `. He earns ${money(p.w)} now` : ''}.</p><form id="f-terms"><label for="tw">Weekly wage in pounds</label><input id="tw" type="number" inputmode="numeric" min="50" step="50" value="${r50(dm * 0.9)}"><label for="ty">Contract length</label><select id="ty">${[1, 2, 3, 4, 5].map(y => `<option value="${y}"${y === pref ? ' selected' : ''}>${y} year${y > 1 ? 's' : ''} (to 30.6.${String(ends(y)).slice(2)})</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Offer contract</button><button class="bt" type="button" data-a="walk">Walk away</button></div><p id="tr" class="resp" aria-live="polite"></p></form>`
+  );
+}
+export function doTerms(w, y) {
+  const r = negotiate(w, y),
+    out = t => {
+      $('#tr').textContent = t;
+    };
+  if (r.k === 'nodeal')
+    return modal(
+      'No deal',
+      `<p>${esc(nm(r.p))} isn't interested in joining a club of ${esc(r.c.nm)}'s standing.</p>${okBtn()}`
+    );
+  if (r.k === 'board') {
+    $('#tr').innerHTML =
+      `The board won't allow it: the wage bill would rise to ${money(r.nb)} a week against a budget of ${money(r.wb)}. ${r.spare >= r.cost ? `<span class="row"><button class="bt" type="button" data-a="topup" data-n="${r.need}">Move ${money(r.cost)} of transfer budget into wages (+${money(r.need)} a week)</button></span>` : `Topping up the wage budget would need ${money(r.cost)} of transfer budget; you have ${money(r.spare)} spare.`}`;
+    return;
+  }
+  if (r.k === 'signed') {
+    closeModal();
+    save();
+    render();
+    return;
+  }
+  if (r.k === 'walk')
+    return modal(
+      'Talks have broken down',
+      `<p>${esc(nm(r.p))} has walked away and won't negotiate with you again this season.${r.ren ? ' He will leave when his contract ends.' : ''}</p>${okBtn()}`
+    );
+  out(
+    r.close
+      ? `He's close. His agent says he would sign for ${money(r.ask)} a week${r.far ? `, and he'd prefer a ${r.pref}-year deal` : ''}.`
+      : `His agent calls that an insult. He wants about ${money(r.dm)} a week.`
+  );
+}
+export function next() {
+  const r = advance();
+  if (r.why === 'offers') {
+    r.m.rd = true;
+    S.ui.open = r.m.id;
+    S.ui.v = 'inbox';
+    render();
+    return;
+  }
+  if (r.why === 'squad') {
+    modal(
+      'Not enough players',
+      `<p>You need at least 13 players to fulfil your fixtures. Sign some free agents first.</p>${okBtn()}`
+    );
+    return;
+  }
+  if (r.ok) {
+    save();
+    render();
+  }
+}
+export function go(v) {
+  if (v === 'player' && S.ui.v !== 'player') S.ui.prev = S.ui.v;
+  S.ui.v = v;
+  render();
+  scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b || !S) return;
+  const a = b.dataset.a,
+    id = +b.dataset.id,
+    p = byId(id);
+  switch (a) {
+    case 'view':
+      go(b.dataset.v);
+      break;
+    case 'go':
+      next();
+      scrollTo(0, 0);
+      break;
+    case 'pl':
+      if (S.ui.pid !== id) S.ui.ptab = 'skills';
+      S.ui.pid = id;
+      closeModal();
+      go('player');
+      break;
+    case 'ptab':
+      S.ui.ptab = b.dataset.t;
+      render();
+      break;
+    case 'back':
+      go(S.ui.prev || 'squad');
+      break;
+    case 'msg': {
+      const m = S.msg.find(x => x.id === id);
+      m.rd = true;
+      S.ui.open = S.ui.open === id ? 0 : id;
+      save();
+      render();
+      break;
+    }
+    case 'startc':
+      startCareer(id, $('#mg')?.value);
+      save();
+      render();
+      break;
+    case 'bid':
+      openOffer(id);
+      break;
+    case 'free':
+      S.ng = { pid: id, fee: 0, k: 'free', tries: 0 };
+      openTerms();
+      break;
+    case 'pre':
+      S.ng = { pid: id, fee: 0, k: 'pre', tries: 0 };
+      openTerms();
+      break;
+    case 'renew':
+      S.ng = { pid: id, fee: 0, k: 'renew', tries: 0 };
+      openTerms();
+      break;
+    case 'walk':
+      if (S.ng) {
+        const q = byId(S.ng.pid);
+        if (S.ng.fee && q)
+          msg(
+            `Talks with ${nm(q)} abandoned`,
+            `You walked away from contract talks with ${nm(q)}. The agreed fee no longer stands.`
+          );
+      }
+      S.ng = null;
+      closeModal();
+      save();
+      render();
+      break;
+    case 'list':
+      p.ls = !p.ls;
+      clearKC();
+      save();
+      render();
+      break;
+    case 'rel': {
+      const wl = Math.max(0, (Date.UTC(p.ce, 5, 30) - now()) / (7 * DAY));
+      modal(
+        `Release ${nm(p)}?`,
+        `<p>Releasing him by mutual consent costs about ${money(Math.round((p.w * wl * 0.5) / 100) * 100)}, half of what is left on his contract.</p><div class="row"><button class="bt go" data-a="relok" data-id="${p.id}">Release him</button><button class="bt" data-a="close">Keep him</button></div>`
+      );
+      break;
+    }
+    case 'relok':
+      release(p);
+      closeModal();
+      go('squad');
+      save();
+      break;
+    case 'bacc': {
+      const m = S.msg.find(x => x.id === id);
+      bidAccept(m, m.act.fee);
+      save();
+      render();
+      break;
+    }
+    case 'brej': {
+      const m = S.msg.find(x => x.id === id);
+      m.act.done = 'You rejected the bid.';
+      save();
+      render();
+      break;
+    }
+    case 'bctr': {
+      const m = S.msg.find(x => x.id === id);
+      modal(
+        'Counter-offer',
+        `<p>${esc(club(m.act.cid).nm)} offered ${money(m.act.fee)}.</p><form id="f-ctr" data-id="${m.id}"><label for="cv">Your asking price in pounds</label><input id="cv" type="number" inputmode="numeric" min="0" step="5000" value="${roundFee(m.act.fee * 1.25)}"><div class="row"><button class="bt go" type="submit">Send</button><button class="bt" type="button" data-a="close">Cancel</button></div></form>`
+      );
+      break;
+    }
+    case 'tp': {
+      const c = me();
+      c.tp = clamp(c.tp + +b.dataset.d, 5, 40);
+      save();
+      render();
+      break;
+    }
+    case 'tdiv':
+      S.ui.td = +b.dataset.d;
+      render();
+      break;
+    case 'topup':
+      if (topUp(+b.dataset.n)) {
+        if ($('#tr')) {
+          $('#tr').textContent =
+            `Done. The wage budget is now ${money(me().wb)} a week. Make your offer again.`;
+          $('#wbl').textContent = `Wage bill ${money(bill(S.hc))} of ${money(me().wb)} budget.`;
+        } else render();
+        save();
+      }
+      break;
+    case 'topdn':
+      if (topDown(+b.dataset.n)) {
+        save();
+        render();
+      }
+      break;
+    case 'fm':
+      me().fm = b.dataset.f;
+      clearKC();
+      save();
+      render();
+      break;
+    case 'need':
+      Object.assign(S.ui.tf, { pos: b.dataset.p, ty: 'all' });
+      go('transfers');
+      break;
+    case 'tfreset':
+      S.ui.tf = { ...TFD, af: [] };
+      render();
+      $('#tf-ty')?.focus();
+      break;
+    case 'afadd':
+      af().push([A.pac, 12]);
+      render();
+      $('#af-a' + (af().length - 1))?.focus();
+      break;
+    case 'afx':
+      af().splice(+b.dataset.k, 1);
+      render();
+      break;
+    case 'close':
+      closeModal();
+      render();
+      break;
+    case 'copy':
+      navigator.clipboard.writeText(JSON.stringify(S)).then(
+        () => {
+          $('#cpr').textContent = 'Save code copied.';
+        },
+        () => {
+          $('#cpr').textContent = 'Copying was blocked here. Try again from the full page.';
+        }
+      );
+      break;
+    case 'imp':
+      try {
+        const s = JSON.parse($('#imp').value);
+        if (s.v !== 2 || !Array.isArray(s.pl)) throw 0;
+        setS(s);
+        migrate();
+        setUsed(new Set(S.pl.map(x => x.f + x.l)));
+        clearKC();
+        save();
+        go('inbox');
+      } catch (err) {
+        $('#ipr').textContent = "That doesn't look like a Dugout save code.";
+      }
+      break;
+    case 'newq':
+      modal(
+        'Start a new career?',
+        `<p>This replaces your current career in this browser. Copy your save code first if you want to keep it.</p><div class="row"><button class="bt go" data-a="newgame">Start again</button><button class="bt" data-a="close">Cancel</button></div>`
+      );
+      break;
+    case 'newgame':
+      closeModal();
+      clearSave();
+      genWorld((Date.now() % 2147483647) | 0);
+      render();
+      scrollTo(0, 0);
+      break;
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'f-offer') {
+    const p = byId(+f.dataset.id),
+      fee = Math.round(+$('#fee').value || 0);
+    if (fee <= 0) {
+      $('#fr').textContent = 'Enter a fee.';
+      return;
+    }
+    S.bc = S.bc || {};
+    const bc =
+      S.bc[p.id]?.w === S.wk + S.yr * 100 ? S.bc[p.id] : (S.bc[p.id] = { w: S.wk + S.yr * 100, n: 0 });
+    if (bc.n >= 3) {
+      $('#fr').textContent = `${club(p.c).nm} are tired of your bids. Try again next week.`;
+      return;
+    }
+    const r = offerResp(p, fee);
+    if (r.k === 'yes') {
+      S.ng = { pid: p.id, fee, k: 'buy', tries: 0 };
+      openTerms();
+    } else {
+      bc.n++;
+      $('#fr').textContent = r.t;
+      if (r.k === 'ctr') $('#fee').value = r.v;
+    }
+  }
+  if (f.id === 'f-terms' && S.ng) {
+    const w = r50(+$('#tw').value || 0),
+      y = +$('#ty').value;
+    doTerms(w, y);
+  }
+  if (f.id === 'f-ctr') {
+    const m = S.msg.find(x => x.id === +f.dataset.id);
+    bidCounter(m, Math.round(+$('#cv').value || 0));
+    closeModal();
+    save();
+    render();
+  }
+});
+export function filt(e) {
+  if (!e.target.closest('#tf') || (e.type === 'input' && e.target.id.startsWith('af-a'))) return;
+  const f = S.ui.tf;
+  f.af = af().map(([i, v], k) => {
+    const ni = +$('#af-a' + k).value;
+    return [ni, ni === i ? +$('#af-v' + k).value : ni === A.inj ? 8 : 12];
+  });
+  if (e.type === 'change' && e.target.id.startsWith('af-a')) {
+    render();
+    $('#' + e.target.id)?.focus();
+    return;
+  }
+  f.ty = $('#tf-ty').value;
+  f.wj = $('#tf-wj').value;
+  f.pos = $('#tf-pos').value;
+  f.mx = $('#tf-mx').value;
+  f.ag = $('#tf-ag').value;
+  f.q = $('#tf-q').value;
+  $('#trs').innerHTML = trRes();
+  const rb = $('[data-a=tfreset]');
+  if (rb) rb.disabled = tfDef();
+}
+document.addEventListener('input', filt);
+document.addEventListener('change', filt);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#ov').hidden) {
+    closeModal();
+    render();
+  }
+});
+export function start() {
+  const s = loadSave();
+  if (s) {
+    setS(s);
+    migrate();
+  } else genWorld((Date.now() % 2147483647) | 0);
+  setUsed(new Set(S.pl.map(p => p.f + p.l)));
+  clearKC();
+  render();
+}
+window.dugout = {
+  get S() {
+    return S;
+  },
+  advance: next,
+  render
+};
+start();

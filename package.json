@@ -1,0 +1,22 @@
+{
+  "name": "dugout-9798",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "A retro football management game in the spirit of Championship Manager 97/98.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "eslint . && node --test tests/*.test.mjs",
+    "test:ui": "node tests/ui/smoke.mjs",
+    "golden": "node tools/engine-hash.mjs --write",
+    "legacy-check": "node tools/legacy-hash.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write \"js/**/*.js\" css/style.css"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

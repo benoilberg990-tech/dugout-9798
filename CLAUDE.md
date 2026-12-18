@@ -1,0 +1,73 @@
+# Dugout 97/98 - notes for Claude Code
+
+A retro football management game in the spirit of Championship Manager 97/98. Plain JavaScript
+modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Mac.
+
+## Commands
+
+- `npm start` - play locally at http://localhost:8080 (modules don't load from `file://`)
+- `npm test` - lint, then unit, balance and golden tests (about 2 seconds). Run after every change.
+- `npm run test:ui` - browser smoke test through every screen. Run before pushing UI changes.
+  First time: `npx playwright install chromium`.
+- `npm run golden` - rewrite `tests/golden.json` (only when a behaviour change is intended).
+
+## How the code is laid out
+
+- `js/core/` is the game engine. **No DOM here**: no `document`, `window` or `navigator`
+  (lint enforces it), so every rule can be tested in Node.
+  - `state.js` holds the whole game in one object `S`; `setS()` replaces it.
+  - `rng.js` seeded randomness. **All randomness goes through `rnd()`**, never `Math.random`,
+    and `hsh()` for repeatable per-player decisions. This keeps games reproducible.
+  - `data.js` constants: attributes and weights (`AT`, `A`, `W`), formations (`FM`), names, clubs.
+  - `model.js` player and club helpers, valuations, wage demands, willingness, history.
+  - `team.js` best XI for a formation (`xi`), division averages.
+  - `world.js` world generation. `match.js` matches, ratings, crowds, tables.
+  - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets.
+  - `season.js` the week (`advance`), board, summer rollover, development, `startCareer`.
+  - `save.js` save, load, upgrades for older saves (`migrate`).
+- `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
+  under `views/`. UI may read and change `S`, but game rules belong in `core`.
+- `css/style.css` the retro look. `index.html` the page shell.
+- `legacy/dugout-v0.4.1.html` the original single-file version, kept for reference only.
+
+## Rules to keep
+
+1. **The golden test must pass.** It plays two seasons from a fixed seed and compares a hash of
+   the final state. If a change alters behaviour on purpose, run `npm run golden`, check the
+   summary diff makes sense, and say so in the commit message. If you didn't mean to change
+   behaviour, the test has caught a bug.
+2. **Never break a saved career silently.** Saves are `S` as JSON under
+   `dugout9798.save.v2` (`S.v === 2`). New fields must default safely when missing (`p.h || []`),
+   or get an upgrade step in `migrate()`. If a change truly can't be upgraded, bump the version,
+   change the key, and tell the player on the new game screen.
+3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.38-0.56,
+   champions on 65-98 points, bottom club on 8-42, squads 13-32, 40-150 free agents.
+   If a feature moves these on purpose, adjust the range and explain why in the commit.
+4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
+   money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
+5. **Retro look**: blue header bars, yellow values, bevelled grey buttons, Archivo Black for
+   names. Must work on a 390px-wide phone and beside a chat at about 700px.
+6. **All clubs and players are fictional.** Don't add real player databases, real names or
+   copied game data to this repo. See BACKLOG.md for the "bring your own database" idea.
+7. Lint must pass (`npm run lint`); it catches names used without being imported.
+
+## Data model quick reference
+
+- Calendar: a season starts on the Saturday on or after 12 July. `S.wk` 0-3 is pre-season,
+  league rounds are weeks 4-41 (`round = wk - 4`), week 41 posts the review, and the next
+  `advance()` runs the summer (`rollover`). `S.yr` is the year the season starts.
+- Player: `a` attributes (index with `A.pac` etc., 1-20), `r` ability, `pa` hidden potential,
+  `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June),
+  `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
+  `mr` last five match ratings, `rt`/`rn` season rating total (x10) and games.
+- Club: `d` division (0 Premier, 1 Division One), `rep` reputation, `bal` bank balance,
+  `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
+  `fm` formation, `t` table row [P, W, D, L, F, A, Pts].
+- `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
+  in progress, `S.f` this season's money, `S.ui` screen state (not part of the golden hash).
+
+## Working style
+
+The owner prefers evidence over reassurance: show test output and numbers, flag trade-offs
+honestly and keep explanations short. The game is mostly played on a phone, so check new
+screens at phone width.

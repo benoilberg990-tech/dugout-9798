@@ -1,0 +1,349 @@
+import { A, AT, DAY, DIV, DM, FIXED, GKONLY, PRICE, TV, W } from './data.js';
+import { aiWeek, bidsForMe, pending } from './market.js';
+import { play, standings } from './match.js';
+import {
+  base,
+  bill,
+  blankF,
+  club,
+  comm,
+  demand,
+  me,
+  msg,
+  nm,
+  od,
+  posS,
+  rate,
+  runC,
+  squad,
+  toFree,
+  wageFor,
+  willing,
+  yrsPref
+} from './model.js';
+import { clamp, gauss, pick, r50, rnd } from './rng.js';
+import { S } from './state.js';
+import { clearKC, pickFm, xi } from './team.js';
+import { age, fmtD, money, now, ord, roundFee, seasonStart, wkDate } from './util.js';
+import { addYouth, genFree, genFx } from './world.js';
+
+export function advance() {
+  if (S.over || S.hc < 0) return { ok: false, why: 'over' };
+  const pd = pending();
+  if (pd.length) return { ok: false, why: 'offers', m: pd[pd.length - 1] };
+  clearKC();
+  for (const c of S.cl) if (c.id !== S.hc) pickFm(c);
+  if (S.wk >= 41) {
+    rollover();
+    return { ok: true, rollover: true };
+  }
+  if (squad(S.hc).length < 13) return { ok: false, why: 'squad' };
+  for (const m of S.msg) if (!(m.act && m.act.k === 'bid' && !m.act.done)) m.rd = true;
+  S.bc = {};
+  S.wk++;
+  const rd = S.wk - 4,
+    mw = rd >= 0 && rd < 38;
+  if (mw) for (const d of [0, 1]) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
+  for (const c of S.cl) {
+    const w = bill(c.id),
+      cm = comm(c),
+      rn = runC(c),
+      tv = mw ? TV[c.d] : 0;
+    c.bal += cm + tv - w - rn;
+    if (c.id === S.hc) {
+      const f = S.f;
+      f.com += cm;
+      f.tv += tv;
+      f.wages += w;
+      f.run += rn;
+    }
+  }
+  for (const m of S.msg)
+    if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';
+  aiWeek(mw);
+  bidsForMe();
+  humanChecks();
+  if (S.wk === 41) review();
+  return { ok: true };
+}
+export function humanChecks() {
+  const c = me(),
+    mo = new Date(now()).getUTCMonth() + 1;
+  if (mo === 1 && S.janY !== S.yr) {
+    S.janY = S.yr;
+    const ex = squad(S.hc).filter(p => p.ce === S.yr + 1 && p.pre == null);
+    msg(
+      'Contracts and the Bosman rule',
+      `${ex.length ? `These players' contracts run out on 30 June. Offer new terms or they leave on a free:\n${ex.map(p => `${nm(p)} (${posS(p)}, ${age(p)})`).join('\n')}\n\n` : ''}You can now agree pre-contracts with other clubs' players whose deals expire this summer. Look for "Contracts expiring" in Transfers.`
+    );
+  }
+  if (mo >= 1 && mo <= 4) {
+    const s = xi(S.hc).str;
+    for (const p of squad(S.hc))
+      if (p.ce === S.yr + 1 && p.pre == null && p.r >= s - 1 && rnd() < 0.04) {
+        const cs = S.cl.filter(x => x.id !== S.hc && x.d <= c.d && willing(p, x));
+        if (cs.length) {
+          const to = pick(cs);
+          p.pre = to.id;
+          p.pw = demand(p, to);
+          p.py = yrsPref(p);
+          p.ls = false;
+          msg(
+            `${nm(p)} agrees to join ${to.nm}`,
+            `${nm(p)} has signed a pre-contract with ${to.nm}. He will leave on a free transfer when his contract ends on 30 June.`,
+            { k: 'pl', pid: p.id }
+          );
+        }
+      }
+  }
+  if (c.bal < -od(c)) {
+    S.conf = clamp(S.conf - 3, 0, 100);
+    if (S.wk - S.odw >= 4 || S.wk < S.odw) {
+      S.odw = S.wk;
+      msg(
+        'Board warning: overdraft',
+        `The bank balance of ${money(c.bal)} is past the agreed overdraft limit of ${money(-od(c))}. The board expect you to raise money quickly.`
+      );
+    }
+  }
+  if (S.conf <= 0) {
+    S.over = true;
+    S.overT = `The board of ${c.nm} have lost confidence in you and you have been relieved of your duties.`;
+  }
+}
+export function review() {
+  const c = me(),
+    t = standings(c.d),
+    pos = t.findIndex(x => x.id === S.hc) + 1,
+    top = squad(S.hc).sort((a, b) => b.sg - a.sg)[0];
+  msg(
+    'Season review',
+    `${c.nm} finished ${ord(pos)} in the ${DIV[c.d]}.\nThe board's target was: ${S.tgtT}. ${pos <= S.tgt ? 'They are pleased.' : 'They are disappointed.'}${c.d === 1 && pos <= 3 ? '\nPROMOTED to the Premier Division!' : ''}${c.d === 0 && pos >= 18 ? '\nRelegated to Division One.' : ''}\nChampions: ${standings(0)[0].nm} (${DIV[0]}), ${standings(1)[0].nm} (${DIV[1]}).${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
+  );
+}
+export function setTarget() {
+  const c = me(),
+    rk = S.cl
+      .filter(x => x.d === c.d)
+      .map(x => ({ id: x.id, s: xi(x.id).str }))
+      .sort((a, b) => b.s - a.s),
+    pr = rk.findIndex(x => x.id === c.id) + 1;
+  const T =
+    c.d === 1
+      ? [
+          [3, 3, 'Win promotion (top three)'],
+          [8, 6, 'Push for promotion (top six)'],
+          [14, 10, 'Finish in the top half'],
+          [20, 17, 'Finish 17th or higher']
+        ]
+      : [
+          [2, 1, 'Win the league'],
+          [7, 6, 'Finish in the top six'],
+          [14, 12, 'Finish 12th or higher'],
+          [20, 17, 'Avoid relegation (17th or higher)']
+        ];
+  const x = T.find(r => pr <= r[0]);
+  S.tgt = x[1];
+  S.tgtT = x[2];
+}
+export function budgets(c) {
+  const inc = comm(c) + (TV[c.d] * 38) / 52 + (Math.min(c.cap, base(c)) * PRICE[c.d] * 19) / 52;
+  c.wb = Math.max(r50(bill(c.id) * (c.id === S.hc ? 1.06 : 1.02)), r50(inc * 0.6));
+  c.tb = c.bal > 0 ? roundFee(c.bal * (c.id === S.hc ? 0.45 : 0.5)) : 0;
+}
+export function rollover() {
+  const c = me(),
+    T = [0, 1].map(standings),
+    pos = T[c.d].findIndex(x => x.id === S.hc) + 1,
+    pro = c.d === 1 && pos <= 3,
+    rel = c.d === 0 && pos >= 18,
+    gap = Math.round((seasonStart(S.yr + 1) - wkDate(S.yr, 41)) / (7 * DAY)),
+    notes = [];
+  T.forEach((t, d) =>
+    t.forEach((x, i) => {
+      const pz = (20 - i) * (d === 0 ? 1e5 : 1e4);
+      x.bal += pz;
+      if (x.id === S.hc) S.f.prize += pz;
+      x.rep = clamp(x.rep + (10.5 - (i + 1)) * 0.05, 3, 20);
+    })
+  );
+  for (const x of S.cl) {
+    const w = bill(x.id),
+      cm = comm(x),
+      rn = runC(x);
+    x.bal += (cm - rn - w) * gap;
+    if (x.id === S.hc) {
+      S.f.com += cm * gap;
+      S.f.run += rn * gap;
+      S.f.wages += w * gap;
+    }
+  }
+  S.conf = clamp(
+    S.conf +
+      (pos <= S.tgt ? 10 + (S.tgt - pos) * 2 : -5 - (pos - S.tgt) * 5) +
+      (pro ? 25 : 0) -
+      (rel ? 30 : 0),
+    0,
+    100
+  );
+  T[0].slice(17).forEach(x => {
+    x.d = 1;
+    x.rep = Math.max(3, x.rep - 1);
+    x.tp = Math.min(x.tp, PRICE[1] + 4);
+  });
+  T[1].slice(0, 3).forEach(x => {
+    x.d = 0;
+    x.rep = Math.min(20, x.rep + 1.2);
+    x.tp = Math.max(x.tp, PRICE[0] - 4);
+  });
+  for (const m of S.msg)
+    if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'The bid lapsed over the summer.';
+  for (const p of S.pl)
+    if (p.c >= 0 && (p.sa || p.rn)) {
+      (p.ss || (p.ss = [])).push([S.yr, club(p.c).nm, p.sa, p.sg, p.rn ? Math.round(p.rt / p.rn) / 10 : 0]);
+      if (p.ss.length > 12) p.ss.shift();
+    }
+  for (const p of S.pl) {
+    if (p.pre != null) {
+      const to = p.pre,
+        from = p.c,
+        y = p.py || 2,
+        w = p.pw || demand(p, club(to));
+      if (to === S.hc) notes.push(`${nm(p)} arrives on a free transfer from ${club(from).nm}.`);
+      if (from === S.hc) notes.push(`${nm(p)} leaves for ${club(to).nm} on a free transfer.`);
+      (p.h || (p.h = [])).push({
+        d: '1.7.' + String(S.yr + 1).slice(2),
+        f: from >= 0 ? club(from).nm : '',
+        to: club(to).nm,
+        fee: 0,
+        b: 1
+      });
+      p.c = to;
+      p.w = w;
+      p.ce = S.yr + 1 + y;
+      p.js = S.yr + 1;
+      delete p.pre;
+      delete p.pw;
+      delete p.py;
+      p.ls = false;
+      continue;
+    }
+    if (p.c >= 0 && p.ce <= S.yr + 1) {
+      if (p.c === S.hc) {
+        notes.push(`${nm(p)} leaves at the end of his contract.`);
+        toFree(p, 'end');
+      } else {
+        const sq = squad(p.c)
+            .map(x => x.r)
+            .sort((a, b) => a - b),
+          med = sq[sq.length >> 1] || 0;
+        if (age(p) < 33 && p.r >= med - 0.5 && rnd() < 0.85) {
+          p.ce = S.yr + 3 + (rnd() < 0.5 ? 1 : 0);
+          p.w = r50(Math.max(p.w, wageFor(p.r) * DM[club(p.c).d]));
+        } else toFree(p, 'end');
+      }
+    }
+  }
+  S.yr++;
+  S.wk = 0;
+  for (const p of S.pl) develop(p);
+  S.pl = S.pl.filter(p => {
+    const ag = age(p);
+    const pr =
+      ag >= 34 ? 0.35 + (ag - 34) * 0.2 : p.c < 0 && ag >= 32 ? 0.3 : p.c < 0 && p.r < 7.5 ? 0.25 : 0;
+    if (rnd() < pr) {
+      if (p.c === S.hc) notes.push(`${nm(p)} has retired.`);
+      return false;
+    }
+    return true;
+  });
+  for (const x of S.cl) {
+    const k = 2 + (rnd() < 0.5 ? 1 : 0);
+    for (let i = 0; i < k; i++) {
+      const y = addYouth(x);
+      if (x.id === S.hc) notes.push(`Youth team graduate: ${nm(y)} (${posS(y)}, ${age(y)}).`);
+    }
+  }
+  const fr = S.pl.filter(p => p.c < 0).sort((a, b) => b.r - a.r);
+  if (fr.length > 110) {
+    const cut = new Set(fr.slice(110).map(p => p.id));
+    S.pl = S.pl.filter(p => !cut.has(p.id));
+  }
+  let fa = Math.min(fr.length, 110);
+  while (fa++ < 60) genFree();
+  for (const x of S.cl) {
+    x.t = [0, 0, 0, 0, 0, 0, 0];
+    if (x.id !== S.hc) {
+      const sq = squad(x.id).sort((a, b) => a.r - b.r);
+      while (sq.length > 28) toFree(sq.shift(), 'rel');
+    }
+    budgets(x);
+  }
+  for (const p of S.pl) {
+    p.sa = 0;
+    p.sg = 0;
+    p.rt = 0;
+    p.rn = 0;
+  }
+  S.lf = S.f;
+  S.f = blankF();
+  S.my = [];
+  genFx();
+  clearKC();
+  setTarget();
+  if (S.conf <= 0) {
+    S.over = true;
+    S.overT = `After finishing ${ord(pos)}, the board of ${c.nm} have decided to make a change. You have been sacked.`;
+    return;
+  }
+  msg(
+    `Welcome to the ${S.yr}/${String(S.yr + 1).slice(2)} season`,
+    `${pro ? `${c.nm} are now a Premier Division club.\n` : ''}${rel ? `${c.nm} have been relegated to Division One.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
+  );
+  S.ui.open = S.mid;
+}
+export function develop(p) {
+  const ag = age(p);
+  let g =
+    ag <= 20
+      ? (p.pa - p.r) * (0.3 + rnd() * 0.25)
+      : ag <= 23
+        ? (p.pa - p.r) * (0.2 + rnd() * 0.25)
+        : ag <= 28
+          ? gauss() * 0.35
+          : ag <= 30
+            ? -0.2 + gauss() * 0.3
+            : ag <= 32
+              ? -0.6 + gauss() * 0.3
+              : -1.1 + gauss() * 0.4;
+  g += (p.a[A.det] - 11) * 0.02;
+  const w = W[p.p];
+  for (let i = 0; i < AT.length; i++) {
+    if (FIXED.includes(i) || (GKONLY.includes(i) && p.p !== 'G')) continue;
+    let d = g * (w[i] > 0 ? 1.15 : 0.5) * (0.5 + rnd());
+    if (ag >= 30 && (i === A.pac || i === A.sta)) d -= rnd() * 1.2;
+    if (ag >= 32 && i === A.str) d -= rnd() * 0.6;
+    const f = Math.floor(d);
+    p.a[i] = clamp(p.a[i] + f + (rnd() < d - f ? 1 : 0), 1, 20);
+  }
+  p.r = rate(p);
+  if (ag >= 24) p.pa = p.r;
+  else p.pa = Math.max(p.pa, p.r);
+}
+export function startCareer(cid, name) {
+  const n = String(name || '').trim() || 'The Gaffer';
+  S.hc = cid;
+  S.mgr = n.slice(0, 24);
+  const c = me();
+  c.tb = roundFee(c.rep * 38000);
+  c.bal = Math.max(c.bal, roundFee(c.tb * 1.5));
+  c.wb = r50(bill(cid) * 1.08);
+  setTarget();
+  msg(
+    `Welcome to ${c.nm}`,
+    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience.`
+  );
+  S.hv = 1;
+  S.ui.v = 'inbox';
+  S.ui.open = S.mid;
+}
