@@ -102,18 +102,22 @@ test('every loan ends by the summer; the season record keeps where he played', (
     from = p.c;
   startLoan(p, S.hc, 1, 'end');
   toWeek(41);
+  const still = !!p.lo; // his club may have recalled him when short
   clearBids();
   assert.equal(advance().rollover, true);
   assert.equal(p.c, from);
   assert.ok(!S.pl.some(x => x.lo));
-  if (p.ss && p.ss.length) assert.equal(p.ss.at(-1)[1], `${club(S.hc).nm} (loan)`);
+  if (p.ss && p.ss.length)
+    assert.equal(p.ss.at(-1)[1], still ? `${club(S.hc).nm} (loan)` : club(from).nm);
   wagesAddUp();
 });
 
 test('clubs offer to take a player you make available; you can recall him after four weeks', () => {
   LOAN.offer = 1;
   toWeek(4);
-  const p = squad(S.hc).sort((a, b) => b.r - a.r)[3];
+  const p = squad(S.hc)
+    .filter(x => !x.iw)
+    .sort((a, b) => b.r - a.r)[3];
   p.la = true;
   let m = null;
   for (let i = 0; i < 6 && !m; i++) {

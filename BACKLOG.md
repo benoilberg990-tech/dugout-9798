@@ -44,14 +44,16 @@ change the golden test on purpose (see CLAUDE.md).
   instant; replies by the next week, CM-style, were considered and left out for phone pace.
   Clubs accept down to about 83% of the asking price because fees are rounded.
 - Cards and suspensions (uses Aggression).
-- Premier Division clubs build up too much cash over several seasons (the richest average
-  £43m by season four and reach £55m; sponsors added about 10%, cups about 10% more). Needs a
-  money sink: wage inflation, ground costs or spending AI. The balance test's ceiling was raised
-  to £60m with the cups.
+- ~~Premier Division cash.~~ Done with AI selling: flush Premier AI clubs pay more for signings
+  and give summer rises. Over 8 seasons (6 worlds) the richest club levels off at about £42m
+  (peak £53m) where it kept climbing to £61m (peak £75m) before. Debt is mostly in Division One.
 - Finances, left from the finance work: AI clubs don't build. (Done with the cups: a relegated
   manager the board keep starts on 30 confidence or more, and every contract has a relegation
   clause of 25%.) The forecast leaves out win bonuses and future signings.
-- AI clubs should sell surplus players and manage wages, not only buy.
+- ~~AI clubs should sell surplus players and manage wages, not only buy.~~ Done: surplus listed
+  to 22, prices fall the longer a player is unsold, about 58% of listed players sell, and clubs
+  over their wage budget list and release. Side effect: team ratings in Division One and Division Two are
+  about 0.2-0.3 lower, because clubs no longer overspend on wages. Watch it in play.
 - Board: ask for more money. (Ground expansion and earlier overdraft warnings are done.)
 - ~~Scouting help.~~ Done: position templates, saved searches, hidden gems (1 in 100) and a
   potential range for young players. Still open: hide other clubs' attributes until scouted

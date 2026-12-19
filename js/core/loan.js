@@ -66,6 +66,7 @@ export function startLoan(p, to, ws, len) {
   p.lo = { f: from, s: S.wk, e: endWk(len), ws };
   p.c = to;
   p.ls = false;
+  delete p.lw;
   delete p.la;
   delete p.lp;
   if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id);

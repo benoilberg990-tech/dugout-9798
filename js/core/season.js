@@ -1,5 +1,5 @@
 import { A, AT, DIV, DM, FIXED, GKONLY, PRICE, PZ, theDiv, TV, W } from './data.js';
-import { aiWeek, bidsForMe, pending } from './market.js';
+import { aiSurplus, aiWeek, bidsForMe, overW, pending } from './market.js';
 import { play, standings } from './match.js';
 import {
   base,
@@ -10,6 +10,7 @@ import {
   divs,
   gemRoll,
   kr,
+  rich,
   locked,
   me,
   msg,
@@ -29,7 +30,7 @@ import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
 import { cupIntro, cupLines, cupWeek, startCups } from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
-import { clearKC, fixSel, xi } from './team.js';
+import { clearKC, fixSel, key, xi } from './team.js';
 import { age, andList, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
 import { addYouth, genDiv, genFree, genFx } from './world.js';
 import {
@@ -185,11 +186,19 @@ export function setTarget() {
 }
 // Next season's budgets. Your board won't raise the wage budget past what the club can afford at
 // ordinary crowds (if the bill is already above that, the budget stays at the bill).
+// AI wage budgets: at most this share of what the club can afford.
+export const AIW = 0.95;
+// Summer pay rise at a rich club: this share of its rich() premium.
+export const RAISE = 0.25;
 export function budgets(c) {
   const att = Math.min(c.cap, base(c)),
     b = bill(c.id),
     wb = Math.max(r50(b * (c.id === S.hc ? 1.06 : 1.02)), r50(wkIncome(c, att, PRICE[c.d]) * 0.6));
-  c.wb = c.id === S.hc ? Math.max(r50(b), Math.min(wb, r50(afford(c, att, PRICE[c.d])))) : wb;
+  // AI clubs: no more than they can afford, so a bill can't ratchet up summer after summer.
+  c.wb =
+    c.id === S.hc
+      ? Math.max(r50(b), Math.min(wb, r50(afford(c, att, PRICE[c.d]))))
+      : Math.min(r50(wb * (1 + rich(c))), r50(afford(c, att, PRICE[c.d]) * AIW));
   c.tb = c.bal > 0 ? roundFee(c.bal * (c.id === S.hc ? 0.45 : 0.5)) : 0;
 }
 export function rollover() {
@@ -325,9 +334,10 @@ export function rollover() {
             .map(x => x.r)
             .sort((a, b) => a - b),
           med = sq[sq.length >> 1] || 0;
-        if (age(p) < 33 && kr(p) >= med - 0.5 && rnd() < 0.85) {
+        // A club that can't pay its way lets fringe players go rather than renew them.
+        if (age(p) < 33 && kr(p) >= med - 0.5 && rnd() < 0.85 && !(overW(club(p.c)) && !key(p))) {
           p.ce = S.yr + 3 + (rnd() < 0.5 ? 1 : 0);
-          p.w = r50(Math.max(p.w, wageFor(kr(p)) * DM[club(p.c).d]));
+          p.w = r50(Math.max(p.w, wageFor(kr(p)) * DM[club(p.c).d] * (1 + rich(club(p.c)))));
         } else toFree(p, 'end');
       }
     }
@@ -367,6 +377,12 @@ export function rollover() {
       while (sq.length > 28) toFree(sq.shift(), 'rel');
     }
     budgets(x);
+  }
+  for (const x of S.cl) if (x.id !== S.hc) aiSurplus(x);
+  // Money sink: players at a rich Premier club want a share of its money (see rich()).
+  for (const x of S.cl) {
+    const k = rich(x) * RAISE;
+    if (k) for (const p of S.pl) if (p.c === x.id && !p.lo) p.w = r50(p.w * (1 + k));
   }
   // Gems: a good season gets a player noticed; a few overlooked players become under-rated.
   for (const p of S.pl) {

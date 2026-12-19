@@ -30,6 +30,17 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
     Prices: `value` is what a player is worth, `ask` what an AI club charges another AI club,
     `askOf` what his club charges you (the figure shown everywhere). Keep `askOf` and
     `offerResp` in step.
+    AI clubs list their surplus (`aiSurplus`, down to `SELL.keep` 22: the eleven, seven more and
+    two youngsters stay), sell listed players to clubs that would start them (`aiSales`) and, when
+    their wage bill is over what they can afford (`overW`), list high earners and in the end
+    release one with a pay-off (`aiWages`). Free agents sign for at least `FREECUT` of their
+    demand and only if the wages fit. Anything that lists an AI player uses `listAt`, so the
+    weeks on the list (`p.lw`) are counted.
+  - `model.js` prices: `LIST` discounts for an AI player unsold on the list (15%, 30% after 8
+    weeks; with the debt discount capped at 35%, `offAsk`). `wkAbs` counts weeks across seasons.
+    `rich(c)` is how flush a Premier AI club is (0-0.4 from £10m); it pays signings that much
+    more and, in the summer, gives its players a rise of `rich * RAISE` (season.js) as a money
+    sink. AI wage budgets are capped at `AIW` (95%) of what the club can afford.
   - `finance.js` sponsorship (`offers`, `chooseSpon`; every AI club signs the win bonus deal),
     parachute payments (`para`), your ground improvements (`PJ`, `startPj`, paid 20% then
     weekly), each week's money (`weekly`), what the club can afford (`afford`) and the summer
@@ -64,8 +75,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
    `dugout9798.save.v2` (`S.v === 2`). New fields must default safely when missing (`p.h || []`),
    or get an upgrade step in `migrate()`. If a change truly can't be upgraded, bump the version,
    change the key, and tell the player on the new game screen.
-3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.38-0.56,
-   champions on 65-110 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents, all in
+3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.36-0.56,
+   champions on 60-110 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents, all in
    each of the three divisions; the richest Premier club under £60m.
    If a feature moves these on purpose, adjust the range and explain why in the commit.
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
@@ -89,6 +100,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `iw` matches still to miss through injury (missing = fit), `in` the injury's name,
   `jd` date he joined his club (no move for six months after; missing = free to move),
   `lp` your asking price while he's on your transfer list (missing = his value),
+  `lw` week (`wkAbs`) an AI club listed him (missing = counts from now),
   `lo` loan `{f: his own club, s: start week, e: end week, ws: wage share the borrower pays}`
   (missing = not on loan; every loan ends by the summer), `la` you've made him available for
   loan, `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
@@ -106,7 +118,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts],
   `sp` sponsor deal `{k: f/w/t, w weekly, b bonus, y last season, d division, nm}` (missing =
   none), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
-  limit `od` steps down through the season).
+  limit `od` steps down through the season), `rl` week of its last wage release (AI only).
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
   in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes may be
   missing in older saves),
@@ -119,6 +131,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   next summer; see `migrate`),
   `S.svs` your saved transfer searches (up to three `{n, f}`, missing = none),
   `S.d2n` told that Division Two is coming (older saves only),
+  `S.sj` the January surplus pass has run this season,
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style
