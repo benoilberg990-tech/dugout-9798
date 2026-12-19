@@ -1,5 +1,7 @@
 import { startFin } from './finance.js';
-import { byId, me, msg } from './model.js';
+import { byId, me, msg, staffW } from './model.js';
+import { initStaff } from './staff.js';
+import { money } from './util.js';
 import { S } from './state.js';
 
 export const KEY = 'dugout9798.save.v2',
@@ -19,6 +21,16 @@ export function oldSave() {
 }
 export function migrate() {
   if (S.hc < 0) return;
+  // Careers from before backroom staff: staff of your club's standard, paid out of the running
+  // costs as before. The wage bill now includes them, so the wage budget rises by the same.
+  if (!S.st) {
+    initStaff();
+    me().wb += staffW();
+    msg(
+      'New: backroom staff',
+      `You now have a coach, a physio and a youth coach, on the Staff screen. Their wages (${money(staffW())} a week) used to be part of the running costs; they now count in your wage bill, and the board have raised your wage budget to match. Better staff help players develop, recover from injury and come through the youth team.`
+    );
+  }
   // Careers from before sponsorship: every AI club signs a deal and you get three offers.
   if (!S.fv) {
     S.fv = 1;

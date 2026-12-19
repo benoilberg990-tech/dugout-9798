@@ -82,6 +82,16 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     message), `answerReq`, `teamMo`. `MOR.eff` (model.js) caps the match effect at ±0.5 of
     ability through `moEff` in `effAt`. AI buying and selling judge starters without morale
     (`base0` in market.js), so a happy eleven doesn't stop a club selling.
+  - `staff.js` backroom staff: your coach, physio and youth coach (`S.st`), candidates (`S.sm`,
+    a new one per post every `SM.every` weeks), `hire` (refused above `reach(c)` = 11 + 0.5 x reputation, or over the
+    wage budget), `sack` (half the rest of the contract), `renew` (final year only),
+    `staffSummer` (contracts end, retirement at 65), `initStaff` (new careers, older saves).
+    The rules live in `model.js`: `ROLES`, `sQ(cid, k)` (your staff, `STF.vac` for a vacant
+    post, `aiQ` for AI clubs from reputation, `STF.free` for free agents), `sWage`, and the
+    effects `coF`/`deF`/`coA` (development), `phR`/`phX`/`phS` (injury risk and recovery),
+    `yoQ`/`yoP` (youth graduates). Your staff wages are in `bill()` and booked as `stf`;
+    `runC` leaves out the typical staff cost (`typ`) for your club so the money is not counted
+    twice. AI clubs pay staff through `runC` as before.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -135,8 +145,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
   wage demands and AI clubs use `kr(p)` (`r - g`); his stars show `r`. About 1 in 100 players,
   rolled with `gemRoll`; the discount ends after a season of 15+ league games. The player screen
-  shows a potential range (`potRange`) up to age 23. Development (`develop`): players 23 or
-  under with 15+ league games (`DEV`) develop 15% faster.
+  shows a potential range (`potRange`) up to age 23. Development (`develop`) comes in four
+  quarters (`DEVW` weeks 14, 24, 34, then the summer), each `s = 0.25` of a year, judged by the
+  player's age at the coming summer; trends scale with `s`, random swings with its square root.
+  Players 23 or under with 15+ league games so far, pro rata (`DEV`), develop 15% faster. `p.dv`
+  is your player's ability change this season (the player screen's Training line; cleared each
+  summer, missing = none).
 - Divisions: 0 Premier, 1 Division One, 2 Division Two, 20 clubs each (`DIV`; `theDiv(d)` in a
   sentence). Loop with `divs()` or `S.fx.length`, never `[0, 1]`. Money steps down by division:
   `TV`, `DM` (wages), `PRICE`, `PZ` (prize money a place), `runC`, `comm`, crowds. New careers
@@ -168,6 +182,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   none); `ev` rows `[minute, kind, side, player, ...]`: g goal (1 = header), c chance
   (s/p/b/w, h = header; keeper), y/r/r2 cards, i injury (substitute or 0); `pk` shoot-out kicks
   `[side, player, scored]`. Result messages carry `act: {k: 'cm', id}`.
+  `S.st` your staff `{co, ph, yo}`, each `{id, f, l, q, ag, w, ce}` or null if vacant (missing
+  = older save; `migrate` adds them), `S.sm` candidates per post, `S.sid` staff id counter.
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

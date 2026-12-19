@@ -1,5 +1,5 @@
 import { A, CN, DM, FOREIGN, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, W } from './data.js';
-import { bill, blankF, divs, ev, gemRoll, kr, rate, wageFor } from './model.js';
+import { bill, blankF, divs, ev, gemRoll, kr, rate, sQ, wageFor, yoP, yoQ } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
 import { clearKC, pickFm } from './team.js';
@@ -107,8 +107,10 @@ export function genFree() {
   return genPlayer(pos, q + gauss() * 1.3 + (ag > 29 ? 0.8 : 0), ag, pickNat(u < 0.45 ? 2 : 1, false));
 }
 export function addYouth(c) {
-  const pos = pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
-    p = genPlayer(pos, 5 + c.rep * 0.58 - 3.5 + gauss() * 1.2, ri(16, 17), pickNat(c.d, true));
+  const q = sQ(c.id, 'yo'),
+    pos = pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
+    p = genPlayer(pos, 5 + c.rep * 0.58 - 3.5 + yoQ(q) + gauss() * 1.2, ri(16, 17), pickNat(c.d, true));
+  p.pa = clamp(p.pa + yoP(q), p.r, 20);
   p.c = c.id;
   p.w = r50(Math.max(150, wageFor(kr(p)) * 0.5));
   p.ce = S.yr + 3;

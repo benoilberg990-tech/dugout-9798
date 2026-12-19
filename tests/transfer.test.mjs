@@ -80,6 +80,7 @@ const clearBids = () => {
 };
 const week = () => {
   clearBids();
+  S.conf = 100; // these tests are about transfers, not the board: keep the manager in his job
   assert.equal(advance().ok, true);
 };
 const sixMonths = t => {

@@ -50,12 +50,15 @@ import { vFix, vTable } from './views/league.js';
 import { vPlayer } from './views/player.js';
 import { vSquad } from './views/squad.js';
 import { SPEED, live, vMatch } from './views/match.js';
+import { vStaff } from './views/staff.js';
+import { RN, hire, payOff, renew, sack, snm } from '../core/staff.js';
 import { cmOf, endOf } from '../core/commentary.js';
 import { TFD, af, afLab, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
 
 export const NAV = [
   ['inbox', 'Inbox'],
   ['squad', 'Squad'],
+  ['staff', 'Staff'],
   ['transfers', 'Transfers'],
   ['finances', 'Finances'],
   ['table', 'Table'],
@@ -137,7 +140,8 @@ export function render() {
     table: vTable,
     fixtures: vFix,
     game: vGame,
-    match: vMatch
+    match: vMatch,
+    staff: vStaff
   };
   $('#mn').innerHTML = (V[S.ui.v] || vInbox)();
 }
@@ -360,6 +364,43 @@ document.addEventListener('click', e => {
       loanAccept(m);
       save();
       render();
+      break;
+    }
+    case 'shire': {
+      const k = b.dataset.k,
+        s = (S.sm[k] || []).find(x => x.id === id),
+        old = S.st[k];
+      if (!s) break;
+      modal(
+        `Hire ${snm(s)}`,
+        `<p>${esc(snm(s))} would join as ${RN[k].toLowerCase()} on <b class="v">${money(s.w)}</b> a week.${old ? ` ${esc(snm(old))} would leave${payOff(old) ? `, with a pay-off of ${money(payOff(old))}` : ''}.` : ''}</p><form id="f-hire" data-k="${k}" data-id="${s.id}"><label for="hy">Contract length</label><select id="hy">${[1, 2, 3].map(y => `<option value="${y}"${y === 2 ? ' selected' : ''}>${y} year${y > 1 ? 's' : ''} (to 30.6.${String(S.yr + y).slice(2)})</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Hire</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="hr" class="resp" aria-live="polite"></p></form>`
+      );
+      break;
+    }
+    case 'ssack': {
+      const k = b.dataset.k,
+        s = S.st[k];
+      if (!s) break;
+      modal(
+        `Sack ${snm(s)}?`,
+        `<p>${esc(snm(s))} would leave now${payOff(s) ? ` with a pay-off of ${money(payOff(s))}` : ''}, and the post would be vacant until you hire someone.</p><div class="row"><button class="bt go" data-a="ssack2" data-k="${k}">Sack him</button><button class="bt" data-a="close">Cancel</button></div>`
+      );
+      break;
+    }
+    case 'ssack2':
+      sack(b.dataset.k);
+      closeModal();
+      save();
+      render();
+      break;
+    case 'sren': {
+      const k = b.dataset.k,
+        s = S.st[k];
+      if (!s) break;
+      modal(
+        `Renew ${snm(s)}`,
+        `<p>A new contract for ${esc(snm(s))} at the going rate for his quality.</p><form id="f-ren" data-k="${k}"><label for="ry">Extra years</label><select id="ry">${[1, 2, 3].map(y => `<option value="${y}">${y} more year${y > 1 ? 's' : ''} (to 30.6.${String(s.ce + y).slice(2)})</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Renew</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="rr" class="resp" aria-live="polite"></p></form>`
+      );
       break;
     }
     case 'msp':
@@ -671,6 +712,18 @@ document.addEventListener('submit', e => {
       render();
       $('#mgr-r').textContent = `Done. You are now ${S.mgr}.`;
     } else $('#mgr-r').textContent = 'Type a name first.';
+  }
+  if (f.id === 'f-hire' || f.id === 'f-ren') {
+    const k = f.dataset.k,
+      why = f.id === 'f-hire' ? hire(k, +f.dataset.id, +$('#hy').value) : renew(k, +$('#ry').value);
+    if (why) {
+      $(f.id === 'f-hire' ? '#hr' : '#rr').textContent = why;
+      return;
+    }
+    closeModal();
+    save();
+    render();
+    return;
   }
   if (f.id === 'f-list') {
     const p = byId(+f.dataset.id),

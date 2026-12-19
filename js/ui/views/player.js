@@ -98,6 +98,11 @@ export function vPlayer() {
   kv.push(['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
   if (p.ca) kv.push(['Cups this season', `${p.ca} apps, ${p.cg || 0} goals`]);
   if (formOf(p)) kv.push(['Form', formOf(p)]);
+  if (own && p.dv !== undefined)
+    kv.push([
+      'Training',
+      p.dv >= 0.5 ? 'Coming on well' : p.dv >= 0.15 ? 'Improving' : p.dv > -0.15 ? 'Steady' : 'Losing ground'
+    ]);
   if (p.c === S.hc)
     kv.push(['Morale', `${moWord(moOf(p))}${p.mx && REASON[p.mx] ? ` (${REASON[p.mx]})` : ''}`]);
   if (p.pre != null) kv.push(['Next club', club(p.pre).nm + ' (1 July)']);

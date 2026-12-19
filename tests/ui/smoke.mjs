@@ -214,6 +214,39 @@ try {
     assert.match(await page.textContent('body'), /Building now: catering and club shop/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
   });
+  await step('backroom staff: refused, hired, sacked', async () => {
+    await page.click('[data-v=staff]');
+    assert.match(await page.textContent('body'), /Coach[\s\S]*Physio[\s\S]*Youth coach/);
+    const ids = () => page.evaluate(() => window.dugout.S.st.co && window.dugout.S.st.co.id);
+    const before = await ids();
+    // One far above your standing is marked and can't be asked; one too dear is refused.
+    await page.evaluate(() => {
+      const S = window.dugout.S;
+      S.sm.co[0].q = 20;
+      S.sm.co[1].q = 1;
+      S.sm.co[1].w = 1e6;
+      window.dugout.render();
+    });
+    assert.match(await page.textContent('.cand'), /Won't come/);
+    await page.locator('[data-a=shire][data-k=co]').first().click();
+    await page.click('#f-hire [type=submit]');
+    assert.match(await page.textContent('#hr'), /wage bill would rise/);
+    assert.equal(await ids(), before);
+    await page.click('#f-hire [data-a=close]');
+    // A modest one joins.
+    await page.evaluate(() => {
+      const S = window.dugout.S;
+      S.sm.co[1].w = 100;
+    });
+    await page.locator('[data-a=shire][data-k=co]').first().click();
+    await page.click('#f-hire [type=submit]');
+    assert.notEqual(await ids(), before, 'new coach in post');
+    await page.click('[data-a=ssack][data-k=ph]');
+    await page.click('[data-a=ssack2]');
+    assert.equal(await page.evaluate(() => window.dugout.S.st.ph), null);
+    assert.match(await page.textContent('body'), /Vacant/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('ten weeks, answering any offers', async () => {
     for (let i = 0; i < 10; i++) {
       await cont();

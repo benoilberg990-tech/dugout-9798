@@ -173,6 +173,12 @@ h3 {
 #nv .bt {
   flex: none;
 }
+/* Nine tabs: a little narrower beside a chat, so they all show at about 700px. */
+@media (max-width: 760px) {
+  #nv .bt {
+    padding: 0 9px;
+  }
+}
 #mn {
   max-width: 1100px;
   margin: 0 auto;
@@ -1090,4 +1096,29 @@ tr.nxt td {
 .cml {
   font-size: 0.85em;
   margin-left: 6px;
+}
+/* Staff screen */
+.stf {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--pan);
+  border: 1px solid var(--ln);
+}
+.stf h3 {
+  margin: 0 0 4px;
+  color: var(--cy);
+}
+.stf .snm {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: 1.1rem;
+}
+.stf .snm.bad {
+  color: var(--bad);
+}
+.stf p {
+  margin: 4px 0;
+}
+.cand {
+  margin-top: 8px;
 }
