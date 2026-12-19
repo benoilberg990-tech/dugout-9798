@@ -1,4 +1,5 @@
-import { DAY, WRATE } from './data.js';
+import { DAY, DM, WRATE } from './data.js';
+import { afford, estCrowd } from './finance.js';
 import {
   ask,
   askOf,
@@ -18,7 +19,10 @@ import {
   value,
   willing,
   yrsPref,
-  kr
+  kr,
+  rich,
+  wageFor,
+  wkAbs
 } from './model.js';
 import { clamp, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -59,6 +63,7 @@ export function complete(p, to, fee, w, y) {
   p.w = w;
   p.ce = S.yr + y;
   p.ls = false;
+  delete p.lw;
   p.js = S.yr;
   p.jd = now();
   if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id); // signed: off the shortlist
@@ -104,10 +109,10 @@ export function aiBuy() {
   }
   if (!best) return null;
   const from = best.c,
-    w = demand(best, c),
+    w = r50(demand(best, c) * (1 + rich(c))),
     y = yrsPref(best);
   complete(best, c.id, bf, w, y);
-  if (out && out !== best) out.ls = true;
+  if (out && out !== best) listAt(out);
   const show = c.d === me().d || (from >= 0 && club(from).d === me().d) || bf >= 1e6;
   return show
     ? from < 0
@@ -115,19 +120,126 @@ export function aiBuy() {
       : `${nm(best)} moves from ${club(from).nm} to ${c.nm} for ${money(bf)}.`
     : '';
 }
+const FREECUT = 0.75;
 export function aiFree(c) {
   const X = xi(c.id),
     wk = X.xi.slice().sort((x, y) => x.eff - y.eff)[0];
-  const fa = S.pl
-    .filter(p => p.c < 0 && !p.iw && p.p === wk.pos && willing(p, c, X.str))
-    .sort((a, b) => b.r - a.r)[0];
+  // Within the wage budget, unless the squad is too thin to wait (then the cheapest will do). A
+  // free agent takes up to a quarter less to find a club.
+  const room = c.wb * 1.05 - bill(c.id),
+    ok = S.pl.filter(p => p.c < 0 && !p.iw && p.p === wk.pos && willing(p, c, X.str)),
+    fits = ok.filter(p => demand(p, c) * FREECUT <= room),
+    fa =
+      fits.sort((a, b) => b.r - a.r)[0] ||
+      (squad(c.id).length < 16 ? ok.sort((a, b) => demand(a, c) - demand(b, c))[0] : null);
   if (!fa) return '';
-  complete(fa, c.id, 0, demand(fa, c), yrsPref(fa));
+  const d = demand(fa, c);
+  complete(fa, c.id, 0, r50(Math.max(d * FREECUT, Math.min(d, room))), yrsPref(fa));
   return c.d === me().d ? `${nm(fa)} joins ${c.nm} on a free transfer.` : '';
+}
+// ---- AI clubs: surplus players, selling the listed, and wages ----
+// keep: squad size an AI club lists down to; bench and young: kept beyond the eleven; sale: chance
+// a week a listed player finds a buyer; wait: weeks unsold before a club over its wage budget
+// releases him; gap: weeks between such releases; max: squad size a buyer must be under.
+export const SELL = { keep: 22, bench: 7, young: 2, sale: 0.15, wait: 6, gap: 8, max: 28, over: 1.05 };
+export function listAt(p) {
+  if (!p.ls) p.lw = wkAbs();
+  p.ls = true;
+}
+// Can't pay its way: wage bill above what the club earns at ordinary crowds.
+export const overW = c => bill(c.id) > afford(c, estCrowd(c), c.tp);
+const own = (c, sq) => sq.filter(p => !p.lo && p.c === c.id);
+// Paid more than his ability is worth here: lowest first.
+const vfm = (p, c) => (wageFor(kr(p)) * DM[c.d]) / Math.max(50, p.w);
+// List the players beyond the best eleven, a bench and a couple of youngsters, down to 22.
+export function aiSurplus(c) {
+  const sq = own(c, squad(c.id));
+  let n = sq.length - SELL.keep;
+  if (n <= 0) return 0;
+  const inXI = new Set(xi(c.id).xi.map(s => s.p && s.p.id)),
+    rest = sq.filter(p => !inXI.has(p.id)).sort((a, b) => b.r - a.r),
+    yg = new Set(
+      rest
+        .slice(SELL.bench)
+        .filter(p => age(p) <= 21)
+        .slice(0, SELL.young)
+        .map(p => p.id)
+    ),
+    go = rest
+      .slice(SELL.bench)
+      .filter(p => !yg.has(p.id) && p.pre == null)
+      .sort((a, b) => vfm(a, c) - vfm(b, c));
+  let k = 0;
+  for (const p of go) {
+    if (n-- <= 0) break;
+    if (!p.ls) k++;
+    listAt(p);
+  }
+  return k;
+}
+// A club over its wage bill lists its biggest earners outside the eleven. Well over it (5%), it
+// releases one unsold for six weeks with a pay-off (at most one every eight weeks).
+function aiWages(c) {
+  if (!overW(c)) return;
+  const sq = own(c, squad(c.id)),
+    inXI = new Set(xi(c.id).xi.map(s => s.p && s.p.id)),
+    out = sq.filter(p => !inXI.has(p.id) && p.pre == null).sort((a, b) => b.w - a.w);
+  for (const p of out.slice(0, 2)) listAt(p);
+  if (sq.length <= 20 || wkAbs() - (c.rl ?? -99) < SELL.gap) return;
+  if (bill(c.id) <= afford(c, estCrowd(c), c.tp) * SELL.over) return; // only well over budget
+  const p = out.find(x => x.ls && wkAbs() - (x.lw ?? wkAbs()) >= SELL.wait);
+  if (!p) return;
+  const wl = Math.max(0, (Date.UTC(p.ce, 5, 30) - now()) / (7 * DAY));
+  c.bal -= Math.round((p.w * wl * 0.5) / 100) * 100;
+  c.rl = wkAbs();
+  toFree(p, 'rel');
+}
+// Each week some listed AI players are sold to a club he'd get into the team at.
+function aiSales() {
+  const deals = [],
+    weak = new Map(), // the weakest starter at each position, per club, worked out once a week
+    weakAt = (c, pos) => {
+      if (!weak.has(c.id)) {
+        const m = {};
+        for (const s of xi(c.id).xi) m[s.pos] = Math.min(m[s.pos] ?? 99, s.eff);
+        weak.set(c.id, m);
+      }
+      return weak.get(c.id)[pos] ?? 99;
+    };
+  for (const p of S.pl) {
+    if (!p.ls || p.c < 0 || p.c === S.hc || p.lo || p.iw || p.pre != null || locked(p)) continue;
+    if (p.lw == null) p.lw = wkAbs(); // listed before this rule: start counting now
+    if (rnd() >= SELL.sale) continue;
+    const fee = ask(p),
+      from = p.c,
+      cs = S.cl.filter(
+        c =>
+          c.id !== from &&
+          c.id !== S.hc &&
+          c.tb >= fee &&
+          c.bal > 0 &&
+          squad(c.id).length < SELL.max &&
+          c.wb * 1.05 - bill(c.id) >= demand(p, c) &&
+          kr(p) >= weakAt(c, p.p) &&
+          willing(p, c)
+      );
+    if (!cs.length) continue;
+    const c = pick(cs);
+    complete(p, c.id, fee, r50(demand(p, c) * (1 + rich(c))), yrsPref(p));
+    weak.delete(c.id);
+    if (c.d === me().d || club(from).d === me().d || fee >= 1e6)
+      deals.push(`${nm(p)} moves from ${club(from).nm} to ${c.nm} for ${money(fee)}.`);
+  }
+  return deals;
 }
 export function aiWeek(mw) {
   const jan = new Date(now()).getUTCMonth() === 0,
     deals = [];
+  // January: clubs look again at who they don't need.
+  if (jan && S.sj !== S.yr) {
+    S.sj = S.yr;
+    for (const c of S.cl) if (c.id !== S.hc) aiSurplus(c);
+  }
   let n = mw ? ri(0, 2) + (jan ? 3 : 0) : ri(6, 10);
   for (let i = 0; i < n; i++) {
     const d = aiBuy();
@@ -145,10 +257,12 @@ export function aiWeek(mw) {
     }
     if (c.bal < -od(c)) {
       c.tb = 0;
-      const ls = sq.filter(p => p.ls && p.c === c.id).sort((a, b) => b.w - a.w)[0];
+      const ls = sq.filter(p => p.ls && p.c === c.id && !p.lo).sort((a, b) => b.w - a.w)[0];
       if (ls && sq.length > 20) toFree(ls, 'rel');
     }
+    aiWages(c);
   }
+  deals.push(...aiSales());
   if (deals.length) msg('Transfer news', deals.slice(0, 8).join('\n'));
 }
 export function bidsForMe() {
@@ -263,6 +377,7 @@ export function listFor(p, price) {
 }
 export function unlist(p) {
   p.ls = false;
+  delete p.lw;
   delete p.lp;
   clearKC();
 }

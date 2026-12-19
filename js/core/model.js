@@ -53,6 +53,7 @@ export function toFree(p, w) {
   p.ce = 0;
   p.ls = false;
   delete p.lp;
+  delete p.lw;
   delete p.jd;
   clearKC();
 }
@@ -157,14 +158,23 @@ export function value(p) {
   if (p.iw >= 6) v *= 0.8; // out for six weeks or more
   return roundFee(Math.max(5000, v));
 }
+// AI clubs: a listed player gets cheaper the longer nobody buys him (p.lw: when he was listed,
+// counted in weeks across seasons; missing = just listed). A club in debt takes less too.
+export const LIST = { wks: 8, early: 0.15, late: 0.3, debt: 0.15, cap: 0.35 };
+export const wkAbs = () => S.yr * 52 + S.wk;
+export const listedWks = p => (p.ls ? wkAbs() - (p.lw ?? wkAbs()) : 0);
+export const listOff = p => (!p.ls ? 0 : listedWks(p) >= LIST.wks ? LIST.late : LIST.early);
+export const offAsk = p => Math.min(LIST.cap, listOff(p) + (p.c >= 0 && club(p.c).bal < 0 ? LIST.debt : 0));
+// Money sink: a Premier club with more than £10m in the bank pays more to sign and keep players,
+// up to 40% more at £26m and above (AI clubs only).
+export const RICH = { from: 10e6, per: 40e6, max: 0.4 };
+export const rich = c =>
+  c.d === 0 && c.id !== S.hc ? clamp((c.bal - RICH.from) / RICH.per, 0, RICH.max) : 0;
 export function ask(p) {
   if (p.c < 0) return 0;
-  const c = club(p.c);
   let v = value(p);
   if (key(p)) v *= 1.35;
-  if (p.ls) v *= 0.85;
-  if (c.bal < 0) v *= 0.85;
-  return roundFee(v);
+  return roundFee(v * (1 - offAsk(p)));
 }
 // What his club wants from you: the asking price, plus a premium when a higher-division club
 // sells a first-team player down. This is the price the club answers bids against.
@@ -180,8 +190,15 @@ export function priceWhy(p, c = me()) {
   if (key(p)) r.push(`he's a regular in ${sl.nm}'s first team (+35%)`);
   if (sl.d < c.d && key(p))
     r.push(`they charge extra to sell a first-team player to a lower division (+50%)`);
-  if (p.ls) r.push("he's transfer listed (-15%)");
-  if (sl.bal < 0) r.push(`${sl.nm} are in debt (-15%)`);
+  if (p.ls)
+    r.push(
+      listOff(p) === LIST.late
+        ? `nobody has bought him in ${listedWks(p)} weeks on the transfer list (-${LIST.late * 100}%)`
+        : `he's transfer listed (-${LIST.early * 100}%)`
+    );
+  if (sl.bal < 0) r.push(`${sl.nm} are in debt (-${LIST.debt * 100}%)`);
+  if (listOff(p) + (sl.bal < 0 ? LIST.debt : 0) > LIST.cap)
+    r.push(`discounts are capped at ${LIST.cap * 100}%`);
   return r;
 }
 // His likely wage with you, and how it sits against your wage budget.
