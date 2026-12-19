@@ -92,6 +92,16 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `yoQ`/`yoP` (youth graduates). Your staff wages are in `bill()` and booked as `stf`;
     `runC` leaves out the typical staff cost (`typ`) for your club so the money is not counted
     twice. AI clubs pay staff through `runC` as before.
+  - `knowledge.js` what you know about each player (`KN` in data.js): a baseline (`kBase`: your
+    squad 100, your division 40, everyone else 15), raised by playing his club (`seen`, from
+    `play`) or `learn`, fading after `KN.hold` weeks. Attributes show as ranges (`attrR`, '?'
+    below `KN.q`, exact at `KN.exact`) around a perceived value (`pvA`) whose error is fixed per
+    player (`hsh`), shrinks with knowledge and grows with a poorer judge (`kj`). Ability
+    (`estR`, `abil` in dom.js), potential (`potEst`), the scout line (`scoutLine`) and club
+    strength (`clubEst`) come from it. **No leaks**: anything a screen shows, sorts or filters
+    on for another club's player must come from these or from `kr`, never `p.a`, `p.r` or
+    `p.pa`; `tests/knowledge.test.mjs` scrambles the truth and requires identical pages.
+    Leaving your club (`wasMine`) keeps what you knew.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -142,10 +152,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   (missing = not on loan; every loan ends by the summer), `la` you've made him available for
   loan, `mo` morale 1-20 (missing = 10), `mx` reason for its last big change (`REASON`), `mq`
   weeks at Very low, `tq` week before which he won't ask to leave again (missing = none),
-  `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
-  wage demands and AI clubs use `kr(p)` (`r - g`); his stars show `r`. About 1 in 100 players,
-  rolled with `gemRoll`; the discount ends after a season of 15+ league games. The player screen
-  shows a potential range (`potRange`) up to age 23. Development (`develop`) comes in four
+  `pr` reputation: the ability the football world thinks he has, set at birth (`r`, or `r - REP.gem`
+  for a hidden gem, about 1 in 100, `gemRoll`, also rolled each summer for overlooked players) and
+  closing on `r` each development step (`repStep`, faster at bigger clubs and for regulars).
+  Prices, wage demands, whether he'd join and AI clubs' interest use `kr(p)` (= `pr`); AI clubs
+  judge his play by `r`. `k` your knowledge of him 0-100 as last learnt, `kw` the week (`wkAbs`)
+  it was, `kj` the judging (1-20) behind it (all missing = the baseline; see knowledge.js).
+  Development (`develop`) comes in four
   quarters (`DEVW` weeks 14, 24, 34, then the summer), each `s = 0.25` of a year, judged by the
   player's age at the coming summer; trends scale with `s`, random swings with its square root.
   Players 23 or under with 15+ league games so far, pro rata (`DEV`), develop 15% faster. `p.dv`

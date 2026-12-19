@@ -16,10 +16,8 @@ import {
   locked,
   me,
   nm,
-  potRange,
   preOpen,
   priceWhy,
-  scout,
   settle,
   showA,
   value,
@@ -32,7 +30,8 @@ import { cardText } from '../../core/cards.js';
 import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
 import { age, andList, fmtD, money } from '../../core/util.js';
-import { RC, esc, stars } from '../dom.js';
+import { RC, abil, esc, stars } from '../dom.js';
+import { attrR, kOf, mine, potEst, pvAt, scoutLine } from '../../core/knowledge.js';
 
 export function vPlayer() {
   const p = byId(S.ui.pid);
@@ -87,8 +86,9 @@ export function vPlayer() {
   if (!own && !lin && !lout && p.c >= 0) kv.push(['Asking price', money(askOf(p))]);
   if (own && p.ls) kv.push(['Asking price', money(p.lp ?? value(p))]);
   if (!own && !lin && !lout) kv.push(['Likely wage', `${money(wf.w)} a week`]);
-  kv.push(['Ability', stars(p.r)]);
-  const pr = potRange(p),
+  if (!mine(p)) kv.push(['Knowledge', `${kOf(p)}%`]);
+  kv.push(['Ability', abil(p)]);
+  const pr = potEst(p),
     half = r => Math.round(((r - 5) / 3) * 2) / 2;
   if (pr)
     kv.push([
@@ -173,13 +173,15 @@ export function vPlayer() {
       ? hist
       : `<div class="ats" style="--rows:${Math.ceil(showA(p).length / 2)}">${showA(p)
           .map(i => {
-            const v = p.a[i],
-              good = i === A.inj ? v <= 6 : v >= 15,
-              bad = i === A.inj ? v >= 15 : v <= 6;
-            return `<div class="at"><span>${AT[i]}</span><b class="${good ? 'hi' : bad ? (i === A.inj ? 'rd' : 'lo') : ''}">${v}</b></div>`;
+            // As you know it: one number, a range around what you think, or '?'.
+            const r = attrR(p, i),
+              v = r ? (r[0] + r[1]) / 2 : null,
+              good = v != null && (i === A.inj ? v <= 6 : v >= 15),
+              bad = v != null && (i === A.inj ? v >= 15 : v <= 6);
+            return `<div class="at"><span>${AT[i]}</span><b class="${!r ? 'unk' : good ? 'hi' : bad ? (i === A.inj ? 'rd' : 'lo') : ''}">${!r ? '?' : r[0] === r[1] ? r[0] : `${r[0]}-${r[1]}`}</b></div>`;
           })
           .join('')}</div>`
   }
-<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scout(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && p.a[A.adp] <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>
+<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutLine(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>
 ${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
 }

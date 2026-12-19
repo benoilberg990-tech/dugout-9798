@@ -109,6 +109,41 @@ export const DIV = ['Premier Division', 'Division One', 'Division Two'];
 // club: any English club, keeping the budget and balance it was generated with. Either way the
 // wage budget is wbX x the wage bill.
 export const START = { classic: { n: 5, tbRep: 38000, balX: 1.5 }, wbX: 1.08 };
+// Your knowledge of a player, 0-100 (knowledge.js). Baselines by where he plays; what you learn
+// on top (p.k) fades after a while without news, never below the baseline.
+export const KN = {
+  own: 100, // your own squad: everything, exactly
+  div: 40, // your division
+  other: 15, // the other English divisions and free agents
+  match: 10, // gained on every player of a side you play
+  matchCap: 75, // as far as playing them takes you
+  hold: 8, // weeks before what you learned starts to fade
+  fade: 0.25, // knowledge lost a week after that
+  q: 10, // below this every attribute shows '?'
+  exact: 95, // from here a single number
+  wMax: 6, // half the width of an attribute's range at knowledge 0
+  rH: 0.5, // the ability range as a share of an attribute's
+  errMax: 4, // how far off (one standard deviation) the worst judge is at knowledge 0
+  resid: 0.4, // the share of that error left at full knowledge: a poor judge stays wrong
+  baseJ: 10, // the judging behind what everyone knows
+  potK: 30 // knowledge needed to guess a young player's potential
+};
+// The football world's view of a player (p.pr, his reputation): prices, wage demands, whether he
+// would join, and AI clubs' interest. It closes part of the gap to his true ability each year,
+// more at bigger clubs and for regulars, so improving players at small clubs stay cheap.
+export const REP = {
+  close: [0.6, 0.45, 0.3], // share of the gap closed a year, by division
+  free: 0.15, // free agents
+  play: 0.6, // the part of that which needs league games (15 or more, pro rata)
+  games: 15,
+  pot: 0.56, // the yearly growth up to 24 that prices assume for a young player (about average)
+  pot0: 0.5,
+  gem: 1.25, // how far under-rated a hidden gem starts
+  see: 0.2, // AI clubs: the chance of noticing a player whose reputation is only just good enough
+  seePer: 0.4, // and how much more likely for each point above that
+  seeMin: 0.1, // the least chance, however low his reputation
+  noise: 0.8 // chance in how they rank the players they've noticed (ability points)
+};
 // For a sentence: 'the Premier Division', but plain 'Division One'.
 export const theDiv = d => (d === 0 ? 'the ' : '') + DIV[d];
 // a and c multiply the goals a side scores and concedes. Shape is chosen mainly for how the

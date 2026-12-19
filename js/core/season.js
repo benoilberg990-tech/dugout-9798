@@ -1,4 +1,4 @@
-import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, START, theDiv, TV, W } from './data.js';
+import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
 import { poWeek, poWinner, startPo } from './playoff.js';
 import { initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
@@ -20,6 +20,7 @@ import {
   od,
   posS,
   rate,
+  repStep,
   sQ,
   coA,
   coF,
@@ -385,7 +386,7 @@ export function rollover() {
             .sort((a, b) => a - b),
           med = sq[sq.length >> 1] || 0;
         // A club that can't pay its way lets fringe players go rather than renew them.
-        if (age(p) < 33 && kr(p) >= med - 0.5 && rnd() < 0.85 && !(overW(club(p.c)) && !key(p))) {
+        if (age(p) < 33 && p.r >= med - 0.5 && rnd() < 0.85 && !(overW(club(p.c)) && !key(p))) {
           p.ce = S.yr + 3 + (rnd() < 0.5 ? 1 : 0);
           p.w = r50(Math.max(p.w, wageFor(kr(p)) * DM[club(p.c).d] * (1 + rich(club(p.c)))));
         } else toFree(p, 'end');
@@ -446,11 +447,8 @@ export function rollover() {
     const k = rich(x) * RAISE;
     if (k) for (const p of S.pl) if (p.c === x.id && !p.lo) p.w = r50(p.w * (1 + k));
   }
-  // Gems: a good season gets a player noticed; a few overlooked players become under-rated.
-  for (const p of S.pl) {
-    if (p.g && p.sa >= 15) delete p.g;
-    else if (!p.g && p.sa < 10 && gemRoll(p, S.yr)) p.g = 1.25;
-  }
+  // Gems: a few overlooked players become under-rated (playing gets them noticed: repStep).
+  for (const p of S.pl) if (p.sa < 10 && gemRoll(p, S.yr)) p.pr = Math.min(kr(p), p.r - REP.gem);
   for (const p of S.pl) {
     p.sa = 0;
     p.sg = 0;
@@ -539,6 +537,7 @@ export function develop(p, s = 1, ag = age(p)) {
   if (p.c === S.hc) p.dv = Math.round(((p.dv || 0) + p.r - r0) * 100) / 100;
   if (ag >= 24) p.pa = p.r;
   else p.pa = Math.max(p.pa, p.r);
+  repStep(p, s, S.wk >= 4 && S.wk <= LW ? (S.wk - 3) / (LW - 3) : 1);
 }
 // Your name as manager (shown in the header and the board's messages). Empty names are refused.
 export function setMgr(name) {

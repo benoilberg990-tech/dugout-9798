@@ -1,0 +1,149 @@
+// Knowledge: baselines, ranges, the fixed error, learning from matches, fading, leaving your
+// club, and that nothing on the transfer or player screens comes from the truth for a player
+// you know nothing about.
+import test, { beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { S } from '../js/core/state.js';
+import { A, KN } from '../js/core/data.js';
+import { genWorld } from '../js/core/world.js';
+import { startCareer } from '../js/core/season.js';
+import { complete } from '../js/core/market.js';
+import { me, squad } from '../js/core/model.js';
+import { attrR, attrT, clubEst, estR, kOf, learn, pvA, seen } from '../js/core/knowledge.js';
+import { TFD, trRes } from '../js/ui/views/transfers.js';
+import { vPlayer } from '../js/ui/views/player.js';
+
+const K0 = { ...KN };
+let cid;
+beforeEach(() => {
+  Object.assign(KN, K0);
+  genWorld(31);
+  cid = S.cl.filter(c => c.d === 1)[5].id;
+  startCareer(cid, 'Test');
+  S.ui.tf = { ...TFD, af: [], n: 2000, wj: '0' };
+});
+afterEach(() => Object.assign(KN, K0));
+const outside = () => S.pl.filter(p => p.c >= 0 && S.cl[p.c].d !== me().d);
+
+test('baselines: your squad, your division, everyone else', () => {
+  assert.ok(squad(cid).every(p => kOf(p) === KN.own));
+  assert.ok(S.pl.filter(p => p.c >= 0 && p.c !== cid && S.cl[p.c].d === me().d).every(p => kOf(p) === KN.div));
+  assert.ok(outside().every(p => kOf(p) === KN.other));
+  assert.ok(S.pl.filter(p => p.c < 0).every(p => kOf(p) === KN.other), 'free agents');
+});
+
+test('your own players show exactly; others as ranges that narrow with knowledge', () => {
+  const own = squad(cid)[0];
+  assert.deepEqual(pvA(own), own.a);
+  assert.equal(estR(own), own.r);
+  const p = outside()[0],
+    width = () => {
+      const r = attrR(p, A.pac);
+      return r[1] - r[0];
+    };
+  const w15 = width();
+  learn(p, 30);
+  const w45 = width();
+  learn(p, 60);
+  assert.ok(kOf(p) >= KN.exact);
+  assert.ok(w15 > w45 && w45 > 0, `${w15} then ${w45}`);
+  assert.equal(width(), 0, 'one number from 95');
+  assert.match(attrT(p, A.pac), /^\d+$/);
+});
+
+test('knowing nothing shows ? for every attribute', () => {
+  KN.other = 0;
+  const p = outside()[0];
+  assert.equal(kOf(p), 0);
+  assert.equal(pvA(p), null);
+  assert.equal(estR(p), null);
+  for (let i = 0; i < p.a.length; i++) assert.equal(attrT(p, i), '?');
+});
+
+test('the error is fixed, not re-rolled, and a poor judge stays wrong', () => {
+  const p = outside()[1];
+  const a = pvA(p).join();
+  assert.equal(pvA(p).join(), a, 'the same every time');
+  const back = JSON.parse(JSON.stringify(p));
+  assert.equal(pvA(back).join(), a, 'and after saving');
+  const off = () => pvA(p).reduce((t, v, i) => t + Math.abs(v - p.a[i]), 0) / p.a.length;
+  learn(p, 100, 100, 2);
+  const poor = off();
+  learn(p, 100, 100, 20);
+  assert.ok(poor > 0.4, `a poor judge is about ${poor.toFixed(2)} out even at full knowledge`);
+  assert.equal(off(), 0, 'a perfect one is exact');
+});
+
+test('playing a side teaches you about it, up to a point, and it fades after a while', () => {
+  const rival = S.cl.find(c => c.d === me().d && c.id !== cid),
+    p = squad(rival.id)[0];
+  seen(rival.id);
+  assert.equal(kOf(p), KN.div + KN.match);
+  for (let i = 0; i < 10; i++) seen(rival.id);
+  assert.equal(kOf(p), KN.matchCap);
+  S.wk += KN.hold;
+  assert.equal(kOf(p), KN.matchCap, 'held for a while');
+  S.wk += 20;
+  assert.equal(kOf(p), KN.matchCap - 20 * KN.fade);
+  S.yr += 5;
+  assert.equal(kOf(p), KN.div, 'never below the baseline');
+});
+
+test('a player who leaves you is known exactly, then fades', () => {
+  const p = squad(cid).find(x => !x.lo),
+    other = S.cl.find(c => c.d !== me().d);
+  complete(p, other.id, 0, 1000, 2);
+  assert.equal(kOf(p), 100);
+  assert.deepEqual(
+    pvA(p).map(v => Math.round(v)),
+    p.a,
+    'exactly as you knew him'
+  );
+  S.yr += 2;
+  assert.ok(kOf(p) < 100);
+});
+
+test('club ratings: as you see them, and ? when you know too little', () => {
+  const rival = S.cl.find(c => c.d === me().d && c.id !== cid);
+  assert.ok(clubEst(rival.id) != null);
+  KN.div = 0;
+  assert.equal(clubEst(rival.id), null);
+});
+
+// The leak test: for free agents you know nothing about, scramble everything true about their
+// ability and potential. Nothing on the transfer list or the player screen may change.
+test('no leaks: scrambling an unknown player\'s true ability changes nothing on screen', () => {
+  KN.other = 0;
+  S.ui.tf.ty = 'free';
+  const fa = S.pl.filter(p => p.c < 0),
+    shot = () => {
+      const pages = [trRes()];
+      for (const so of ['r', 'price', 'age', 'wage']) {
+        S.ui.tf.so = so;
+        pages.push(trRes());
+      }
+      S.ui.tf.so = 'r';
+      S.ui.tf.af = [[A.pac, 10]];
+      pages.push(trRes());
+      S.ui.tf.af = [];
+      for (const p of fa.slice(0, 15))
+        for (const t of ['skills', 'hist']) {
+          S.ui.pid = p.id;
+          S.ui.ptab = t;
+          pages.push(vPlayer());
+        }
+      return pages;
+    };
+  const before = shot();
+  let seed = 7;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const p of fa) {
+    p.a = p.a.map(() => 1 + Math.floor(r() * 20));
+    p.r = 1 + r() * 19;
+    p.pa = Math.max(p.r, 1 + r() * 19);
+  }
+  const after = shot();
+  after.forEach((h, i) => assert.equal(h, before[i], `page ${i} changed`));
+  assert.match(before[5], /No players match/, 'an attribute filter matches nobody you know nothing about');
+  assert.match(before.at(-2), /We know too little about him/);
+});

@@ -21,7 +21,8 @@ import { S } from '../../core/state.js';
 import { need, noLoan, pct } from '../../core/loan.js';
 import { xi } from '../../core/team.js';
 import { age, money } from '../../core/util.js';
-import { esc, stars } from '../dom.js';
+import { abil, esc } from '../dom.js';
+import { attrT, estR, pvAt } from '../../core/knowledge.js';
 
 export function vTransfers() {
   const c = me(),
@@ -170,17 +171,30 @@ export const af = () => S.ui.tf.af || (S.ui.tf.af = []);
 // Players on your shortlist who are still about (not retired, not already yours).
 const shortL = () => (S.sl || []).map(byId).filter(p => p && p.c !== S.hc);
 const shortN = () => shortL().length;
+// Sorting goes by ability as you know it (knowledge.js), never the truth; players you know
+// nothing about come last. E caches it for one search.
+let E = new Map();
+const eR = p => {
+  if (!E.has(p.id)) E.set(p.id, estR(p) ?? -1);
+  return E.get(p.id);
+};
 const SORT = {
-  r: (a, b) => b.r - a.r,
-  price: (a, b) => askOf(a) - askOf(b) || b.r - a.r,
-  age: (a, b) => age(a) - age(b) || b.r - a.r,
-  wage: (a, b) => demand(a, me()) - demand(b, me()) || b.r - a.r
+  r: (a, b) => eR(b) - eR(a) || a.id - b.id,
+  price: (a, b) => askOf(a) - askOf(b) || eR(b) - eR(a),
+  age: (a, b) => age(a) - age(b) || eR(b) - eR(a),
+  wage: (a, b) => demand(a, me()) - demand(b, me()) || eR(b) - eR(a)
 };
 const SORTN = { r: 'ability', price: 'price', age: 'age', wage: 'wage' };
 export const TFD = { ty: 'all', so: 'r', pos: '', mx: '', mw: '', ag: '', wj: '1' },
   tfDef = () => Object.keys(TFD).every(k => (S.ui.tf[k] ?? TFD[k]) === TFD[k]) && !af().length;
-export const afOk = p => af().every(([i, v]) => (i === A.inj ? p.a[i] <= v : p.a[i] >= v));
+// Attribute filters test what you think he has; a player you know too little about never matches.
+export const afOk = p =>
+  af().every(([i, v]) => {
+    const x = pvAt(p, i);
+    return x != null && (i === A.inj ? x <= v : x >= v);
+  });
 export function trRes() {
+  E = new Map();
   const f = S.ui.tf,
     mx = +f.mx || 0,
     // The wage he'd want from you: up to a figure, or what fits your spare wage room.
@@ -229,7 +243,7 @@ export function trRes() {
       : f.mw === 'fit' && mw <= 0
         ? '<p class="mut">You have no spare wage room, so nobody fits your wage budget. Move money into wages on the Finances screen, or sell first.</p>'
         : `<p class="mut">No players match${hid ? `, and ${hid} who would match won't join us` : ''}. Try widening the search.</p>`;
-  return `<p class="mut small">Showing ${rs.length} of ${all.length} ${short ? 'on your shortlist' : all.length === 1 ? 'match' : 'matches'}, sorted by ${SORTN[so]}${f.mw && !short ? `, wanting up to ${money(mw)} a week` : ''}${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p><div class="scroll"><table class="trt"><thead><tr><th class="stc"><span class="vh">Shortlist</span></th><th>Player</th><th>Ability</th><th class="n">Price</th></tr></thead><tbody>${rs.map(p => `<tr><td class="stc">${star(p)}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${locked(p) ? '<span class="tag">New signing</span>' : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : `${esc(club(p.c).nm)} · to 30.6.${String(p.ce).slice(2)}`}${p.pre != null ? ' · pre-contract signed' : ''} · ${ln ? `you'd pay ${money(wantW(p))} a week` : `wants ${money(demand(p, mc))} a week`}</small>${fs.length ? `<small class="afv">${fs.map(([i]) => `${AT[i]} <b>${p.a[i]}</b>`).join(' · ')}</small>` : ''}</button></td><td>${stars(p.r)}</td><td class="n">${ln ? `<span class="ok">Loan</span> <small>${pct(need(p))}</small>` : p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td></tr>`).join('')}</tbody></table></div>${all.length > n ? `<div class="rst"><button class="bt" type="button" data-a="tfmore">Show ${Math.min(50, all.length - n)} more</button></div>` : ''}`;
+  return `<p class="mut small">Showing ${rs.length} of ${all.length} ${short ? 'on your shortlist' : all.length === 1 ? 'match' : 'matches'}, sorted by ${SORTN[so]}${f.mw && !short ? `, wanting up to ${money(mw)} a week` : ''}${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p><div class="scroll"><table class="trt"><thead><tr><th class="stc"><span class="vh">Shortlist</span></th><th>Player</th><th>Ability</th><th class="n">Price</th></tr></thead><tbody>${rs.map(p => `<tr><td class="stc">${star(p)}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${locked(p) ? '<span class="tag">New signing</span>' : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : `${esc(club(p.c).nm)} · to 30.6.${String(p.ce).slice(2)}`}${p.pre != null ? ' · pre-contract signed' : ''} · ${ln ? `you'd pay ${money(wantW(p))} a week` : `wants ${money(demand(p, mc))} a week`}</small>${fs.length ? `<small class="afv">${fs.map(([i]) => `${AT[i]} <b>${attrT(p, i)}</b>`).join(' · ')}</small>` : ''}</button></td><td>${abil(p, false)}</td><td class="n">${ln ? `<span class="ok">Loan</span> <small>${pct(need(p))}</small>` : p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td></tr>`).join('')}</tbody></table></div>${all.length > n ? `<div class="rst"><button class="bt" type="button" data-a="tfmore">Show ${Math.min(50, all.length - n)} more</button></div>` : ''}`;
 }
 // The shortlist star, on search rows and the player screen.
 export const star = (p, label = false) => {

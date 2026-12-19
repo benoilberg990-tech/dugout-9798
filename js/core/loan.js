@@ -4,7 +4,7 @@
 // matches), ws: the share of his wage the borrowing club pays}. p.la: you have made him
 // available for loan. Every loan ends by the summer. Nobody can buy a player while he is on loan.
 import { END, FM } from './data.js';
-import { bill, club, ev, fmOf, me, msg, nm, squad } from './model.js';
+import { bill, club, ev, fmOf, me, msg, nm, squad, wasMine } from './model.js';
 import { hsh, pick, rnd } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -83,6 +83,7 @@ export function endLoan(p, why) {
   const from = p.c,
     to = p.lo.f;
   ev(p, { f: club(from).nm, to: club(to).nm, fee: 0, ln: 2 });
+  if (from === S.hc && to !== S.hc) wasMine(p);
   p.c = to;
   delete p.lo;
   clearKC();

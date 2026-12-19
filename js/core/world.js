@@ -1,4 +1,4 @@
-import { A, CN, DM, FOREIGN, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, W } from './data.js';
+import { A, CN, DM, FOREIGN, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
 import { bill, blankF, divs, ev, gemRoll, kr, rate, sQ, wageFor, yoP, yoQ } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
@@ -74,7 +74,8 @@ export function genPlayer(pos, q, ag, nat) {
   };
   p.r = rate(p);
   p.pa = genPA(p.r, ag);
-  if (gemRoll(p, 0)) p.g = 1.25; // under-rated: see kr()
+  // His reputation starts at his ability; a hidden gem starts under-rated (see kr()).
+  p.pr = gemRoll(p, 0) ? p.r - REP.gem : p.r;
   S.pl.push(p);
   return p;
 }
