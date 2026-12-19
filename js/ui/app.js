@@ -217,8 +217,27 @@ function startTick() {
       was = Math.floor(q.t);
     q.t = Math.min(end, q.t + SPEED[S.ui.msp || 'n']);
     if (q.t >= end) stopTick();
-    if (Math.floor(q.t) !== was || q.t >= end) render();
+    if (q.t >= end) render();
+    else if (Math.floor(q.t) !== was) paintLive();
   }, 100);
+}
+// A replay tick redraws only the score, the latest line and the commentary. Redrawing the whole
+// screen ten times a second replaced the speed and skip buttons between a press and its release,
+// so a real click (unlike a test's instant one) never landed. The buttons change only if their
+// markup does.
+function paintLive() {
+  const t = document.createElement('div');
+  t.innerHTML = vMatch();
+  for (const sel of ['.msb', '.now', '.cm']) {
+    const a = $('#mn ' + sel),
+      b = t.querySelector(sel);
+    if (!a || !b) return render();
+    a.replaceWith(b);
+  }
+  const a = $('#mn .mbt'),
+    b = t.querySelector('.mbt');
+  if (!a || !b) return render();
+  if (a.innerHTML !== b.innerHTML) a.replaceWith(b);
 }
 export function next() {
   const c0 = me(),
