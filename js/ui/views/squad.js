@@ -1,5 +1,19 @@
 import { A, BENCH, DIV, FM, HOMEADV, LINE, MT, PN, theDiv } from '../../core/data.js';
-import { bill, club, fmOf, fmtR, lastYear, loanW, me, nm, posS, squad } from '../../core/model.js';
+import {
+  bill,
+  club,
+  fmOf,
+  fmtR,
+  lastYear,
+  loanW,
+  me,
+  moOf,
+  moWord,
+  nm,
+  posS,
+  squad
+} from '../../core/model.js';
+import { teamMo } from '../../core/morale.js';
 import { S } from '../../core/state.js';
 import { endDate, loansOut, pct } from '../../core/loan.js';
 import { backOn } from '../../core/injury.js';
@@ -63,7 +77,7 @@ export function vSquad() {
     f = nr >= 0 && nr < 38 ? S.fx[c.d][nr].find(m => m.includes(S.hc)) : null,
     nx = f ? { h: f[0] === S.hc, o: club(f[0] === S.hc ? f[1] : f[0]) } : null;
   if (nx) nx.s = xi(nx.o.id).str;
-  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in ${theDiv(c.d)}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
+  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in ${theDiv(c.d)}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span><span>Morale <b class="v">${moWord(teamMo(S.hc))}</b></span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
     FM
   )
     .map(
@@ -92,7 +106,7 @@ ${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:
   )}</div><p class="small mut" style="text-align:center;margin:4px 0 0">If a player is injured during a match, the best-suited substitute comes on (three at most).</p>
 <div class="lines">${lines.map(([k, m, gp]) => `<div class="ln"><span>${LINE[k]}</span><b style="color:${RC[band(gp)]}">${m.toFixed(1)}</b><span class="mut">avg ${avg[k].toFixed(1)}</span><b style="color:${RC[band(gp)]}">${gp >= 0 ? '+' : ''}${gp.toFixed(1)}</b></div>`).join('')}</div>
 ${weak && weak.gap < 0 ? `<p class="weak">Weakest spot: <b>${esc(weak.lab)}</b>, where ${esc(nm(weak.p))} rates ${weak.eff.toFixed(1)} against a division average of ${avg[weak.pos].toFixed(1)}. <button class="bt" data-a="need" data-p="${weak.pos}">Find a ${PN[weak.pos].toLowerCase()}</button></p>` : ''}<p class="sum small">${X.cap ? `<span>Captain: <b>${esc(nm(X.cap))}</b> (Influence ${X.cap.a[A.inf]})</span>` : ''}${X.spt ? `<span>Set pieces: <b>${esc(nm(X.spt))}</b> (${X.spt.a[A.set]})</span>` : ''}</p><p class="mut small" style="text-align:center">${man ? 'You pick the team. It stays the same each week until you change it; if a player leaves, the coach fills the gap.' : 'The coach picks the strongest players for your chosen shape each week, matching left and right-sided players to their sides.'}</p></div>
-<div class="pad scroll"><table><thead><tr><th class="pkc">Pick</th><th>Player</th><th>Ability</th><th class="n">Wage</th><th class="n">Apps/<wbr>Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr><td class="pkc">${p.iw || p.sb ? `<button class="bt pk res" disabled aria-label="${esc(nm(p))}: ${p.iw ? 'injured' : 'suspended'}">${p.iw ? 'Inj' : 'Ban'}</button>` : `<button class="bt pk${ON(sw, { k: 'p', id: p.id })}${where.has(p.id) ? '' : ' res'}" data-a="sw" data-k="p" data-id="${p.id}" aria-pressed="${!!ON(sw, { k: 'p', id: p.id })}" aria-label="${esc(nm(p))}: ${where.get(p.id) || 'not picked'}">${where.get(p.id) || '-'}</button>`}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${p.lo ? '<span class="tag y">Loan</span>' : ''}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.la ? '<span class="tag">For loan</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)}${p.iw ? ` · ${esc(p.in)}, back ${backOn(p)}` : ''}</small></button></td><td>${stars(p.r)}</td><td class="n">${money(p.lo ? loanW(p) : p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>${outL()}`;
+<div class="pad scroll"><table><thead><tr><th class="pkc">Pick</th><th>Player</th><th>Ability</th><th class="n">Wage</th><th class="n">Apps/<wbr>Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr><td class="pkc">${p.iw || p.sb ? `<button class="bt pk res" disabled aria-label="${esc(nm(p))}: ${p.iw ? 'injured' : 'suspended'}">${p.iw ? 'Inj' : 'Ban'}</button>` : `<button class="bt pk${ON(sw, { k: 'p', id: p.id })}${where.has(p.id) ? '' : ' res'}" data-a="sw" data-k="p" data-id="${p.id}" aria-pressed="${!!ON(sw, { k: 'p', id: p.id })}" aria-label="${esc(nm(p))}: ${where.get(p.id) || 'not picked'}">${where.get(p.id) || '-'}</button>`}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${p.lo ? '<span class="tag y">Loan</span>' : ''}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.la ? '<span class="tag">For loan</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)} · ${moWord(moOf(p))}${p.iw ? ` · ${esc(p.in)}, back ${backOn(p)}` : ''}</small></button></td><td>${stars(p.r)}</td><td class="n">${money(p.lo ? loanW(p) : p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>${outL()}`;
 }
 
 // Your players out on loan.

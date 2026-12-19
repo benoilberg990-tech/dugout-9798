@@ -1,7 +1,10 @@
 import { A, AT, HOME, NAT, PN, SN } from '../../core/data.js';
+import { REASON } from '../../core/morale.js';
 import {
   askOf,
   byId,
+  moOf,
+  moWord,
   canPre,
   club,
   evText,
@@ -95,6 +98,8 @@ export function vPlayer() {
   kv.push(['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
   if (p.ca) kv.push(['Cups this season', `${p.ca} apps, ${p.cg || 0} goals`]);
   if (formOf(p)) kv.push(['Form', formOf(p)]);
+  if (p.c === S.hc)
+    kv.push(['Morale', `${moWord(moOf(p))}${p.mx && REASON[p.mx] ? ` (${REASON[p.mx]})` : ''}`]);
   if (p.pre != null) kv.push(['Next club', club(p.pre).nm + ' (1 July)']);
   let b = [];
   if (own) {

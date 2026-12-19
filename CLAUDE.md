@@ -69,6 +69,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     aggregate via `play`'s `lv`), a final at a neutral ground (week 44, `nu`). `poWinner(d)` goes up
     with the top two. Promoted clubs get promotion money (`PROMO` in season.js) and promoted
     AI clubs extra pre-season buying tries (`PBUY` in market.js); `c.pu` = season promoted for.
+  - `morale.js` morale: `MO` sizes, `push` (every change goes through it), `moMatch` after each
+    match (results, cup upsets, playing time; starters left out lose most, half at 21 or under;
+    the captain's Influence softens drops), `moWeek` (drift to 10, faster with Determination;
+    three weeks at Very low and he asks to leave: AI clubs `listAt` him, you get a 'treq'
+    message), `answerReq`, `teamMo`. `MOR.eff` (model.js) caps the match effect at ±0.5 of
+    ability through `moEff` in `effAt`. AI buying and selling judge starters without morale
+    (`base0` in market.js), so a happy eleven doesn't stop a club selling.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -117,7 +124,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `lw` week (`wkAbs`) an AI club listed him (missing = counts from now),
   `lo` loan `{f: his own club, s: start week, e: end week, ws: wage share the borrower pays}`
   (missing = not on loan; every loan ends by the summer), `la` you've made him available for
-  loan, `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
+  loan, `mo` morale 1-20 (missing = 10), `mx` reason for its last big change (`REASON`), `mq`
+  weeks at Very low, `tq` week before which he won't ask to leave again (missing = none),
+  `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
   wage demands and AI clubs use `kr(p)` (`r - g`); his stars show `r`. About 1 in 100 players,
   rolled with `gemRoll`; the discount ends after a season of 15+ league games. The player screen
   shows a potential range (`potRange`) up to age 23. Development (`develop`): players 23 or

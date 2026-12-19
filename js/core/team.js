@@ -1,5 +1,5 @@
 import { A, BENCH, FS, LINE, SIDEP } from './data.js';
-import { byId, club, fmOf, msg, nm, rateAs, settle, squad } from './model.js';
+import { byId, club, fmOf, moEff, msg, nm, rateAs, settle, squad } from './model.js';
 import { S } from './state.js';
 
 export let KC = null;
@@ -27,9 +27,9 @@ export function sideCost(p, sl) {
 // A player's rating in a slot: a tenth off for the wrong line, less for the wrong side,
 // less again while he settles in.
 export const effAt = (p, sl) =>
-  (p.p === sl.pos ? p.r : rateAs(p, sl.pos) * 0.9) - settle(p) - sideCost(p, sl);
+  (p.p === sl.pos ? p.r : rateAs(p, sl.pos) * 0.9) - settle(p) - sideCost(p, sl) + moEff(p);
 // What playing him there costs against his natural position (0 when he is in position).
-export const outOf = (p, sl) => p.r - settle(p) - effAt(p, sl);
+export const outOf = (p, sl) => p.r - settle(p) + moEff(p) - effAt(p, sl);
 
 function finish(out) {
   const ps = out.map(s => s.p).filter(Boolean),

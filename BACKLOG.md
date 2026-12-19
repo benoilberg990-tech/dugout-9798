@@ -17,8 +17,12 @@ change the golden test on purpose (see CLAUDE.md).
    player's value and AI clubs won't buy injured players. Left for later: morale effects (part of
    Morale), a fitness model (Stamina is only a risk factor), and AI clubs signing cover when
    several players are out.
-4. **Morale.** Driven by results, playing time, being transfer listed, contract talks and
-   Influence of the captain. Feeds into match ratings and performance.
+4. ~~**Morale.**~~ Done: each player's morale (1-20, shown as Superb to Very low for your own
+   players) moves with results, playing time, the transfer list, new contracts and failed talks;
+   the captain's Influence softens drops, and it drifts back each week (faster with
+   Determination). It is worth up to half a point of ability in a match either way. Three weeks
+   at Very low and a player asks for a transfer: AI clubs list him, you choose List or Refuse.
+   Left for later: morale in contract and wage talks, and morale in match ratings.
 5. ~~**Loans.**~~ Done: borrow players outside their club's best eleven (three months or to the
    end of the season, 50-100% of the wage, up to four at once, no fee); make your own players
    available and accept offers; recalls after four weeks (AI clubs recall when short in his
@@ -70,7 +74,8 @@ change the golden test on purpose (see CLAUDE.md).
   (53% and 44%). The cost: promoted clubs spend more, so the poorest clubs' balances are lower
   (poorest Premier club -£1.9m at worst, was +£0.5m). Still open: a bigger gap in wages or
   quality between Division One and Two if Division Two proves too easy.
-  Over 16 worlds x 4 seasons one promoted Premier club finished on 6 points (the test floor is 8).
+  In the morale sweep (16 worlds x 4 seasons) the lowest AI club in any division finished on 13
+  points (the test floor is 8); an earlier run had one promoted Premier club on 6.
 
 - Forwards have no side, so 4-2-4's wingers and 4-3-3's wide forwards cost nothing out of
   place. Giving forwards a side would fix it but changes world generation.
