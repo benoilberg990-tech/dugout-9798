@@ -1,33 +1,107 @@
+import { CUP, KEYS, RN, midweek, on, tieWeek, venue } from '../../core/cup.js';
 import { DIV } from '../../core/data.js';
 import { standings } from '../../core/match.js';
 import { club, me } from '../../core/model.js';
 import { S } from '../../core/state.js';
-import { fmtD, wkDate } from '../../core/util.js';
+import { fmtD, now, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
 
+// A result as the score line shows it.
+export const cupScore = r =>
+  `${r.hg}-${r.ag}${r.pen ? ` (${r.pen[0]}-${r.pen[1]} pens)` : r.et ? ' aet' : ''}`;
+// One cup: every round drawn so far, newest first.
+function vCup(k) {
+  if (!on()) return '<p class="mut">The cups start next season.</p>';
+  const rd = S.cup[k].rd,
+    row = (h, a, r, cls) =>
+      `<tr class="${cls}"><td>${esc(club(h).nm)}</td><td class="n v">${r ? cupScore(r) : 'v'}</td><td>${esc(club(a).nm)}</td></tr>`;
+  return (
+    rd
+      .map((ties, i) => {
+        const wk = CUP[k].w[i];
+        return `<h3 class="cuph">${RN[i][0].toUpperCase() + RN[i].slice(1)} <span class="mut small">${fmtD(midweek(wk))}</span></h3><table class="cupt"><tbody>${ties
+          .map(t => {
+            const me = t.h === S.hc || t.a === S.hc ? 'me' : '',
+              rs = t.r || [];
+            if (!rs.length) return row(t.h, t.a, null, me);
+            return rs.map((r, j) => row(r.h, r.h === t.h ? t.a : t.h, r, me + (j ? ' rp' : ''))).join('');
+          })
+          .join('')}</tbody></table>`;
+      })
+      .reverse()
+      .join('') +
+    `<p class="small mut">${CUP[k].rp ? 'A draw means a replay at the other ground; replays and the final go to extra time and penalties.' : 'Level after 90 minutes means extra time and penalties.'} aet: after extra time. The second line of a tie is its replay.</p>`
+  );
+}
 export function vTable() {
   const d = S.ui.td,
-    t = standings(d);
-  return `<h2 class="hb">League tables</h2><div class="pad"><div class="row" style="margin-top:0">${[0, 1].map(x => `<button class="bt${d === x ? ' on' : ''}" data-a="tdiv" data-d="${x}">${DIV[x]}</button>`).join('')}</div></div><div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d === 1 && i < 3 ? 'zp' : d === 0 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${d === 1 ? 'Top three go up to the Premier Division.' : 'Bottom three go down to Division One.'}</p></div>`;
+    cup = d === 'c' || d === 'l',
+    t = cup ? [] : standings(d),
+    tabs = [
+      [0, DIV[0]],
+      [1, DIV[1]],
+      ...KEYS.slice()
+        .reverse()
+        .map(k => [k, CUP[k].n])
+    ];
+  const head = `<h2 class="hb">${cup ? CUP[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
+  if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
+  return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d === 1 && i < 3 ? 'zp' : d === 0 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${d === 1 ? 'Top three go up to the Premier Division.' : 'Bottom three go down to Division One.'}</p></div>`;
 }
 export function vFix() {
   const c = me(),
-    nr = S.wk + 1 - 4,
     lr = Math.min(S.wk - 4, 37),
-    rows = S.fx[c.d]
-      .map((rd, i) => {
-        const m = rd.find(x => x.includes(S.hc)),
-          h = m[0] === S.hc,
-          o = club(h ? m[1] : m[0]),
-          r = S.my[i];
-        let res = '';
-        if (r) {
-          const mf = h ? r.hg : r.ag,
-            of = h ? r.ag : r.hg;
-          res = `<span class="${mf > of ? 'W' : mf === of ? 'D' : 'L'}">${mf > of ? 'W' : mf === of ? 'D' : 'L'} ${r.hg}-${r.ag}</span>`;
+    wdl = (mf, of, pen) => {
+      const k = pen ? (pen[0] > pen[1] ? 'W' : 'L') : mf > of ? 'W' : mf === of ? 'D' : 'L';
+      return k;
+    },
+    items = S.fx[c.d].map((rd, i) => {
+      const m = rd.find(x => x.includes(S.hc)),
+        h = m[0] === S.hc,
+        o = club(h ? m[1] : m[0]),
+        r = S.my[i];
+      let res = '';
+      if (r) {
+        const k = wdl(h ? r.hg : r.ag, h ? r.ag : r.hg);
+        res = `<span class="${k}">${k} ${r.hg}-${r.ag}</span>`;
+      }
+      return { t: wkDate(S.yr, i + 4), o: `${esc(o.nm)} (${h ? 'H' : 'A'})`, res };
+    });
+  // Your cup ties: every match played, and the next one once it's drawn.
+  if (on())
+    for (const k of KEYS)
+      S.cup[k].rd.forEach((ties, i) => {
+        const t = ties.find(x => x.h === S.hc || x.a === S.hc);
+        if (!t) return;
+        const lab = j => `<span class="small mut cupl">${CUP[k].sn}, ${RN[i]}${j ? ' replay' : ''}</span>`;
+        (t.r || []).forEach((r, j) => {
+          const h = r.h === S.hc,
+            opp = h ? (r.h === t.h ? t.a : t.h) : r.h,
+            pen = r.pen && (h ? r.pen : [r.pen[1], r.pen[0]]),
+            kk = wdl(h ? r.hg : r.ag, h ? r.ag : r.hg, pen);
+          items.push({
+            t: midweek(r.wk),
+            o: `${esc(club(opp).nm)} (${h ? 'H' : 'A'})${lab(j)}`,
+            res: `<span class="${kk}">${kk} ${cupScore(r)}</span>`
+          });
+        });
+        const wk = tieWeek(k, i, t);
+        if (wk > S.wk) {
+          const [h, a] = venue(t);
+          items.push({
+            t: midweek(wk),
+            o: `${esc(club(h === S.hc ? a : h).nm)} (${h === S.hc ? 'H' : 'A'})${lab((t.r || []).length)}`,
+            res: ''
+          });
         }
-        return `<tr class="${i === nr ? 'nxt' : ''}"><td>${fmtD(wkDate(S.yr, i + 4))}</td><td>${esc(o.nm)} (${h ? 'H' : 'A'})</td><td class="n">${res}</td></tr>`;
-      })
+      });
+  items.sort((x, y) => x.t - y.t);
+  const nxt = items.findIndex(x => x.t > now()),
+    rows = items
+      .map(
+        (x, i) =>
+          `<tr class="${i === nxt ? 'nxt' : ''}"><td>${fmtD(x.t)}</td><td>${x.o}</td><td class="n">${x.res}</td></tr>`
+      )
       .join('');
   const lat = lr >= 0 ? S.res[c.d][lr] : [];
   return `<div class="cols" style="padding:0"><div><h2 class="hb">Your fixtures</h2><div class="pad"><table><thead><tr><th>Date</th><th>Opponent</th><th class="n">Result</th></tr></thead><tbody>${rows}</tbody></table></div></div><div><h2 class="hb">${lat.length ? 'Latest results' : 'Results'}</h2><div class="pad">${lat.length ? `<table><tbody>${lat.map(([h, a, hg, ag]) => `<tr class="${h === S.hc || a === S.hc ? 'me' : ''}"><td>${esc(club(h).nm)}</td><td class="n v">${hg}-${ag}</td><td>${esc(club(a).nm)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">No matches played yet.</p>'}</div></div></div>`;

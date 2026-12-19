@@ -34,7 +34,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
     parachute payments (`para`), your ground improvements (`PJ`, `startPj`, paid 20% then
     weekly), each week's money (`weekly`), what the club can afford (`afford`) and the summer
     forecast (`fcast`). Keep `fcast` in step with `weekly` and the prize money in `rollover`.
-  - `season.js` the week (`advance`), board, summer rollover, development, `startCareer`.
+  - `cup.js` the League Cup and the Cup: draws, midweek ties (`cupWeek`, played before the
+    league round, so the week's elevens are rebuilt after it), prize money, messages.
+  - `season.js` the week (`advance`), board, summer rollover (relegation clauses: 25% off every
+    contract at a relegated club), development, `startCareer`.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -70,7 +73,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
 - Player: `a` attributes (index with `A.pac` etc., 1-20), `r` ability, `pa` hidden potential,
   `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
-  `mr` last five match ratings, `rt`/`rn` season rating total (x10) and games,
+  `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,
+  `ca`/`cg` cup appearances and goals this season (missing = none),
   `iw` matches still to miss through injury (missing = fit), `in` the injury's name,
   `jd` date he joined his club (no move for six months after; missing = free to move),
   `lp` your asking price while he's on your transfer list (missing = his value),
@@ -85,10 +89,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   none), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
   limit `od` steps down through the season).
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
-  in progress, `S.f` this season's money (`para`, `spon`, `bld` may be missing in older saves),
+  in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes may be
+  missing in older saves),
   `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
   `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
   `S.sl` your shortlist (player ids, missing = empty),
+  `S.cup` this season's cups `{yr, l: {rd}, c: {rd}}`: `rd[i]` round i's ties `{h, a, r, w}`, `r` the
+  matches played `{h, hg, ag, et, pen, wk, g}`, `w` the winner (missing or null = no cups until
+  next summer; see `migrate`),
   `S.svs` your saved transfer searches (up to three `{n, f}`, missing = none),
   `S.ui` screen state (not part of the golden hash).
 

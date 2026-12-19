@@ -975,3 +975,13 @@ tr.nxt td {
 .tpl > div {
   flex: 1 1 200px;
 }
+.cuph {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+.cupt tr.rp td {
+  font-style: italic;
+}
+.cupl {
+  display: block;
+}

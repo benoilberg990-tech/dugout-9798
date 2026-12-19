@@ -91,6 +91,8 @@ export const blankF = () => ({
   com: 0,
   spon: 0,
   prize: 0,
+  cg: 0,
+  cp: 0,
   sale: 0,
   wages: 0,
   run: 0,

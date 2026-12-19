@@ -1,0 +1,230 @@
+// Cups: draws, extra time and penalties, replays, money, midweek injuries, and the relegation
+// changes that came with them (contract clauses and the board's fresh start).
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { S } from '../js/core/state.js';
+import { genWorld } from '../js/core/world.js';
+import { advance, startCareer } from '../js/core/season.js';
+import { CUP, KEYS, cupWeek, midweek, prelim, tieWeek } from '../js/core/cup.js';
+import { play } from '../js/core/match.js';
+import { INJ } from '../js/core/injury.js';
+import { planWeek, endWeek, weekXI } from '../js/core/tactics.js';
+import { club, fmOf, me, squad } from '../js/core/model.js';
+import { migrate } from '../js/core/save.js';
+import { r50 } from '../js/core/rng.js';
+import { DAY } from '../js/core/data.js';
+import { wkDate } from '../js/core/util.js';
+
+const clearBids = () => {
+  for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
+};
+const step = () => {
+  clearBids();
+  S.conf = 100;
+  return advance();
+};
+const toWeek = w => {
+  while (S.wk < w) assert.equal(step().ok, true);
+};
+let cid;
+beforeEach(() => {
+  genWorld(5);
+  cid = S.cl.filter(c => c.d === 1).sort((a, b) => a.rep - b.rep)[0].id;
+  startCareer(cid, 'Test');
+});
+
+test('the preliminary round is the 16 lowest-ranked Division One clubs, and you get a message', () => {
+  const low = prelim();
+  assert.equal(low.length, 16);
+  assert.ok(low.every(id => club(id).d === 1));
+  const top4 = S.cl.filter(c => c.d === 1 && !low.includes(c.id));
+  assert.ok(Math.min(...top4.map(c => c.rep)) >= Math.max(...low.map(id => club(id).rep)));
+  for (const k of KEYS) {
+    const ids = S.cup[k].rd[0].flatMap(t => [t.h, t.a]);
+    assert.equal(ids.length, 16);
+    assert.deepEqual([...ids].sort((a, b) => a - b), [...low].sort((a, b) => a - b));
+  }
+  assert.ok(S.msg.some(m => m.t === 'The cups'));
+  assert.equal(midweek(6), wkDate(S.yr, 6) - 3 * DAY, 'ties are on the Wednesday before the Saturday');
+  assert.equal(new Date(midweek(6)).getUTCDay(), 3);
+});
+
+test('a season of cups: every round drawn fairly and every tie settled', () => {
+  toWeek(41);
+  for (const k of KEYS) {
+    const rd = S.cup[k].rd;
+    assert.deepEqual(
+      rd.map(r => r.length),
+      [8, 16, 8, 4, 2, 1],
+      `${CUP[k].n} rounds`
+    );
+    const r32 = rd[1].flatMap(t => [t.h, t.a]);
+    assert.equal(new Set(r32).size, 32, 'nobody drawn twice');
+    assert.ok(rd[0].every(t => r32.includes(t.w)), 'preliminary winners go through');
+    assert.equal(r32.filter(id => rd[0].some(t => t.h === id || t.a === id)).length, 8, 'only the winners');
+    rd.forEach((ties, i) => {
+      for (const t of ties) {
+        assert.ok(t.w === t.h || t.w === t.a, `${CUP[k].n} round ${i} has a winner`);
+        const last = t.r.at(-1);
+        assert.ok(last.hg !== last.ag || last.pen, 'decided on the day or on penalties');
+        if (last.pen) assert.notEqual(last.pen[0], last.pen[1]);
+        if (!CUP[k].rp || i === 5) assert.equal(t.r.length, 1, 'no replays');
+        if (CUP[k].rp && i < 5) {
+          assert.ok(t.r.length <= 2);
+          if (t.r.length === 2) {
+            assert.equal(t.r[0].hg, t.r[0].ag, 'a replay follows a draw');
+            assert.equal(t.r[1].h, t.a, 'at the other ground');
+            assert.equal(t.r[1].wk, t.r[0].wk + 1, 'the next week');
+          }
+        }
+        assert.equal(t.r[0].wk, CUP[k].w[i], 'played in its week');
+      }
+      if (i < 5) assert.deepEqual(rd[i + 1].flatMap(t => [t.h, t.a]).filter(id => !ties.some(t => t.h === id || t.a === id)).length, i === 0 ? 24 : 0);
+    });
+    assert.ok(S.msg.some(m => m.t.startsWith(`${CUP[k].n} final`) || m.t.includes(`${CUP[k].n} final`)));
+  }
+  // The two cups never ask a club to play twice in a week.
+  const weeks = k => S.cup[k].rd.flat().flatMap(t => t.r.map(r => r.wk));
+  assert.equal(weeks('l').filter(w => weeks('c').includes(w)).length, 0);
+  assert.ok(S.msg.find(m => m.t === 'Season review').b.includes('League Cup winners:'));
+});
+
+test('a cup tie leaves the table alone, splits the gate 45-45 and counts apart', () => {
+  const [h, a] = [S.cl[30].id, S.cl[31].id],
+    t0 = S.cl.map(c => c.t.join()),
+    sa = S.pl.map(p => p.sa),
+    b0 = [club(h).bal, club(a).bal];
+  let res;
+  for (let i = 0; i < 60; i++) {
+    res = play(h, a, 0, 0, { et: true, f: 1 });
+    if (res.pen) break;
+  }
+  assert.deepEqual(
+    S.cl.map(c => c.t.join()),
+    t0,
+    'no table change'
+  );
+  assert.deepEqual(
+    S.pl.map(p => p.sa),
+    sa,
+    'no league appearances'
+  );
+  assert.ok(squad(h).some(p => p.ca > 0), 'cup appearances counted');
+  assert.ok(res.gate > 0);
+  assert.ok(club(h).bal > b0[0] && club(a).bal > b0[1], 'both clubs get a share');
+  assert.equal(club(h).bal - b0[0], club(a).bal - b0[1], 'the same share');
+  assert.ok(res.pen, 'sixty ties go to penalties at least once');
+  assert.notEqual(res.pen[0], res.pen[1]);
+  assert.ok(res.et);
+});
+
+test('cup money is booked, and prize money matches the rounds you won', () => {
+  toWeek(41);
+  let pz = 0;
+  for (const k of KEYS) S.cup[k].rd.forEach((ties, i) => ties.forEach(t => t.w === cid && (pz += CUP[k].pz[i])));
+  assert.equal(S.f.cp, pz);
+  assert.ok(S.f.cg > 0, 'at least one tie played');
+});
+
+test('a player hurt in a midweek tie misses the league match that Saturday', () => {
+  const was = INJ.base;
+  INJ.base = 0.4;
+  try {
+    let found = 0;
+    for (let guard = 0; guard < 41 && !found; guard++) {
+      const sa = new Map(squad(cid).map(p => [p.id, p.sa])),
+        mid = S.mid;
+      assert.equal(step().ok, true);
+      const m = S.msg.find(x => x.id > mid && /Cup/.test(x.t) && x.b.includes('Injured:'));
+      if (!m) continue;
+      const names = m.b
+        .match(/Injured: (.*)/)[1]
+        .split(', ')
+        .map(s => s.split(' ')[0]);
+      for (const p of squad(cid))
+        if (names.includes(p.l) && p.iw && sa.has(p.id)) {
+          assert.equal(p.sa, sa.get(p.id), `${p.l} did not play on Saturday`);
+          found++;
+        }
+    }
+    assert.ok(found, 'an injury in the cup was seen');
+  } finally {
+    INJ.base = was;
+  }
+});
+
+test("AI clubs' elevens are rebuilt after the cup, so injured players sit out", () => {
+  toWeek(CUP.l.w[0] - 1);
+  S.wk++; // stand in for advance(): the cup week
+  const was = INJ.base;
+  INJ.base = 0.5;
+  planWeek();
+  try {
+    assert.equal(cupWeek(), true);
+  } finally {
+    INJ.base = was;
+  }
+  endWeek();
+  planWeek();
+  const hurt = S.pl.filter(p => p.iw && p.c >= 0 && p.c !== S.hc);
+  assert.ok(hurt.length, 'someone was hurt');
+  for (const p of hurt) {
+    const X = weekXI(p.c, fmOf(club(p.c)));
+    assert.ok(!X.xi.some(s => s.p === p), `${p.l} is not picked`);
+  }
+  endWeek();
+});
+
+test('relegation clauses cut every staying contract by 25%', () => {
+  toWeek(41);
+  const before = new Map(S.pl.map(p => [p.id, [p.c, p.w, p.ce, p.pre]]));
+  const d0 = new Map(S.cl.map(c => [c.id, c.d]));
+  assert.equal(step().rollover, true);
+  const down = S.cl.filter(c => d0.get(c.id) === 0 && c.d === 1);
+  assert.equal(down.length, 3);
+  let n = 0;
+  for (const c of down)
+    for (const p of squad(c.id)) {
+      const [c0, w0, ce0, pre] = before.get(p.id) || [];
+      if (c0 !== c.id || pre != null || ce0 <= S.yr) continue; // stayed, contract still running
+      assert.equal(p.w, r50(w0 * 0.75), `${p.l}`);
+      n++;
+    }
+  assert.ok(n > 30);
+});
+
+test('a relegated manager the board keep starts on 30 or more; a disaster still means the sack', () => {
+  const run = conf => {
+    genWorld(5);
+    const pc = S.cl.filter(c => c.d === 0).sort((a, b) => a.rep - b.rep)[0].id;
+    startCareer(pc, 'Test');
+    toWeek(41);
+    for (const c of S.cl) if (c.d === 0) c.t[6] = c.id === pc ? 0 : 60;
+    S.conf = conf;
+    clearBids();
+    assert.equal(advance().rollover, true);
+    return me();
+  };
+  const c = run(50);
+  assert.equal(c.d, 1, 'relegated');
+  assert.ok(!S.over);
+  assert.ok(S.conf >= 30);
+  assert.ok(S.msg.find(m => m.t.startsWith('Welcome to the')).b.includes('Relegation clauses'));
+  run(5);
+  assert.equal(S.over, true, 'too little confidence left: sacked');
+});
+
+test('an older save has no cups this season, is told, and gets them next summer', () => {
+  delete S.cup;
+  for (const p of S.pl) delete p.ca;
+  migrate();
+  assert.equal(S.cup, null);
+  assert.ok(S.msg.some(m => m.t === 'New: cup competitions'));
+  toWeek(41);
+  assert.equal(S.f.cg, 0);
+  assert.ok(S.pl.every(p => !p.ca));
+  clearBids();
+  assert.equal(advance().rollover, true);
+  assert.equal(S.cup.yr, S.yr);
+  assert.equal(tieWeek('l', 0, S.cup.l.rd[0][0]), CUP.l.w[0]);
+});

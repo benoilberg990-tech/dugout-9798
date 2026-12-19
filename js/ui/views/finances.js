@@ -26,6 +26,8 @@ const INC = [
     ['com', 'Commercial'],
     ['spon', 'Sponsorship'],
     ['prize', 'Prize money'],
+    ['cg', 'Cup gates'],
+    ['cp', 'Cup prize money'],
     ['sale', 'Player sales']
   ],
   OUT = [
@@ -42,7 +44,9 @@ export function vFin() {
     f = S.f,
     // Show a line when it has money in it, or always for the long-standing ones.
     rows = l =>
-      l.filter(([k]) => f[k] || !['para', 'spon', 'bld'].includes(k)).map(([k, n]) => [n, f[k] || 0]),
+      l
+        .filter(([k]) => f[k] || !['para', 'spon', 'bld', 'cg', 'cp'].includes(k))
+        .map(([k, n]) => [n, f[k] || 0]),
     inc = rows(INC),
     out = rows(OUT),
     mx = Math.max(1, ...inc.map(x => x[1]), ...out.map(x => x[1])),
@@ -57,7 +61,7 @@ export function vFin() {
   const bars = (l, cls) =>
     `<div class="bars ${cls}">${l.map(([k, v]) => `<div class="br"><span>${k}</span><i style="width:${((v / mx) * 100).toFixed(1)}%"></i><b>${money(v)}</b></div>`).join('')}</div>`;
   const ok = r50(afford(c, est, c.tp));
-  return `<h2 class="hb">Finances</h2><div class="figs"><div class="fig"><span>Bank balance</span><b class="${c.bal < 0 ? 'bad' : ''}">${money(c.bal)}</b><small>Overdraft limit ${money(-lim)}</small>${over ? `<small class="bad">Past the limit. At this rate the board's patience runs out in about ${odWeeks()} week${odWeeks() > 1 ? 's' : ''}.</small>` : c.bal < -lim * 0.75 ? '<small class="bad">Close to the limit.</small>' : ''}</div><div class="fig"><span>After the summer</span><b class="${fc < -lim ? 'bad' : ''}">${money(fc)}</b><small>Forecast for the start of next season if nothing changes: same wages, ordinary crowds${fc < -lim ? '. That is past the overdraft limit.' : '.'}</small></div><div class="fig"><span>Transfer budget</span><b>${money(c.tb)}</b><small>You keep 75% of sale fees</small></div><div class="fig"><span>Wage bill</span><b>${money(bl)}</b><small>${money(c.wb)} a week budget</small><div class="meter"><i style="width:${clamp((bl / c.wb) * 100, 0, 100).toFixed(0)}%;background:${bl > c.wb * 0.97 ? 'var(--bad)' : 'var(--cy)'}"></i></div></div><div class="fig"><span>Board confidence</span><b>${cf >= 70 ? 'Delighted' : cf >= 50 ? 'Satisfied' : cf >= 30 ? 'Concerned' : 'Under pressure'}</b><small>Target: ${esc(S.tgtT)}</small><div class="meter"><i style="width:${cf}%;background:${cf < 30 ? 'var(--bad)' : 'var(--cy)'}"></i></div></div></div>
+  return `<h2 class="hb">Finances</h2><div class="figs"><div class="fig"><span>Bank balance</span><b class="${c.bal < 0 ? 'bad' : ''}">${money(c.bal)}</b><small>Overdraft limit ${money(-lim)}</small>${over ? `<small class="bad">Past the limit. At this rate the board's patience runs out in about ${odWeeks()} week${odWeeks() > 1 ? 's' : ''}.</small>` : c.bal < -lim * 0.75 ? '<small class="bad">Close to the limit.</small>' : ''}</div><div class="fig"><span>After the summer</span><b class="${fc < -lim ? 'bad' : ''}">${money(fc)}</b><small>Forecast for the start of next season if nothing changes: same wages, ordinary crowds, no cup money${fc < -lim ? '. That is past the overdraft limit.' : '.'}</small></div><div class="fig"><span>Transfer budget</span><b>${money(c.tb)}</b><small>You keep 75% of sale fees</small></div><div class="fig"><span>Wage bill</span><b>${money(bl)}</b><small>${money(c.wb)} a week budget</small><div class="meter"><i style="width:${clamp((bl / c.wb) * 100, 0, 100).toFixed(0)}%;background:${bl > c.wb * 0.97 ? 'var(--bad)' : 'var(--cy)'}"></i></div></div><div class="fig"><span>Board confidence</span><b>${cf >= 70 ? 'Delighted' : cf >= 50 ? 'Satisfied' : cf >= 30 ? 'Concerned' : 'Under pressure'}</b><small>Target: ${esc(S.tgtT)}</small><div class="meter"><i style="width:${cf}%;background:${cf < 30 ? 'var(--bad)' : 'var(--cy)'}"></i></div></div></div>
 <div class="cols" style="margin-bottom:14px"><div>${vSpon(c)}</div><div>${vGround(c, est)}</div></div>
 <div class="cols" style="margin-bottom:14px"><div style="grid-column:1/-1"><h2 class="hb">Move money between budgets</h2><div class="pad"><p class="small">Each extra £1,000 a week of wage budget costs ${money(1000 * WRATE)} of transfer budget, a full year of wages. Unused wage room can be moved back at the same rate. The board resets both budgets in the summer, but never above what the club can afford unless you're already paying more.</p><p class="small">Spare wage room: <b class="v">${money(Math.max(0, c.wb - bl))}</b> a week · Transfer budget: <b class="v">${money(c.tb)}</b></p><p class="small">At current crowds the club breaks even with a wage bill of about <b class="${bl > ok ? 'bad' : 'v'}">${money(ok)}</b> a week. ${bl > ok ? 'You are above that, so the club is losing money week to week.' : 'Go above that and you start losing money.'}${para(c) ? ' That includes the parachute payment, which ends after two seasons.' : ''}</p><div class="row">${[500, 1000, 2500, 5000].map(n => `<button class="bt" data-a="topup" data-n="${n}"${c.tb < n * WRATE ? ' disabled' : ''}>+${money(n)} a week <small>(${money(n * WRATE)})</small></button>`).join('')}<button class="bt" data-a="topdn" data-n="1000"${c.wb - bl < 50 ? ' disabled' : ''}>Move ${money(Math.min(1000, Math.max(0, Math.floor((c.wb - bl) / 50) * 50)))} a week back</button></div></div></div></div>
 <div class="cols"><div><h2 class="hb">This season</h2>${bars(inc, 'in')}<p class="small">Income <b class="v">${money(ti)}</b> · Spending <b class="v">${money(to)}</b> · Net <b class="${ti - to < 0 ? 'bad' : 'ok'}">${money(ti - to)}</b></p>${bars(out, 'out')}</div>
