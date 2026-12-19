@@ -1,4 +1,4 @@
-import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, theDiv, TV, W } from './data.js';
+import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, START, theDiv, TV, W } from './data.js';
 import { poWeek, poWinner, startPo } from './playoff.js';
 import { initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
@@ -549,15 +549,19 @@ export function setMgr(name) {
   S.mgr = n;
   return true;
 }
-export function startCareer(cid, name) {
+export const classicTb = c => roundFee(c.rep * START.classic.tbRep);
+// mode 'classic': the original small-club start (see START); 'club': any club, on its own money.
+export function startCareer(cid, name, mode = 'classic') {
   const n = String(name || '').trim() || 'The Gaffer';
   S.hc = cid;
   S.mgr = n.slice(0, 24);
   const c = me();
   initStaff();
-  c.tb = roundFee(c.rep * 38000);
-  c.bal = Math.max(c.bal, roundFee(c.tb * 1.5));
-  c.wb = r50(bill(cid) * 1.08);
+  if (mode === 'classic') {
+    c.tb = classicTb(c);
+    c.bal = Math.max(c.bal, roundFee(c.tb * START.classic.balX));
+  }
+  c.wb = r50(bill(cid) * START.wbX);
   setTarget();
   startFin();
   S.fv = 1;

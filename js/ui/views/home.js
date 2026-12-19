@@ -1,9 +1,10 @@
-import { DIV } from '../../core/data.js';
+import { DIV, START } from '../../core/data.js';
+import { classicTb } from '../../core/season.js';
 import { oldSave } from '../../core/save.js';
 import { S } from '../../core/state.js';
 import { xi } from '../../core/team.js';
-import { money, roundFee } from '../../core/util.js';
-import { esc } from '../dom.js';
+import { money } from '../../core/util.js';
+import { esc, stars } from '../dom.js';
 
 export const POSTER = `<svg class="pst" viewBox="0 0 800 380" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A floodlit football ground at night, seen from the dugout"><defs><linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060a1c"/><stop offset="1" stop-color="#1f3478"/></linearGradient><radialGradient id="g-glow"><stop offset="0" stop-color="#fffbe2" stop-opacity=".95"/><stop offset=".22" stop-color="#fff2a8" stop-opacity=".42"/><stop offset="1" stop-color="#fff2a8" stop-opacity="0"/></radialGradient><linearGradient id="g-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8a3a"/><stop offset="1" stop-color="#17521f"/></linearGradient><pattern id="g-crowd" width="9" height="7" patternUnits="userSpaceOnUse"><rect width="9" height="7" fill="#141a33"/><circle cx="2.5" cy="3.5" r="1.6" fill="#38447a"/><circle cx="7" cy="2.5" r="1.4" fill="#6a4558"/></pattern><linearGradient id="g-perspex" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fc3ff" stop-opacity=".28"/><stop offset="1" stop-color="#9fc3ff" stop-opacity=".05"/></linearGradient></defs>
 <rect width="800" height="380" fill="url(#g-sky)"/>
@@ -24,12 +25,16 @@ export const POSTER = `<svg class="pst" viewBox="0 0 800 380" preserveAspectRati
 <path d="M-20 392 L-20 300 Q110 236 290 292 L290 392Z" fill="#0a0d1b"/><path d="M-20 300 Q110 236 290 292 L290 306 Q110 252 -20 314Z" fill="url(#g-perspex)" stroke="#c8d8ff" stroke-opacity=".35"/>
 <rect x="10" y="338" width="250" height="8" fill="#1d40bf"/><g fill="#141933"><circle cx="70" cy="324" r="11"/><path d="M54 338q16-22 32 0z"/><circle cx="150" cy="320" r="11"/><path d="M134 338q16-24 32 0z"/></g></svg>`;
 export function vNew() {
-  const cands = S.cl
-    .filter(c => c.d === DIV.length - 1)
-    .sort((a, b) => a.rep - b.rep)
-    .slice(0, 5);
-  return `<section class="hero">${POSTER}<div class="ht"><h1>Dugout 97/98</h1><p>Take over a small club with no money and build it into something. A fictional league with real 90s rules: Bosman frees, no transfer windows and a board watching every penny.</p></div></section>
-<section class="pad ng"><label for="mg">Your name</label><input id="mg" maxlength="24" autocomplete="off" placeholder="The Gaffer"><p class="mut small">Leave it blank to be The Gaffer. You can change it later on the Game screen.</p><h2>Choose your club</h2><p class="mut">The five smallest clubs in Division Two, the lowest of the three divisions. All of them are expected to struggle.</p>${oldSave() ? '<p class="note">Version 0.2 adds the full attribute set, so careers from version 0.1 start afresh.</p>' : ''}<div class="cards">${cands.map(c => `<button class="card" data-a="startc" data-id="${c.id}"><span class="kit" style="--k1:${c.kit[0]};--k2:${c.kit[1]}"></span><b>${esc(c.nm)}</b><span>Ground capacity ${c.cap.toLocaleString('en-GB')}</span><span>Transfer budget ${money(roundFee(c.rep * 38000))}</span><span>Squad rating ${xi(c.id).str.toFixed(1)}</span></button>`).join('')}</div><p class="mut small">All clubs and players are fictional and randomly generated. Any resemblance to real people is coincidental.</p></section>`;
+  const low = DIV.length - 1,
+    cands = S.cl
+      .filter(c => c.d === low)
+      .sort((a, b) => a.rep - b.rep)
+      .slice(0, START.classic.n),
+    td = S.ui.ngd ?? 0,
+    all = S.cl.filter(c => c.d === td).sort((a, b) => b.rep - a.rep);
+  return `<section class="hero">${POSTER}<div class="ht"><h1>Dugout 97/98</h1><p>Take over a club and build it into something. A fictional league with real 90s rules: Bosman frees, no transfer windows and a board watching every penny.</p></div></section>
+<section class="pad ng"><label for="mg">Your name</label><input id="mg" maxlength="24" autocomplete="off" placeholder="The Gaffer"><p class="mut small">Leave it blank to be The Gaffer. You can change it later on the Game screen.</p><h2>Classic start: a small club</h2><p class="mut">The ${START.classic.n} smallest clubs in ${DIV[low]}, the lowest of the three divisions. All of them are expected to struggle.</p>${oldSave() ? '<p class="note">Version 0.2 adds the full attribute set, so careers from version 0.1 start afresh.</p>' : ''}<div class="cards">${cands.map(c => `<button class="card" data-a="startc" data-m="classic" data-id="${c.id}"><span class="kit" style="--k1:${c.kit[0]};--k2:${c.kit[1]}"></span><b>${esc(c.nm)}</b><span>Ground capacity ${c.cap.toLocaleString('en-GB')}</span><span>Transfer budget ${money(classicTb(c))}</span><span>Squad rating ${xi(c.id).str.toFixed(1)}</span></button>`).join('')}</div>
+<h2>Or take over any club</h2><p class="mut">Every club in the three divisions, on its own budget. A bigger club has more money, a stronger squad and a board expecting more.</p><div class="row" role="group" aria-label="Division">${DIV.map((n, d) => `<button class="bt${d === td ? ' on' : ''}" data-a="ngd" data-d="${d}" aria-pressed="${d === td}">${n}</button>`).join('')}</div><div class="scroll"><table class="pick"><thead><tr><th>Club</th><th>Reputation</th><th class="n">Budget</th><th class="n">Ground</th><th class="n">Squad</th></tr></thead><tbody>${all.map(c => `<tr><td><button class="lk" data-a="startc" data-m="club" data-id="${c.id}"><span class="kit sm" style="--k1:${c.kit[0]};--k2:${c.kit[1]}"></span>${esc(c.nm)}</button></td><td>${stars(5 + c.rep * 0.75)}</td><td class="n">${money(c.tb)}</td><td class="n">${c.cap.toLocaleString('en-GB')}</td><td class="n">${xi(c.id).str.toFixed(1)}</td></tr>`).join('')}</tbody></table></div><p class="mut small">All clubs and players are fictional and randomly generated. Any resemblance to real people is coincidental.</p></section>`;
 }
 export function vOver() {
   return `<section class="hero">${POSTER}<div class="ht"><h1>Sacked</h1><p>${esc(S.overT || '')}</p></div></section><div class="pad"><div class="row"><button class="bt go" data-a="newgame">Start a new career</button></div></div>`;
