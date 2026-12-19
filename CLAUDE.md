@@ -1,7 +1,7 @@
 # Dugout 97/98 - notes for Claude Code
 
 A retro football management game in the spirit of Championship Manager 97/98. Plain JavaScript
-modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Mac.
+modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may play on an iPad (not his phone).
 
 ## Commands
 
@@ -23,6 +23,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   - `team.js` best XI for a formation (`xi`), your own team selection, division averages.
   - `tactics.js` mentality, AI tactics for each match, and the week's cached elevens.
   - `injury.js` injury risk and length, weekly recovery, physio messages.
+  - `cards.js` bookings and red cards in a match (`CARD`, two card moments a player, scaled by
+    Aggression; a booked player is more careful), bans (`discipline`: 5/10/15 bookings 1/2/3
+    matches, a straight red 3, two bookings 1), and the summer reset (`cardSummer`). A ban
+    counts down one for each match his club plays, league or cup. Anything that picks players
+    must skip `p.sb` (`pool` does).
   - `world.js` world generation. `match.js` matches (in periods between injuries, with
     substitutes), ratings, crowds, tables.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,
@@ -82,7 +87,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
 5. **Retro look**: blue header bars, yellow values, bevelled grey buttons, Archivo Black for
-   names. Must work on a 390px-wide phone and beside a chat at about 700px.
+   names. Must work on an iPad (768-1024px, touch: 44px buttons) and beside a chat at about
+   700px. A 390px phone should still not scroll sideways (the smoke test checks), but it isn't
+   the priority.
 6. **All clubs and players are fictional.** Don't add real player databases, real names or
    copied game data to this repo. See BACKLOG.md for the "bring your own database" idea.
 7. Lint must pass (`npm run lint`); it catches names used without being imported.
@@ -98,6 +105,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,
   `ca`/`cg` cup appearances and goals this season (missing = none),
   `iw` matches still to miss through injury (missing = fit), `in` the injury's name,
+  `sb` matches still banned, `yc`/`rc` bookings and red cards this season (all missing = none),
   `jd` date he joined his club (no move for six months after; missing = free to move),
   `lp` your asking price while he's on your transfer list (missing = his value),
   `lw` week (`wkAbs`) an AI club listed him (missing = counts from now),
@@ -137,5 +145,5 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
 ## Working style
 
 The owner prefers evidence over reassurance: show test output and numbers, flag trade-offs
-honestly and keep explanations short. The game is mostly played on a phone, so check new
-screens at phone width.
+honestly and keep explanations short. The game is played on a Mac and an iPad, so check new
+screens at about 700px and iPad width.

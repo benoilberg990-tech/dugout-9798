@@ -759,7 +759,7 @@ h3.sub {
 }
 .afr {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
   gap: 6px;
 }
 .afr .bt {
@@ -984,4 +984,21 @@ tr.nxt td {
 }
 .cupl {
   display: block;
+}
+/* Plus and minus on an attribute filter: big enough to tap on a tablet. */
+.stp {
+  display: grid;
+  grid-template-columns: 44px 4.5em 44px;
+  gap: 4px;
+  align-items: center;
+}
+.stp .bt {
+  padding: 0;
+  min-height: 44px;
+  font-size: 20px;
+}
+.stp output {
+  text-align: center;
+  color: var(--val);
+  font-weight: bold;
 }

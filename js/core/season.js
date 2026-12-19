@@ -26,6 +26,7 @@ import {
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
+import { cardSummer } from './cards.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
 import { cupIntro, cupLines, cupWeek, startCups } from './cup.js';
@@ -397,6 +398,7 @@ export function rollover() {
     delete p.ca;
     delete p.cg;
   }
+  cardSummer();
   S.lf = S.f;
   S.f = blankF();
   S.my = [];
