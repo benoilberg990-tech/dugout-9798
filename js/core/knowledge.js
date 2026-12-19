@@ -7,7 +7,7 @@
 // shrinking with knowledge, though never to nothing for a poor judge.
 // The screens must show only what comes from here (or public facts and the player's reputation),
 // never p.a, p.r or p.pa directly, for anyone outside your squad.
-import { KN } from './data.js';
+import { KN, W } from './data.js';
 import { club, rateAs, wkAbs } from './model.js';
 import { clamp, hsh } from './rng.js';
 import { S } from './state.js';
@@ -42,6 +42,22 @@ export function seen(cid) {
   for (const p of S.pl) if (p.c === cid) learn(p, KN.match, KN.matchCap);
 }
 
+// The attributes that count most for each position (the KN.keyN largest weights in W; ties go
+// to the earlier attribute).
+export const KEY = Object.fromEntries(
+  Object.entries(W).map(([pos, w]) => [
+    pos,
+    w
+      .map((x, i) => [x, i])
+      .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+      .slice(0, KN.keyN)
+      .map(e => e[1])
+  ])
+);
+export const isKey = (p, i) => KEY[p.p].includes(i);
+// Knowledge of one attribute: key ones as if known at KN.head, once he is known at all.
+const kAt = (p, i, k = kOf(p)) => (k >= KN.q && isKey(p, i) ? Math.max(k, KN.head) : k);
+
 // A fixed error pattern: about one standard deviation, the same every time for him.
 const z = (p, i) =>
   (hsh(p.id * 977 + i * 131 + 7) + hsh(p.id * 613 + i * 71 + 3) + hsh(p.id * 389 + i * 53 + 11) - 1.5) * 2;
@@ -53,15 +69,14 @@ export function pvA(p) {
   if (mine(p)) return p.a;
   const k = kOf(p);
   if (k < KN.q) return null;
-  const e = errOf(p, k);
-  return p.a.map((v, i) => clamp(v + z(p, i) * e, 1, 20));
+  return p.a.map((v, i) => clamp(v + z(p, i) * errOf(p, kAt(p, i, k)), 1, 20));
 }
 // An attribute's range [low, high], or null for '?'.
 export function attrR(p, i) {
   const v = pvA(p);
   if (!v) return null;
   if (mine(p)) return [p.a[i], p.a[i]];
-  const h = KN.wMax * left(kOf(p));
+  const h = KN.wMax * left(kAt(p, i));
   return [clamp(Math.round(v[i] - h), 1, 20), clamp(Math.round(v[i] + h), 1, 20)];
 }
 export const attrT = (p, i) => {
@@ -82,7 +97,9 @@ export function estR(p) {
 export function estRange(p) {
   const e = estR(p);
   if (e == null) return null;
-  const h = mine(p) ? 0 : KN.wMax * left(kOf(p)) * KN.rH;
+  // As wide as his attributes' ranges, weighted as they count for his position.
+  const k = kOf(p),
+    h = mine(p) ? 0 : W[p.p].reduce((t, w, i) => t + w * KN.wMax * left(kAt(p, i, k)), 0) * KN.rH;
   return [clamp(e - h, 1, 20), clamp(e + h, 1, 20)];
 }
 // A young player's potential as you see it, [low, high], or null (24 and over, or too little

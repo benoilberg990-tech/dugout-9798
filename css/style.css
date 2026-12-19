@@ -682,6 +682,13 @@ h3.sub {
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
+.at.ky span {
+  color: #fff;
+  font-weight: bold;
+}
+.aky {
+  margin: 6px 0 0;
+}
 .at b.hi {
   color: #fff1a1;
 }

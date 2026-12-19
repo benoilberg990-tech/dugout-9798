@@ -126,7 +126,11 @@ export const KN = {
   errMax: 4, // how far off (one standard deviation) the worst judge is at knowledge 0
   resid: 0.4, // the share of that error left at full knowledge: a poor judge stays wrong
   baseJ: 10, // the judging behind what everyone knows
-  potK: 30 // knowledge needed to guess a young player's potential
+  potK: 30, // knowledge needed to guess a young player's potential
+  // The attributes that count most for his position (KEY) are easier to judge from afar: read
+  // as if you knew him this well, once you know him at all (q).
+  head: 60,
+  keyN: 4 // how many attributes count as key for each position
 };
 // Scouts (scout.js). slots: how many you may employ by division (Premier, One, Two).
 // A league assignment watches perWk clubs a week; each of their players gains lgGain knowledge,

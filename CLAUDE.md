@@ -96,7 +96,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     squad 100, your division 40, everyone else 15), raised by playing his club (`seen`, from
     `play`) or `learn`, fading after `KN.hold` weeks. Attributes show as ranges (`attrR`, '?'
     below `KN.q`, exact at `KN.exact`) around a perceived value (`pvA`) whose error is fixed per
-    player (`hsh`), shrinks with knowledge and grows with a poorer judge (`kj`). Ability
+    player (`hsh`), shrinks with knowledge and grows with a poorer judge (`kj`). The `KN.keyN` attributes that
+    count most for his position (`KEY`, `isKey`, from `W`) are read as if known at `KN.head` once
+    he is known at all, so search rows and the player screen (bold) give a fair idea of quality
+    before any scouting. Ability
     (`estR`, `abil` in dom.js), potential (`potEst`), the scout line (`scoutLine`) and club
     strength (`clubEst`) come from it. **No leaks**: anything a screen shows, sorts or filters
     on for another club's player must come from these or from `kr`, never `p.a`, `p.r` or

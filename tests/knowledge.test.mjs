@@ -4,12 +4,12 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
-import { A, KN } from '../js/core/data.js';
+import { A, AT, KN } from '../js/core/data.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer } from '../js/core/season.js';
 import { complete } from '../js/core/market.js';
 import { me, squad } from '../js/core/model.js';
-import { attrR, attrT, clubEst, estR, kOf, learn, pvA, seen } from '../js/core/knowledge.js';
+import { KEY, attrR, attrT, clubEst, estR, isKey, kOf, learn, pvA, seen } from '../js/core/knowledge.js';
 import { TFD, trRes } from '../js/ui/views/transfers.js';
 import { vPlayer } from '../js/ui/views/player.js';
 
@@ -146,4 +146,36 @@ test('no leaks: scrambling an unknown player\'s true ability changes nothing on 
   after.forEach((h, i) => assert.equal(h, before[i], `page ${i} changed`));
   assert.match(before[5], /No players match/, 'an attribute filter matches nobody you know nothing about');
   assert.match(before.at(-2), /We know too little about him/);
+});
+
+test('the attributes that count most for his position are easier to judge from afar', () => {
+  assert.deepEqual(KEY.F, [A.sho, A.otb, A.pac, A.dri]);
+  assert.deepEqual(KEY.G, [A.han, A.ref, A.pos, A.det]);
+  let n = 0,
+    inside = 0,
+    wk = 0,
+    wo = 0,
+    no = 0;
+  for (const p of outside()) {
+    assert.equal(kOf(p), KN.other);
+    for (let i = 0; i < AT.length; i++) {
+      const r = attrR(p, i);
+      if (isKey(p, i)) {
+        n++;
+        wk += r[1] - r[0];
+        if (p.a[i] >= r[0] && p.a[i] <= r[1]) inside++;
+        else assert.ok(p.a[i] >= r[0] - 2 && p.a[i] <= r[1] + 2, 'never far out');
+      } else {
+        no++;
+        wo += r[1] - r[0];
+      }
+    }
+  }
+  assert.ok(wk / n <= 5, `key ranges about 4 wide (${(wk / n).toFixed(1)})`);
+  assert.ok(wo / no >= 8, `the rest as before (${(wo / no).toFixed(1)})`);
+  assert.ok(inside / n >= 0.95, `the truth is inside almost always (${((100 * inside) / n).toFixed(1)}%)`);
+  // Someone you know nothing about stays '?' throughout, key attributes too.
+  KN.other = 0;
+  const p = outside()[0];
+  assert.ok(KEY[p.p].every(i => attrR(p, i) === null));
 });
