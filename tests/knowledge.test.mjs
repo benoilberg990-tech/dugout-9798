@@ -23,11 +23,11 @@ beforeEach(() => {
   S.ui.tf = { ...TFD, af: [], n: 2000, wj: '0' };
 });
 afterEach(() => Object.assign(KN, K0));
-const outside = () => S.pl.filter(p => p.c >= 0 && S.cl[p.c].d !== me().d);
+const outside = () => S.pl.filter(p => S.cl[p.c] && S.cl[p.c].d !== me().d);
 
 test('baselines: your squad, your division, everyone else', () => {
   assert.ok(squad(cid).every(p => kOf(p) === KN.own));
-  assert.ok(S.pl.filter(p => p.c >= 0 && p.c !== cid && S.cl[p.c].d === me().d).every(p => kOf(p) === KN.div));
+  assert.ok(S.pl.filter(p => S.cl[p.c] && p.c !== cid && S.cl[p.c].d === me().d).every(p => kOf(p) === KN.div));
   assert.ok(outside().every(p => kOf(p) === KN.other));
   assert.ok(S.pl.filter(p => p.c < 0).every(p => kOf(p) === KN.other), 'free agents');
 });

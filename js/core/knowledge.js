@@ -7,7 +7,7 @@
 // shrinking with knowledge, though never to nothing for a poor judge.
 // The screens must show only what comes from here (or public facts and the player's reputation),
 // never p.a, p.r or p.pa directly, for anyone outside your squad.
-import { KN, W } from './data.js';
+import { BG, KN, W } from './data.js';
 import { club, rateAs, wkAbs } from './model.js';
 import { clamp, hsh } from './rng.js';
 import { S } from './state.js';
@@ -18,8 +18,11 @@ import { age } from './util.js';
 export const mine = p => S.hc < 0 || p.c === S.hc || (!!p.lo && p.lo.f === S.hc);
 export function kBase(p) {
   if (mine(p)) return KN.own;
-  if (p.c >= 0 && club(p.c).d === club(S.hc).d) return KN.div;
-  return KN.other;
+  if (p.c < 0) return KN.other;
+  const c = club(p.c);
+  // Background leagues (bg.js): their own baselines, most of them nothing at all.
+  if (c.lg) return BG.lg[c.lg].kn[c.d];
+  return c.d === club(S.hc).d ? KN.div : KN.other;
 }
 // What you learned, after fading.
 export const kGot = p =>

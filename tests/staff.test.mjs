@@ -172,12 +172,13 @@ test('the summer: a contract ends, one retires, a final-year warning and a new m
   S.st.ph.ag = SM.ret - 1;
   S.st.yo.ce = S.yr + 1;
   S.st.yo.ag = 40;
+  for (const s of S.sc) s.ce = S.yr + 3; // the scouts are not part of this test
   const notes = [];
   staffSummer(notes);
   assert.equal(S.st.co, null);
   assert.equal(S.st.ph, null);
   assert.equal(S.st.yo.ag, 41);
-  assert.equal(notes.length, 3);
+  assert.equal(notes.length, 3, notes.join(' | '));
   assert.match(notes.join(' '), /contract ended[\s\S]*retired[\s\S]*last year/);
   assert.notEqual(S.sm.co.map(s => s.id).join(), old);
   assert.equal(S.sm.co.length, SM.n);

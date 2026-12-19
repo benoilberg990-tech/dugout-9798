@@ -550,7 +550,7 @@ document.addEventListener('click', e => {
       render();
       break;
     case 'tdiv':
-      S.ui.td = /^[cl]$/.test(b.dataset.d) ? b.dataset.d : +b.dataset.d;
+      S.ui.td = /^([cl]|b:\w+:\d+)$/.test(b.dataset.d) ? b.dataset.d : +b.dataset.d;
       render();
       break;
     case 'topup':
@@ -828,6 +828,7 @@ export function filt(e) {
   f.mx = $('#tf-mx').value;
   f.mw = $('#tf-mw').value;
   f.ag = $('#tf-ag').value;
+  f.lg = $('#tf-lg')?.value ?? '';
   if (flip) {
     // Moving to or from the shortlist greys the other filters out or back in.
     render();

@@ -10,7 +10,7 @@ export function key(p) {
   if (p.c < 0) return false;
   if (!KC) {
     KC = new Set();
-    for (const c of S.cl) for (const s of xi(c.id).xi) if (s.p) KC.add(s.p.id);
+    for (const c of [...S.cl, ...(S.bg || [])]) for (const s of xi(c.id).xi) if (s.p) KC.add(s.p.id);
   }
   return KC.has(p.id);
 }

@@ -114,8 +114,21 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     starter in his position (`weakest`); `recs` are the monthly recommendations (`SC.rec` weeks,
     up to `recN` known at `recK`%+, `gettable`; 'New:' marks names not in the last list, `S.scf`).
     League work sends no messages of its own. Scout wages are in `bill()` (`scoutW`) and booked as
-    `sco` with travel (`travel()`, England free); `typ` includes `SC.slots` typical scouts so AI
+    `sco` with travel (`travel()`, England free, a background league its `travel`; `lgOf`); a
+    background division is assignment `{k: 'b', lg, d, i}` ('b:SCO:0' in the list); `typ` includes `SC.slots` typical scouts so AI
     clubs pay them in running costs and yours are left out, as with staff.
+  - `bg.js` background leagues (`BG` in data.js; Scotland: four divisions of ten, 36 rounds,
+    one up and one down): leagues you can't play in but can scout and buy from. Their clubs are
+    `S.bg` (ids from `BG.base` 1000; `club()` finds them, `isBg(c)`, `c.lg` the league, `c.d` the
+    division within it), fixtures `S.bgf[lg][d]`, players in `S.pl` as usual. Results come from
+    the elevens' strength (`bgPlay`, `BG.g/k/home`): apps, goals and ratings, no injuries, cards
+    or morale. No money: they never buy, contracts renew (`bgRenew`), squads under `BG.n` get
+    local youngsters, crowded ones lose their weakest in the summer (retired, never free agents).
+    No loans. Players start under-rated (`under`) with `gem` times as many gems, and knowledge by
+    division (`kn`: top division 15, the rest 0). Anything that reads a player's club division
+    for money or standing uses `tier(c)` (model.js: a background club's English equivalent by
+    reputation), never `c.d`; loops over `S.cl` are English only. Older saves gain the leagues
+    at their next summer (`genBg` in `rollover`).
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -215,6 +228,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   = older save; `migrate` adds them), `S.sm` candidates per post (`sc` for scouts), `S.sid` staff
   id counter, `S.sc` your scouts (a list, same fields plus `as`, the assignment; missing = older
   save, `migrate` adds one), `S.scf` ids in the last recommendations (missing = none).
+  `S.bg` background clubs and `S.bgf` their fixtures (missing = older save, until its summer;
+  see bg.js).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

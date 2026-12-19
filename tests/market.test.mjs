@@ -67,7 +67,7 @@ test('a player who rates himself too highly refuses to talk', () => {
 
 test('clubs accept, counter or reject bids', () => {
   me().tb = 50e6;
-  const p = S.pl.filter(x => x.c >= 0 && x.c !== cid && S.cl[x.c].d === 1 && willing(x, me()) && S.pl.filter(y => y.c === x.c).length > 16)[0];
+  const p = S.pl.filter(x => S.cl[x.c] && x.c !== cid && S.cl[x.c].d === 1 && willing(x, me()) && S.pl.filter(y => y.c === x.c).length > 16)[0];
   const need = askOf(p);
   assert.equal(offerResp(p, need).k, 'yes');
   const ctr = offerResp(p, Math.round(need * 0.76));

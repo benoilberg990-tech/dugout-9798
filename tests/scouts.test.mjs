@@ -25,7 +25,7 @@ const week = () => {
   S.conf = 100;
   return advance();
 };
-const outside = d => S.pl.filter(p => p.c >= 0 && S.cl[p.c].d === d && p.c !== cid);
+const outside = d => S.pl.filter(p => S.cl[p.c] && S.cl[p.c].d === d && p.c !== cid);
 const scout = q => ({ id: 900 + q, f: 'Test', l: 'Scout', q, ag: 40, w: sWage(q), ce: S.yr + 2, as: null });
 
 test('a new career has one scout, watching your own division; posts go 3, 2, 1 by division', () => {

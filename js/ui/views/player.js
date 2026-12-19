@@ -1,4 +1,5 @@
 import { A, AT, HOME, NAT, PN, SN } from '../../core/data.js';
+import { bgDiv } from '../../core/bg.js';
 import { REASON } from '../../core/morale.js';
 import {
   askOf,
@@ -67,6 +68,7 @@ export function vPlayer() {
     wf = own ? null : wageFit(p);
   const kv = [
     ['Club', cl ? cl.nm : 'None'],
+    ...(cl && cl.lg ? [['League', bgDiv(cl)]] : []),
     ['Wage', p.c < 0 ? 'Unattached' : money(p.w) + ' a week'],
     ...(p.lo
       ? [

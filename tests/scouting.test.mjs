@@ -87,7 +87,7 @@ test('a gem costs about half as much and asks no more in wages', () => {
 
 test('playing gets a gem noticed, faster at a bigger club; overlooked players can become gems', () => {
   const gap = (d, games) => {
-    const p = S.pl.find(x => x.c >= 0 && S.cl[x.c].d === d);
+    const p = S.pl.find(x => S.cl[x.c] && S.cl[x.c].d === d);
     p.pr = p.r - 2;
     p.rn = games;
     for (let q = 0; q < 4; q++) repStep(p, 0.25, 1);
@@ -119,7 +119,7 @@ test('potential: your own young players get a range about a star wide, unknown p
     assert.ok(Math.abs((r[0] + r[1]) / 2 - p.pa) < 1.8, 'centred near his potential');
   }
   assert.ok(young >= 1);
-  const far = S.pl.find(p => p.c >= 0 && S.cl[p.c].d !== me().d && age(p) < 24);
+  const far = S.pl.find(p => S.cl[p.c] && S.cl[p.c].d !== me().d && age(p) < 24);
   assert.equal(potEst(far), null, `knowledge ${KN.other} is below the ${KN.potK} needed`);
 });
 

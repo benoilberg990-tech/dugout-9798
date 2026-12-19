@@ -1,5 +1,6 @@
 import { CUP, KEYS, midweek, on, rnOf, tieWeek, venue, wkOf } from '../../core/cup.js';
-import { DIV, theDiv } from '../../core/data.js';
+import { BG, DIV, theDiv } from '../../core/data.js';
+import { bgTable, LGS } from '../../core/bg.js';
 import { PO, poOn } from '../../core/playoff.js';
 import { standings } from '../../core/match.js';
 import { cmOf } from '../../core/commentary.js';
@@ -50,18 +51,30 @@ function vPo(d) {
     };
   return `<h3 class="cuph">Play-offs <span class="mut small">semi-finals ${fmtD(wkDate(S.yr, PO.s1))} and ${fmtD(wkDate(S.yr, PO.s2))}</span></h3><table class="cupt"><tbody>${P.s.map(t => tie(t, 2)).join('')}</tbody></table>${P.f ? `<h3 class="cuph">Play-off final <span class="mut small">${fmtD(wkDate(S.yr, PO.f))}, neutral ground</span></h3><table class="cupt"><tbody>${tie(P.f, 1)}</tbody></table>` : ''}${P.w != null ? `<p class="small">${esc(club(P.w).nm)} win the play-offs and go up.</p>` : ''}<p class="small mut">Level on aggregate after the second leg means extra time and penalties; no away goals.</p>`;
 }
+// A background league's division (td 'b:SCO:0'): its table, with a tab for each division.
+function vBg(td) {
+  const [, lg, ds] = td.split(':'),
+    d = +ds,
+    L = BG.lg[lg],
+    t = bgTable(lg, d),
+    last = L.div.length - 1;
+  return `<div class="row">${L.div.map((n, x) => `<button class="bt${x === d ? ' on' : ''}" data-a="tdiv" data-d="b:${lg}:${x}">${n.replace(/^Scottish /, '')}</button>`).join('')}</div><h3 class="cuph">${L.div[d]}</h3><div class="scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${d > 0 && i < L.up ? 'zp' : d < last && i >= t.length - L.up ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table></div><p class="small mut">${[d > 0 ? `The champions go up to the ${L.div[d - 1]}.` : '', d < last ? `The bottom club goes down to ${L.div[d + 1]}.` : ''].filter(Boolean).join(' ')} ${L.nm}'s results come in alongside the English league; you can scout and sign their players.</p>`;
+}
 export function vTable() {
   const d = S.ui.td,
+    bg = typeof d === 'string' && d.startsWith('b:') && S.bg,
     cup = d === 'c' || d === 'l',
-    t = cup ? [] : standings(d),
+    t = cup || bg ? [] : standings(d),
     tabs = [
       ...divs().map(x => [x, DIV[x]]),
+      ...(S.bg ? LGS.map(lg => [`b:${lg}:0`, BG.lg[lg].nm]) : []),
       ...KEYS.slice()
         .reverse()
         .map(k => [k, CUP[k].n])
     ];
-  const head = `<h2 class="hb">${cup ? CUP[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
+  const head = `<h2 class="hb">${cup ? CUP[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x || (bg && String(x).split(':')[1] === d.split(':')[1]) ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
+  if (bg) return `${head}<div class="pad">${vBg(d)}</div>`;
   return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 2 ? 'zp' : d > 0 && i < 6 ? 'zo' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top two go up to ${theDiv(d - 1)}; 3rd to 6th play off for the third place.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p>${vPo(d)}</div>`;
 }
 // A button to read your match's commentary, while it is kept (this season).

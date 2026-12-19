@@ -6,7 +6,8 @@
 // What a scout sees goes into your knowledge (knowledge.js learn) with his judging, so a poor
 // judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
 // only what you know (estR), never a player's true ability.
-import { DIV, SC, theDiv } from './data.js';
+import { BG, DIV, SC, theDiv } from './data.js';
+import { bgClubs, LGS } from './bg.js';
 import { estR, kOf, learn, mine, scoutLine } from './knowledge.js';
 import { noDeal } from './market.js';
 import { askOf, bill, byId, club, demand, divs, me, msg, nm, posS, wkAbs } from './model.js';
@@ -17,13 +18,29 @@ import { age, money } from './util.js';
 
 // Weeks a report on one player takes, by judging.
 export const repWks = q => (q >= SC.wk[0] ? 1 : q >= SC.wk[1] ? 2 : 3);
-// The weekly cost of an assignment away from home (England is free; overseas comes later).
-export const travel = () => (S.sc || []).reduce((t, s) => t + (s.as ? SC.travel.ENG || 0 : 0), 0);
+// The league an assignment takes a scout to ('ENG' for England and free agents).
+export function lgOf(a) {
+  if (!a) return null;
+  if (a.k === 'b') return a.lg;
+  if (a.k === 'p') {
+    const p = byId(a.id),
+      c = p && p.c >= 0 ? club(p.c) : null;
+    return c && c.lg ? c.lg : 'ENG';
+  }
+  return 'ENG';
+}
+// The weekly cost of the scouts' travel: England is free, a background league costs its travel.
+export const travel = () =>
+  (S.sc || []).reduce((t, s) => {
+    const lg = lgOf(s.as);
+    return t + (!lg ? 0 : lg === 'ENG' ? SC.travel.ENG || 0 : BG.lg[lg].travel);
+  }, 0);
 export const own = () => ({ k: 'd', d: me().d, i: 0 });
 
 export function asText(a) {
   if (!a) return 'Nothing';
   if (a.k === 'd') return `Watching ${theDiv(a.d)}`;
+  if (a.k === 'b') return `Watching the ${BG.lg[a.lg].div[a.d]}`;
   if (a.k === 'f') return 'Watching free agents';
   const p = byId(a.id),
     n = Math.max(0, a.due - wkAbs());
@@ -31,12 +48,17 @@ export function asText(a) {
 }
 // The scout watching this player for you, if any.
 export const scouting = p => (S.sc || []).find(s => s.as && s.as.k === 'p' && s.as.id === p.id) || null;
-// Give scout i a division ('d0'-'d2') or free agents ('f'). A player assignment it replaces is dropped.
+// Give scout i a division ('d0'-'d2'), a background division ('b:SCO:0') or free agents ('f'). A
+// player assignment it replaces is dropped.
 export function assign(i, v) {
   const s = (S.sc || [])[i];
   if (!s) return 'No such scout.';
   if (v === 'f') s.as = { k: 'f', i: 0 };
-  else {
+  else if (String(v).startsWith('b:')) {
+    const [, lg, d] = String(v).split(':');
+    if (!BG.lg[lg] || !bgClubs(lg, +d).length) return 'No such division.';
+    s.as = { k: 'b', lg, d: +d, i: 0 };
+  } else {
     const d = +String(v).slice(1);
     if (!divs().includes(d)) return 'No such division.';
     s.as = { k: 'd', d, i: 0 };
@@ -53,7 +75,8 @@ export function sendTo(i, p) {
   s.as = {
     k: 'p',
     id: p.id,
-    due: wkAbs() + repWks(s.q),
+    // Abroad, a report can take longer (the league's slow).
+    due: wkAbs() + repWks(s.q) + (p.c >= 0 && club(p.c).lg ? BG.lg[club(p.c).lg].slow : 0),
     back: s.as && s.as.k !== 'p' ? s.as : s.as?.back || own()
   };
   return '';
@@ -95,7 +118,9 @@ function watch(a) {
     a.i += n;
     return out;
   }
-  const cs = S.cl.filter(c => c.d === a.d && c.id !== S.hc).sort((x, y) => x.id - y.id);
+  const cs = (a.k === 'b' ? bgClubs(a.lg, a.d) : S.cl.filter(c => c.d === a.d && c.id !== S.hc)).sort(
+    (x, y) => x.id - y.id
+  );
   if (!cs.length) return [];
   const pick = [];
   for (let k = 0; k < Math.min(SC.perWk, cs.length); k++) pick.push(cs[(a.i + k) % cs.length]);
@@ -167,4 +192,8 @@ function recommend(W) {
   );
 }
 // For the Staff screen's assignment list.
-export const asOpts = () => [...divs().map(d => [`d${d}`, DIV[d]]), ['f', 'Free agents']];
+export const asOpts = () => [
+  ...divs().map(d => [`d${d}`, DIV[d]]),
+  ['f', 'Free agents'],
+  ...(S.bg ? LGS.flatMap(lg => BG.lg[lg].div.map((n, d) => [`b:${lg}:${d}`, n])) : [])
+];

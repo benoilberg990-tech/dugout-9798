@@ -25,7 +25,7 @@ const toWeek = w => {
 // Every wage is paid once: by his club, or split between the two clubs of a loan.
 const wagesAddUp = () =>
   assert.equal(
-    S.cl.reduce((t, c) => t + bill(c.id), 0) - staffW() - scoutW(), // your bill also pays your staff and scouts
+    [...S.cl, ...S.bg].reduce((t, c) => t + bill(c.id), 0) - staffW() - scoutW(), // your bill also pays your staff and scouts
     S.pl.filter(p => p.c >= 0).reduce((t, p) => t + p.w, 0)
   );
 // Players you could borrow, cheapest first.
