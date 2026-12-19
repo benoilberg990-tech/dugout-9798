@@ -31,7 +31,7 @@ import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
 import { age, andList, fmtD, money } from '../../core/util.js';
 import { RC, abil, esc, stars } from '../dom.js';
-import { attrR, kOf, mine, potEst, pvAt, scoutLine } from '../../core/knowledge.js';
+import { attrR, isKey, kOf, mine, potEst, pvAt, scoutLine } from '../../core/knowledge.js';
 import { asText, scouting } from '../../core/scout.js';
 import { snm } from '../../core/staff.js';
 
@@ -182,16 +182,18 @@ export function vPlayer() {
 <div class="pg">${
     tb === 'hist'
       ? hist
-      : `<div class="ats" style="--rows:${Math.ceil(showA(p).length / 2)}">${showA(p)
+      : `<div><div class="ats" style="--rows:${Math.ceil(showA(p).length / 2)}">${showA(p)
           .map(i => {
             // As you know it: one number, a range around what you think, or '?'.
             const r = attrR(p, i),
               v = r ? (r[0] + r[1]) / 2 : null,
               good = v != null && (i === A.inj ? v <= 6 : v >= 15),
               bad = v != null && (i === A.inj ? v >= 15 : v <= 6);
-            return `<div class="at"><span>${AT[i]}</span><b class="${!r ? 'unk' : good ? 'hi' : bad ? (i === A.inj ? 'rd' : 'lo') : ''}">${!r ? '?' : r[0] === r[1] ? r[0] : `${r[0]}-${r[1]}`}</b></div>`;
+            return `<div class="at${isKey(p, i) ? ' ky' : ''}"><span>${AT[i]}</span><b class="${!r ? 'unk' : good ? 'hi' : bad ? (i === A.inj ? 'rd' : 'lo') : ''}">${!r ? '?' : r[0] === r[1] ? r[0] : `${r[0]}-${r[1]}`}</b></div>`;
           })
-          .join('')}</div>`
+          .join(
+            ''
+          )}</div><p class="mut small aky"><b>Bold:</b> what counts most for a ${PN[p.p].toLowerCase()}${mine(p) ? '' : ', and the easiest to judge without scouting him'}.</p></div>`
   }
 <div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutLine(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>${own || lin || lout ? '' : scoutBox(p)}
 ${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
