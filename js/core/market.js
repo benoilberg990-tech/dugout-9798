@@ -73,10 +73,11 @@ export function complete(p, to, fee, w, y) {
   delete p.py;
   clearKC();
 }
-export function aiBuy() {
-  const cs = S.cl.filter(c => c.id !== S.hc && c.tb >= 40000 && c.bal > -od(c) * 0.5);
-  if (!cs.length) return null;
-  const c = pick(cs),
+// One AI club (c, or one picked at random) tries to sign someone better than its weakest starter.
+export function aiBuy(c0) {
+  const cs = c0 ? [c0] : S.cl.filter(c => c.id !== S.hc && c.tb >= 40000 && c.bal > -od(c) * 0.5);
+  if (!cs.length || (c0 && (c0.tb < 40000 || c0.bal <= -od(c0) * 0.5))) return null;
+  const c = c0 || pick(cs),
     X = xi(c.id),
     wk = X.xi.slice().sort((x, y) => x.eff - y.eff)[0],
     sq = squad(c.id),
@@ -232,6 +233,7 @@ function aiSales() {
   }
   return deals;
 }
+export const PBUY = { n: 3 }; // extra pre-season tries a week for a promoted AI club
 export function aiWeek(mw) {
   const jan = new Date(now()).getUTCMonth() === 0,
     deals = [];
@@ -245,6 +247,14 @@ export function aiWeek(mw) {
     const d = aiBuy();
     if (d) deals.push(d);
   }
+  // Pre-season: newly promoted AI clubs get first pick, with PBUY.n extra tries each week.
+  if (S.wk < 4)
+    for (const c of S.cl)
+      if (c.id !== S.hc && c.pu === S.yr)
+        for (let i = 0; i < PBUY.n; i++) {
+          const d = aiBuy(c);
+          if (d) deals.push(d);
+        }
   for (const c of S.cl) {
     if (c.id === S.hc) continue;
     const sq = squad(c.id);

@@ -1,5 +1,6 @@
 import { CUP, KEYS, midweek, on, rnOf, tieWeek, venue, wkOf } from '../../core/cup.js';
 import { DIV, theDiv } from '../../core/data.js';
+import { PO, poOn } from '../../core/playoff.js';
 import { standings } from '../../core/match.js';
 import { club, divs, me } from '../../core/model.js';
 import { S } from '../../core/state.js';
@@ -33,6 +34,21 @@ function vCup(k) {
     `<p class="small mut">${CUP[k].rp ? 'A draw means a replay at the other ground; replays and the final go to extra time and penalties.' : 'Level after 90 minutes means extra time and penalties.'} aet: after extra time. The second line of a tie is its replay.</p>`
   );
 }
+// This season's play-offs in division d, once drawn.
+function vPo(d) {
+  if (!poOn() || !S.po.d[d]) return '';
+  const P = S.po.d[d],
+    row = (h, a, r, cls) =>
+      `<tr class="${cls}"><td>${esc(club(h).nm)}</td><td class="n v">${r ? cupScore(r) : 'v'}</td><td>${esc(club(a).nm)}</td></tr>`,
+    tie = (t, legs) => {
+      const me = t.h === S.hc || t.a === S.hc ? 'me' : '',
+        rs = [...t.r];
+      // Fixtures still to play: first leg at the lower-placed club, second at the higher.
+      for (let j = rs.length; j < legs; j++) rs.push(legs === 1 ? { h: t.h } : { h: j ? t.h : t.a });
+      return rs.map(r => row(r.h, r.h === t.h ? t.a : t.h, r.hg != null ? r : null, me)).join('');
+    };
+  return `<h3 class="cuph">Play-offs <span class="mut small">semi-finals ${fmtD(wkDate(S.yr, PO.s1))} and ${fmtD(wkDate(S.yr, PO.s2))}</span></h3><table class="cupt"><tbody>${P.s.map(t => tie(t, 2)).join('')}</tbody></table>${P.f ? `<h3 class="cuph">Play-off final <span class="mut small">${fmtD(wkDate(S.yr, PO.f))}, neutral ground</span></h3><table class="cupt"><tbody>${tie(P.f, 1)}</tbody></table>` : ''}${P.w != null ? `<p class="small">${esc(club(P.w).nm)} win the play-offs and go up.</p>` : ''}<p class="small mut">Level on aggregate after the second leg means extra time and penalties; no away goals.</p>`;
+}
 export function vTable() {
   const d = S.ui.td,
     cup = d === 'c' || d === 'l',
@@ -45,7 +61,7 @@ export function vTable() {
     ];
   const head = `<h2 class="hb">${cup ? CUP[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
-  return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 3 ? 'zp' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top three go up to ${theDiv(d - 1)}.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p></div>`;
+  return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 2 ? 'zp' : d > 0 && i < 6 ? 'zo' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top two go up to ${theDiv(d - 1)}; 3rd to 6th play off for the third place.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p>${vPo(d)}</div>`;
 }
 export function vFix() {
   const c = me(),
@@ -94,6 +110,38 @@ export function vFix() {
           });
         }
       });
+  // Your play-off matches, played and to come.
+  if (poOn())
+    for (const d of divs()) {
+      const P = S.po.d[d];
+      if (!P) continue;
+      for (const [t, k] of [...P.s.map(t => [t, 's']), ...(P.f ? [[P.f, 'f']] : [])]) {
+        if (t.h !== S.hc && t.a !== S.hc) continue;
+        const legs = k === 'f' ? 1 : 2,
+          opp = t.h === S.hc ? t.a : t.h;
+        for (let j = 0; j < legs; j++) {
+          const r = t.r[j],
+            wk = k === 'f' ? PO.f : j ? PO.s2 : PO.s1,
+            h = k === 'f' ? null : j ? t.h : t.a,
+            lab = `<span class="small mut cupl">${k === 'f' ? 'Play-off final' : `Play-off semi-final, leg ${j + 1}`}</span>`;
+          if (!r && (t.w != null || wk <= S.wk)) continue;
+          let res = '';
+          if (r) {
+            const mine = r.h === S.hc,
+              mf = mine ? r.hg : r.ag,
+              of = mine ? r.ag : r.hg,
+              pen = r.pen && (mine ? r.pen : [r.pen[1], r.pen[0]]),
+              kk = wdl(mf, of, pen);
+            res = `<span class="${kk}">${kk} ${cupScore(r)}</span>`;
+          }
+          items.push({
+            t: wkDate(S.yr, wk),
+            o: `${esc(club(opp).nm)} (${h == null ? 'N' : h === S.hc ? 'H' : 'A'})${lab}`,
+            res
+          });
+        }
+      }
+    }
   items.sort((x, y) => x.t - y.t);
   const nxt = items.findIndex(x => x.t > now()),
     rows = items

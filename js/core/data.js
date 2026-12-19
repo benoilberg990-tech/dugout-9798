@@ -4,6 +4,10 @@ export const DAY = 864e5,
   PRICE = [16, 11, 7],
   PZ = [1e5, 1e4, 3e3], // prize money per place above the bottom
   WRATE = 52;
+// The season's calendar: league rounds end in week LW (41); the play-offs take weeks 42-44 and
+// the summer starts after END. Never write 41 for the end of the season.
+export const LW = 41,
+  END = 44;
 export const AT = [
   'Adaptability',
   'Aggression',

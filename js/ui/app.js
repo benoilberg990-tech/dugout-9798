@@ -1,4 +1,4 @@
-import { A, DAY, DIV } from '../core/data.js';
+import { A, DAY, DIV, END } from '../core/data.js';
 import {
   bidAccept,
   bidCounter,
@@ -13,6 +13,7 @@ import {
   unlist
 } from '../core/market.js';
 import { CUP, midweek, myNext, venue } from '../core/cup.js';
+import { poOf } from '../core/playoff.js';
 import { PJ, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
 import { standings } from '../core/match.js';
 import {
@@ -90,8 +91,18 @@ export function render() {
   ).join('');
   const nr = S.wk + 1 - 4;
   let nx = '';
-  if (S.wk >= 41) nx = '<b>Season over.</b> Next: the summer';
-  else if (nr < 0) nx = `<b>Pre-season</b> · First match ${fmtD(wkDate(S.yr, 4))}`;
+  if (S.wk >= END) nx = '<b>Season over.</b> Next: the summer';
+  else if (nr >= 38) {
+    // After the last league round: your next play-off match, or the wait for the summer.
+    const po = poOf(S.hc);
+    if (po) {
+      const { t, k } = po,
+        leg = t.r.length,
+        h = k === 'f' ? null : leg ? t.h : t.a,
+        opp = t.h === S.hc ? t.a : t.h;
+      nx = `Next: <b>${esc(club(opp).nm)} (${h == null ? 'neutral' : h === S.hc ? 'H' : 'A'})</b> · ${k === 'f' ? 'Play-off final' : `Play-off semi-final, ${leg ? 'second' : 'first'} leg`} · ${fmtD(wkDate(S.yr, S.wk + 1))}`;
+    } else nx = `<b>League season over.</b> Play-offs until ${fmtD(wkDate(S.yr, END))}, then the summer`;
+  } else if (nr < 0) nx = `<b>Pre-season</b> · First match ${fmtD(wkDate(S.yr, 4))}`;
   else {
     const f = S.fx[c.d][nr].find(m => m.includes(S.hc));
     const h = f[0] === S.hc;
@@ -108,7 +119,7 @@ export function render() {
     const n = pending().length;
     $('#go').textContent = n
       ? `Reply to ${n} offer${n > 1 ? 's' : ''}`
-      : S.wk >= 41
+      : S.wk >= END
         ? 'Start next season'
         : 'Continue';
   }

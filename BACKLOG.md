@@ -64,8 +64,12 @@ change the golden test on purpose (see CLAUDE.md).
   new careers start there, older saves gain it at their next summer. It doesn't fix yo-yoing:
   promoted clubs are still well below the division above (best Division One team rating about
   14.0 against a Premier median of 14.6; 37% of promoted clubs went straight back down when
-  measured before this change). Left for later: play-offs for the last promotion place, and a
-  bigger gap in wages or quality between Division One and Two if Division Two proves too easy.
+  measured before this change). Play-offs and promotion money since added: 16 worlds x 4
+  seasons, straight back down from the Premier 58% -> 38%, from Division One 43% -> about 30%
+  (28-32% across runs, a little under the 35-45% aimed for). Play-offs alone changed little
+  (53% and 44%). The cost: promoted clubs spend more, so the poorest clubs' balances are lower
+  (poorest Premier club -£1.9m at worst, was +£0.5m). Still open: a bigger gap in wages or
+  quality between Division One and Two if Division Two proves too easy.
   Over 16 worlds x 4 seasons one promoted Premier club finished on 6 points (the test floor is 8).
 
 - Forwards have no side, so 4-2-4's wingers and 4-3-3's wide forwards cost nothing out of
