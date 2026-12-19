@@ -17,7 +17,8 @@ import {
   toFree,
   value,
   willing,
-  yrsPref
+  yrsPref,
+  kr
 } from './model.js';
 import { clamp, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -87,7 +88,7 @@ export function aiBuy() {
       p.c === c.id ||
       p.c === S.hc ||
       p.pre != null ||
-      p.r < wk.eff + 1 ||
+      kr(p) < wk.eff + 1 ||
       age(p) > 32
     )
       continue;
@@ -95,7 +96,7 @@ export function aiBuy() {
     if (fee > c.tb || demand(p, c) > room) continue;
     if (p.c >= 0 && (squad(p.c).length <= 18 || (club(p.c).d < c.d && key(p)))) continue;
     if (!willing(p, c, X.str)) continue;
-    if (!best || p.r > best.r) {
+    if (!best || kr(p) > kr(best)) {
       best = p;
       bf = fee;
     }
@@ -162,14 +163,14 @@ export function bidsForMe() {
     const v = value(p),
       lp = p.ls ? (p.lp ?? v) : 0, // your asking price (older saves listed without one: his value)
       // Listed: a bid about one week in three at or below his value, rarer above it, none at twice.
-      pr = p.ls ? 0.3 * clamp(2 - lp / v, 0, 1) : p.r >= s + 1 ? 0.04 : p.r >= s ? 0.015 : 0;
+      pr = p.ls ? 0.3 * clamp(2 - lp / v, 0, 1) : kr(p) >= s + 1 ? 0.04 : kr(p) >= s ? 0.015 : 0;
     if (!pr || rnd() >= pr) continue;
     const cs = S.cl.filter(c => c.id !== S.hc && c.tb >= (p.ls ? lp : v * 0.7) && c.bal > 0);
     if (!cs.length) continue;
     const c = pick(cs),
       X = xi(c.id),
       weak = Math.min(...X.xi.filter(x => x.pos === p.p).map(x => x.eff));
-    if (!p.ls && p.r < weak - 0.5) continue;
+    if (!p.ls && kr(p) < weak - 0.5) continue;
     // Listed: they bid 80-100% of your price and will go to your price if you counter with it.
     const fee = roundFee(Math.min(c.tb, p.ls ? lp * (0.8 + rnd() * 0.2) : v * (0.85 + rnd() * 0.35))),
       mx = p.ls

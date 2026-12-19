@@ -38,7 +38,9 @@ for (const seed of [1, 2]) {
         const homeWins = res.filter(r => r[2] > r[3]).length / res.length;
         assert.ok(homeWins > 0.38 && homeWins < 0.56, `${tag}: home win share ${homeWins.toFixed(2)}`);
         const t = standings(d);
-        assert.ok(t[0].t[6] >= 65 && t[0].t[6] <= 100, `${tag}: champions on ${t[0].t[6]} points`);
+        // Ceiling 110: over 16 worlds x 4 seasons, one Division One club in about 50 runs away
+        // with the league (main reached 108), so 100 was a tail, not a broken game.
+        assert.ok(t[0].t[6] >= 65 && t[0].t[6] <= 110, `${tag}: champions on ${t[0].t[6]} points`);
         // The bottom AI club: the scripted manager here never sets tactics, so he can sink lower
         // than any club that does, which says nothing about the league's balance.
         const bot = t.filter(c => c.id !== S.hc).at(-1);

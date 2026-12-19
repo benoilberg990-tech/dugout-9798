@@ -45,7 +45,7 @@ import { vInbox } from './views/inbox.js';
 import { vFix, vTable } from './views/league.js';
 import { vPlayer } from './views/player.js';
 import { vSquad } from './views/squad.js';
-import { TFD, af, tfDef, trRes, vTransfers } from './views/transfers.js';
+import { TFD, af, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
 
 export const NAV = [
   ['inbox', 'Inbox'],
@@ -414,6 +414,20 @@ document.addEventListener('click', e => {
       S.ui.tf.n = (S.ui.tf.n || 50) + 50;
       $('#trs').innerHTML = trRes();
       break;
+    case 'tfsave': {
+      const sv = saved();
+      modal(
+        'Save this search',
+        `${sv.length ? `<p class="small">Your saved searches:</p>${sv.map((x, i) => `<div class="row"><span>${esc(x.n)}</span><button class="bt" data-a="tfdel" data-n="${i}" aria-label="Delete ${esc(x.n)}">Delete</button></div>`).join('')}` : ''}${sv.length >= 3 ? '<p class="small">You can keep three. Delete one to save this search.</p>' + okBtn() : `<form id="f-svs"><label for="svn">Name</label><input id="svn" maxlength="24" autocomplete="off" value="Search ${sv.length + 1}"><div class="row"><button class="bt go" type="submit">Save</button><button class="bt" type="button" data-a="close">Cancel</button></div></form>`}`
+      );
+      break;
+    }
+    case 'tfdel':
+      saved().splice(+b.dataset.n, 1);
+      save();
+      closeModal();
+      render();
+      break;
     case 'tfreset':
       S.ui.tf = { ...TFD, af: [] };
       render();
@@ -498,6 +512,13 @@ document.addEventListener('submit', e => {
       if (r.k === 'ctr') $('#fee').value = r.v;
     }
   }
+  if (f.id === 'f-svs') {
+    const n = $('#svn').value.trim().slice(0, 24) || `Search ${saved().length + 1}`;
+    (S.svs || (S.svs = [])).push({ n, f: curSearch() });
+    save();
+    closeModal();
+    render();
+  }
   if (f.id === 'f-mgr') {
     if (setMgr($('#mgn').value)) {
       save();
@@ -552,7 +573,6 @@ export function filt(e) {
   f.mx = $('#tf-mx').value;
   f.mw = $('#tf-mw').value;
   f.ag = $('#tf-ag').value;
-  f.q = $('#tf-q').value;
   if (flip) {
     // Moving to or from the shortlist greys the other filters out or back in.
     render();
@@ -565,6 +585,14 @@ export function filt(e) {
 }
 document.addEventListener('input', filt);
 document.addEventListener('change', filt);
+// A ready-made or saved search fills in the filters.
+document.addEventListener('change', e => {
+  if (e.target.id !== 'tf-tp' || !e.target.value) return;
+  useTpl(e.target.value);
+  save();
+  render();
+  $('#tf-tp')?.focus();
+});
 document.addEventListener('keydown', e => {
   // Shirts on the pitch are SVG, not buttons: let Enter and Space press them too.
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[data-a]')) {

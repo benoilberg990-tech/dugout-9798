@@ -52,7 +52,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
    or get an upgrade step in `migrate()`. If a change truly can't be upgraded, bump the version,
    change the key, and tell the player on the new game screen.
 3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.38-0.56,
-   champions on 65-100 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents.
+   champions on 65-110 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents.
    If a feature moves these on purpose, adjust the range and explain why in the commit.
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
@@ -73,7 +73,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and games,
   `iw` matches still to miss through injury (missing = fit), `in` the injury's name,
   `jd` date he joined his club (no move for six months after; missing = free to move),
-  `lp` your asking price while he's on your transfer list (missing = his value).
+  `lp` your asking price while he's on your transfer list (missing = his value),
+  `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
+  wage demands and AI clubs use `kr(p)` (`r - g`); his stars show `r`. About 1 in 100 players,
+  rolled with `gemRoll`; the discount ends after a season of 15+ league games. The player screen
+  shows a potential range (`potRange`) up to age 23.
 - Club: `d` division (0 Premier, 1 Division One), `rep` reputation, `bal` bank balance,
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
   `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts],
@@ -85,6 +89,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
   `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
   `S.sl` your shortlist (player ids, missing = empty),
+  `S.svs` your saved transfer searches (up to three `{n, f}`, missing = none),
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

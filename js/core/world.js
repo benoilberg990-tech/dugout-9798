@@ -1,5 +1,5 @@
 import { A, CN, DM, FOREIGN, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, W } from './data.js';
-import { bill, blankF, ev, rate, wageFor } from './model.js';
+import { bill, blankF, ev, gemRoll, kr, rate, wageFor } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
 import { clearKC, pickFm } from './team.js';
@@ -73,6 +73,7 @@ export function genPlayer(pos, q, ag, nat) {
   };
   p.r = rate(p);
   p.pa = genPA(p.r, ag);
+  if (gemRoll(p, 0)) p.g = 1.25; // under-rated: see kr()
   S.pl.push(p);
   return p;
 }
@@ -92,7 +93,7 @@ export function genSquad(c) {
     }
     const p = genPlayer(pos, pq, ag, pickNat(c.d, false));
     p.c = c.id;
-    p.w = r50(wageFor(p.r) * DM[c.d] * (0.8 + rnd() * 0.4));
+    p.w = r50(wageFor(kr(p)) * DM[c.d] * (0.8 + rnd() * 0.4));
     p.ce = S.yr + 1 + (rnd() < 0.2 ? 0 : ri(1, 3));
   }
 }
@@ -105,7 +106,7 @@ export function addYouth(c) {
   const pos = pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
     p = genPlayer(pos, 5 + c.rep * 0.58 - 3.5 + gauss() * 1.2, ri(16, 17), pickNat(c.d, true));
   p.c = c.id;
-  p.w = r50(Math.max(150, wageFor(p.r) * 0.5));
+  p.w = r50(Math.max(150, wageFor(kr(p)) * 0.5));
   p.ce = S.yr + 3;
   ev(p, { f: '', to: c.nm, fee: 0, w: 'youth' });
   return p;

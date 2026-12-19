@@ -7,6 +7,8 @@ import {
   blankF,
   club,
   demand,
+  gemRoll,
+  kr,
   locked,
   me,
   msg,
@@ -91,7 +93,7 @@ export function humanChecks() {
   if (mo >= 1 && mo <= 4) {
     const s = xi(S.hc).str;
     for (const p of squad(S.hc))
-      if (p.ce === S.yr + 1 && p.pre == null && !locked(p) && p.r >= s - 1 && rnd() < 0.04) {
+      if (p.ce === S.yr + 1 && p.pre == null && !locked(p) && kr(p) >= s - 1 && rnd() < 0.04) {
         const cs = S.cl.filter(x => x.id !== S.hc && x.d <= c.d && willing(p, x));
         if (cs.length) {
           const to = pick(cs);
@@ -263,9 +265,9 @@ export function rollover() {
             .map(x => x.r)
             .sort((a, b) => a - b),
           med = sq[sq.length >> 1] || 0;
-        if (age(p) < 33 && p.r >= med - 0.5 && rnd() < 0.85) {
+        if (age(p) < 33 && kr(p) >= med - 0.5 && rnd() < 0.85) {
           p.ce = S.yr + 3 + (rnd() < 0.5 ? 1 : 0);
-          p.w = r50(Math.max(p.w, wageFor(p.r) * DM[club(p.c).d]));
+          p.w = r50(Math.max(p.w, wageFor(kr(p)) * DM[club(p.c).d]));
         } else toFree(p, 'end');
       }
     }
@@ -305,6 +307,11 @@ export function rollover() {
       while (sq.length > 28) toFree(sq.shift(), 'rel');
     }
     budgets(x);
+  }
+  // Gems: a good season gets a player noticed; a few overlooked players become under-rated.
+  for (const p of S.pl) {
+    if (p.g && p.sa >= 15) delete p.g;
+    else if (!p.g && p.sa < 10 && gemRoll(p, S.yr)) p.g = 1.25;
   }
   for (const p of S.pl) {
     p.sa = 0;

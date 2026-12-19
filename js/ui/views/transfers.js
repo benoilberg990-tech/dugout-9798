@@ -1,4 +1,4 @@
-import { A, AT } from '../../core/data.js';
+import { A, AT, W } from '../../core/data.js';
 import {
   askOf,
   bill,
@@ -32,6 +32,17 @@ export function vTransfers() {
     inn = S.pl.filter(p => p.pre === S.hc),
     outp = squad(S.hc).filter(p => p.pre != null);
   return `<h2 class="hb">Transfers</h2><div class="pad"><p class="sum"><span>Budget <b class="v">${money(c.tb)}</b></span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span><span>${preOpen() ? 'Pre-contracts are open' : 'Pre-contracts open 1 January'}</span></p>
+<div class="tpl"><div><label for="tf-tp">Ready-made searches</label><select id="tf-tp"><option value="">Choose a search</option><optgroup label="Templates">${Object.keys(
+    TPLS
+  )
+    .map(k => `<option value="t${k}">${TPLS[k]}</option>`)
+    .join('')}</optgroup>${
+    saved().length
+      ? `<optgroup label="Your saved searches">${saved()
+          .map((x, i) => `<option value="s${i}">${esc(x.n)}</option>`)
+          .join('')}</optgroup>`
+      : ''
+  }</select></div><button class="bt" type="button" data-a="tfsave">Save this search</button></div>
 <form id="tf" class="flt">${sel(
     'tf-ty',
     'Show',
@@ -109,8 +120,7 @@ export function vTransfers() {
       ['32', '32 or under']
     ],
     f.ag
-  )}<div><label for="tf-q">Name</label><input id="tf-q" type="search" value="${esc(f.q)}" placeholder="Search" autocomplete="off"${sh ? ' disabled' : ''}></div>
-<fieldset class="afw"${sh ? ' disabled' : ''}><legend>Attribute filters</legend>${af()
+  )}<fieldset class="afw"${sh ? ' disabled' : ''}><legend>Attribute filters</legend>${af()
     .map(
       ([i, v], k) =>
         `<div class="afr"><select id="af-a${k}" aria-label="Attribute ${k + 1}">${AT.map((n, j) => `<option value="${j}"${j === i ? ' selected' : ''}>${n}</option>`).join('')}</select><select id="af-v${k}" aria-label="${i === A.inj ? 'Maximum' : 'Minimum'} for ${AT[i]}">${Array.from(
@@ -119,7 +129,7 @@ export function vTransfers() {
         )
           .map(
             x =>
-              `<option value="${x}"${x === v ? ' selected' : ''}>${i === A.inj ? x + ' or less' : x + ' or more'}</option>`
+              `<option value="${x}"${x === v ? ' selected' : ''}>${i === A.inj ? 'Max ' + x : x + '+'}</option>`
           )
           .join(
             ''
@@ -127,10 +137,39 @@ export function vTransfers() {
     )
     .join(
       ''
-    )}${af().length < 4 ? `<button class="bt" type="button" data-a="afadd">Add attribute filter</button>` : ''}</fieldset><div class="rst"><button class="bt" type="button" data-a="tfreset"${tfDef() ? ' disabled' : ''}>Reset search</button></div></form></div>
+    )}${af().length < 5 ? `<button class="bt" type="button" data-a="afadd">Add attribute filter</button>` : ''}</fieldset><div class="rst"><button class="bt" type="button" data-a="tfreset"${tfDef() ? ' disabled' : ''}>Reset search</button></div></form></div>
 <div class="pad" id="trs">${trRes()}</div>
 ${mine.length || inn.length || outp.length ? `<h2 class="hb">Your dealings</h2><div class="pad">${[...mine.map(p => [p, `Transfer listed at ${money(p.lp ?? value(p))}`]), ...inn.map(p => [p, 'Joining 1 July']), ...outp.map(p => [p, `Leaving for ${club(p.pre).nm}`])].map(([p, t]) => `<button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}<small>${t}</small></button>`).join('<br>')}</div>` : ''}`;
 }
+// Ready-made searches: a position and its five most important attributes in the match engine
+// (the weights in W), each at 12 or more. Your own saved searches (up to three) live in S.svs.
+export const TPLS = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward' };
+export const tplAttrs = pos =>
+  W[pos]
+    .map((w, i) => [w, i])
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .slice(0, 5)
+    .map(([, i]) => i);
+export const saved = () => S.svs || [];
+export function useTpl(v) {
+  const f = S.ui.tf;
+  if (v[0] === 't') {
+    f.pos = v.slice(1);
+    f.af = tplAttrs(f.pos).map(i => [i, 12]);
+    if (f.ty === 'short') f.ty = 'all';
+  } else {
+    const x = saved()[+v.slice(1)];
+    if (!x) return;
+    S.ui.tf = { ...TFD, ...JSON.parse(JSON.stringify(x.f)) };
+  }
+  S.ui.tf.n = 50;
+}
+// The search to save: the filters only, not the paging.
+export const curSearch = () => {
+  const f = JSON.parse(JSON.stringify({ ...S.ui.tf, af: af() }));
+  delete f.n;
+  return f;
+};
 export const af = () => S.ui.tf.af || (S.ui.tf.af = []);
 // Players on your shortlist who are still about (not retired, not already yours).
 const shortL = () => (S.sl || []).map(byId).filter(p => p && p.c !== S.hc);
@@ -142,12 +181,11 @@ const SORT = {
   wage: (a, b) => demand(a, me()) - demand(b, me()) || b.r - a.r
 };
 const SORTN = { r: 'ability', price: 'price', age: 'age', wage: 'wage' };
-export const TFD = { ty: 'all', so: 'r', pos: '', mx: '', mw: '', ag: '', q: '', wj: '1' },
+export const TFD = { ty: 'all', so: 'r', pos: '', mx: '', mw: '', ag: '', wj: '1' },
   tfDef = () => Object.keys(TFD).every(k => (S.ui.tf[k] ?? TFD[k]) === TFD[k]) && !af().length;
 export const afOk = p => af().every(([i, v]) => (i === A.inj ? p.a[i] <= v : p.a[i] >= v));
 export function trRes() {
   const f = S.ui.tf,
-    q = f.q.trim().toLowerCase(),
     mx = +f.mx || 0,
     // The wage he'd want from you: up to a figure, or what fits your spare wage room.
     mw = f.mw === 'fit' ? Math.max(0, me().wb - bill(S.hc)) : +f.mw || 0,
@@ -174,8 +212,7 @@ export function trRes() {
               (f.ty !== 'free' || p.c < 0) &&
               (f.ty !== 'exp' || lastYear(p)) &&
               (f.ty !== 'list' || (p.ls && p.c >= 0)) &&
-              (!ag || age(p) <= ag) &&
-              (!q || nm(p).toLowerCase().includes(q))
+              (!ag || age(p) <= ag)
           )
           .filter(p => !mx || askOf(p) <= mx)
           .filter(p => (!mw && f.mw !== 'fit') || demand(p, mc) <= mw)

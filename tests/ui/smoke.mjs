@@ -76,6 +76,38 @@ try {
     await page.click('[data-a=tfreset]');
     assert.equal(await page.locator('.afr').count(), 0);
   });
+  await step('ready-made searches: a template, save, reload and delete', async () => {
+    await page.selectOption('#tf-ty', 'all');
+    await page.selectOption('#tf-tp', 'tG');
+    assert.equal(await page.locator('.afr').count(), 5, 'the goalkeeper template sets five attributes');
+    assert.equal(await page.inputValue('#tf-pos'), 'G');
+    assert.equal(await page.locator('#tf-q').count(), 0, 'no name search');
+    await page.click('[data-a=tfsave]');
+    await page.fill('#svn', 'Keepers');
+    await page.click('#f-svs [type=submit]');
+    assert.equal(await page.evaluate(() => window.dugout.S.svs.length), 1);
+    await page.click('[data-a=tfreset]');
+    assert.equal(await page.locator('.afr').count(), 0);
+    await page.selectOption('#tf-tp', 's0');
+    assert.equal(await page.locator('.afr').count(), 5, 'the saved search comes back');
+    await page.click('[data-a=tfsave]');
+    await page.click('[data-a=tfdel][data-n="0"]');
+    assert.equal(await page.evaluate(() => window.dugout.S.svs.length), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+    await page.click('[data-a=tfreset]');
+  });
+  await step('a young player shows a potential range, an older one does not', async () => {
+    const [young, old] = await page.evaluate(() => {
+      const d = window.dugout, S = d.S, age = p => S.yr - p.by;
+      return [S.pl.find(p => p.c >= 0 && age(p) <= 19).id, S.pl.find(p => p.c >= 0 && age(p) >= 28).id];
+    });
+    const open = id => page.evaluate(i => { const d = window.dugout; d.S.ui.pid = i; d.S.ui.v = 'player'; d.render(); }, id);
+    await open(young);
+    assert.match(await page.textContent('#mn'), /Potential/);
+    await open(old);
+    assert.doesNotMatch(await page.textContent('#mn'), /Potential/);
+    await page.click('[data-v=transfers]');
+  });
   await step('player screen and history tab', async () => {
     await page.click('#trs .lk >> nth=0');
     await page.click('[data-a=ptab][data-t=hist]');
