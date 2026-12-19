@@ -279,19 +279,37 @@ try {
   await step('loans: borrow a player, see him on the squad, make one of yours available', async () => {
     await page.evaluate(() => {
       const S = window.dugout.S;
-      S.cl[S.hc].wb += 20000; // room in the wage budget
+      // Ample room in the wage budget: the world differs every run (it is seeded from the clock),
+      // and the top player on the list can earn more than a small top-up.
+      S.cl[S.hc].wb += 1e6;
       S.wk = Math.min(S.wk, 30);
     });
     await page.click('[data-v=transfers]');
     await page.click('[data-a=tfreset]').catch(() => {});
     await page.selectOption('#tf-ty', 'loan');
     assert.match(await page.textContent('#mn'), /Loan/);
-    await page.locator('.trt [data-a=pl]').first().click();
-    await page.click('[data-a=loan]');
-    await page.selectOption('#lw', '1');
-    await page.click('#f-loan [type=submit]');
-    const id = await page.evaluate(() => window.dugout.S.ui.pid);
-    assert.ok(await page.evaluate(i => !!window.dugout.S.pl.find(p => p.id === i).lo, id), 'he is on loan');
+    // Try the first few players on the list; a club may still say no (shown in #lnr).
+    let id = null;
+    const why = [];
+    for (let i = 0; i < 5 && id == null; i++) {
+      if (i) {
+        await page.click('[data-v=transfers]');
+        await page.selectOption('#tf-ty', 'loan');
+      }
+      const rows = page.locator('.trt [data-a=pl]');
+      if ((await rows.count()) <= i) break;
+      await rows.nth(i).click();
+      await page.click('[data-a=loan]');
+      await page.selectOption('#lw', '1');
+      await page.click('#f-loan [type=submit]');
+      const pid = await page.evaluate(() => window.dugout.S.ui.pid);
+      if (await page.evaluate(i => !!window.dugout.S.pl.find(p => p.id === i).lo, pid)) id = pid;
+      else {
+        why.push(await page.textContent('#lnr').catch(() => '?'));
+        await page.click('.modal [data-a=close]').catch(() => {});
+      }
+    }
+    assert.ok(id != null, `he is on loan (refusals: ${why.join(' | ')})`);
     assert.match(await page.textContent('#mn'), /On loan/);
     await page.click('[data-v=squad]');
     assert.ok(await page.locator('.tag', { hasText: 'Loan' }).count() >= 1);
