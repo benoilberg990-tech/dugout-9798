@@ -28,6 +28,14 @@ export function migrate() {
       "Every club now has a shirt sponsor. Three offers are waiting for you on the Finances screen; if you haven't chosen by the first league match of a season, the board sign the steady deal. You can also build executive boxes, better catering or a new stand there, paid for in weekly instalments."
     );
   }
+  // Careers from before the cups: they start with next season's draws (null = none this season).
+  if (S.cup === undefined) {
+    S.cup = null;
+    msg(
+      'New: cup competitions',
+      'From next season there are two cups for all 40 clubs: the League Cup, settled on the night with extra time and penalties, and the Cup, with replays. Ties are played midweek, each club keeps 45% of the gate and every round won brings prize money. The draws are made at the start of next season.'
+    );
+  }
   if (S.hv) return;
   S.hv = 1;
   const pm = t => {

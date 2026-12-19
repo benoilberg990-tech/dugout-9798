@@ -25,6 +25,7 @@ import {
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
 import { heal, summer } from './injury.js';
+import { cupIntro, cupLines, cupWeek, startCups } from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, xi } from './team.js';
 import { age, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
@@ -64,6 +65,12 @@ export function advance() {
   if (S.wk === 4) autoSpon();
   const rd = S.wk - 4,
     mw = rd >= 0 && rd < 38;
+  // Midweek cup ties first; anyone hurt in them misses Saturday.
+  if (cupWeek()) {
+    endWeek();
+    planWeek();
+    fixSel();
+  }
   if (mw) {
     setTactics(rd);
     for (const d of [0, 1]) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
@@ -137,7 +144,11 @@ export function review() {
     top = squad(S.hc).sort((a, b) => b.sg - a.sg)[0];
   msg(
     'Season review',
-    `${c.nm} finished ${ord(pos)} in the ${DIV[c.d]}.\nThe board's target was: ${S.tgtT}. ${pos <= S.tgt ? 'They are pleased.' : 'They are disappointed.'}\nThere are no gates or TV money over the summer. If nothing changes, the bank balance will be about ${money(fcast())} when the new season starts (overdraft limit ${money(-od(c))}).${c.d === 1 && pos <= 3 ? '\nPROMOTED to the Premier Division!' : ''}${c.d === 0 && pos >= 18 ? '\nRelegated to Division One.' : ''}\nChampions: ${standings(0)[0].nm} (${DIV[0]}), ${standings(1)[0].nm} (${DIV[1]}).${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
+    `${c.nm} finished ${ord(pos)} in the ${DIV[c.d]}.\nThe board's target was: ${S.tgtT}. ${pos <= S.tgt ? 'They are pleased.' : 'They are disappointed.'}\nThere are no gates or TV money over the summer. If nothing changes, the bank balance will be about ${money(fcast())} when the new season starts (overdraft limit ${money(-od(c))}).${c.d === 1 && pos <= 3 ? '\nPROMOTED to the Premier Division!' : ''}${c.d === 0 && pos >= 18 ? '\nRelegated to Division One.' : ''}\nChampions: ${standings(0)[0].nm} (${DIV[0]}), ${standings(1)[0].nm} (${DIV[1]}).${cupLines()
+      .map(l => '\n' + l)
+      .join(
+        ''
+      )}${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
   );
 }
 export function setTarget() {
@@ -205,12 +216,21 @@ export function rollover() {
     S.conf +
       (pos <= S.tgt ? 10 + (S.tgt - pos) * 2 : -5 - (pos - S.tgt) * 5) +
       (pro ? 25 : 0) -
-      (rel ? 30 : 0),
+      (rel ? 10 : 0),
     0,
     100
   );
+  // A relegated manager the board keep gets a fresh start (they decide below whether to keep you).
+  if (rel && S.conf > 0) S.conf = Math.max(S.conf, 30);
   for (const x of S.cl) if (x.pc && !--x.pc) delete x.pc;
+  // Relegation clauses: every contract at a relegated club pays 25% less.
   T[0].slice(17).forEach(x => {
+    const b0 = bill(x.id);
+    for (const p of squad(x.id)) p.w = r50(p.w * 0.75);
+    if (x.id === S.hc)
+      notes.push(
+        `Relegation clauses: every contract pays 25% less in Division One, so the wage bill falls from ${money(b0)} to ${money(bill(x.id))} a week.`
+      );
     x.pc = 2;
     x.d = 1;
     x.rep = Math.max(3, x.rep - 1);
@@ -318,11 +338,14 @@ export function rollover() {
     p.sg = 0;
     p.rt = 0;
     p.rn = 0;
+    delete p.ca;
+    delete p.cg;
   }
   S.lf = S.f;
   S.f = blankF();
   S.my = [];
   genFx();
+  startCups();
   clearKC();
   setTarget();
   if (S.conf <= 0) {
@@ -347,7 +370,9 @@ export function rollover() {
     `Welcome to the ${S.yr}/${String(S.yr + 1).slice(2)} season`,
     `${pro ? `${c.nm} are now a Premier Division club.\n` : ''}${rel ? `${c.nm} have been relegated to Division One.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
   );
-  S.ui.open = S.mid;
+  const wid = S.mid;
+  cupIntro();
+  S.ui.open = wid;
 }
 export function develop(p) {
   const ag = age(p);
@@ -402,6 +427,8 @@ export function startCareer(cid, name) {
     `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Three sponsorship offers are waiting on the Finances screen.`
   );
   S.hv = 1;
+  const wid = S.mid;
+  cupIntro();
   S.ui.v = 'inbox';
-  S.ui.open = S.mid;
+  S.ui.open = wid;
 }

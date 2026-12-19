@@ -80,7 +80,7 @@ test('a deal ends when it runs out or the club changes division, and new offers 
   assert.equal(me().sp, undefined);
   assert.equal(S.so.length, 3);
   for (const id of moved) if (id !== cid) assert.equal(club(id).sp.d, club(id).d, 'a new deal at the new level');
-  assert.ok(S.msg[0].b.includes('Three sponsorship offers are waiting'));
+  assert.ok(S.msg.find(m => m.t.startsWith("Welcome to the")).b.includes("Three sponsorship offers are waiting"));
 });
 
 test('relegated clubs get parachute payments for two seasons, and the limit steps down in the first', () => {

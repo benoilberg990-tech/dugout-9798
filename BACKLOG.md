@@ -20,8 +20,11 @@ change the golden test on purpose (see CLAUDE.md).
 4. **Morale.** Driven by results, playing time, being transfer listed, contract talks and
    Influence of the captain. Feeds into match ratings and performance.
 5. **Loans.** Loan players in and out, wage split, recall clause, loan listing.
-6. **Cup competitions.** A knockout cup for both divisions (replays, giant-killings, gate split)
-   and a league cup. Fixtures fitted into midweeks.
+6. ~~**Cup competitions.**~~ Done: the League Cup (extra time and penalties on the night) and the
+   Cup (replays), all 40 clubs, a preliminary round for the 16 smallest Division One clubs, ties on
+   the Wednesday before a league match, 45% of the gate to each club, prize money per round, board
+   and reputation effects. Left for later: a neutral venue for finals, the Cup final after the last
+   league match (it is played in the last league week), cup-tied players, and a separate cup team.
 7. **Match commentary.** CM-style text commentary minute by minute, built from match events
    (chances, goals, cards, injuries) rather than invented after the result.
 
@@ -35,18 +38,20 @@ change the golden test on purpose (see CLAUDE.md).
   instant; replies by the next week, CM-style, were considered and left out for phone pace.
   Clubs accept down to about 83% of the asking price because fees are rounded.
 - Cards and suspensions (uses Aggression).
-- Premier Division clubs build up too much cash over several seasons (the richest reach
-  £30m+ by season four, about 10% more since every club has a sponsor). Needs a money sink:
-  wage inflation, ground costs or spending AI.
-- Finances, left from the finance work: board confidence falls to about 10-20 after a
-  relegation, so a relegated club past its limit is sacked within weeks even with the
-  parachute. Contracts have no relegation clause, so Premier wages stay in Division One.
-  AI clubs don't build. The forecast leaves out win bonuses and future signings.
+- Premier Division clubs build up too much cash over several seasons (the richest average
+  £43m by season four and reach £55m; sponsors added about 10%, cups about 10% more). Needs a
+  money sink: wage inflation, ground costs or spending AI. The balance test's ceiling was raised
+  to £60m with the cups.
+- Finances, left from the finance work: AI clubs don't build. (Done with the cups: a relegated
+  manager the board keep starts on 30 confidence or more, and every contract has a relegation
+  clause of 25%.) The forecast leaves out win bonuses and future signings.
 - AI clubs should sell surplus players and manage wages, not only buy.
 - Board: ask for more money. (Ground expansion and earlier overdraft warnings are done.)
-- Scouting: hide other clubs' attributes until scouted (currently all visible, as in CM).
+- ~~Scouting help.~~ Done: position templates, saved searches, hidden gems (1 in 100) and a
+  potential range for young players. Still open: hide other clubs' attributes until scouted
+  (currently all visible, as in CM).
 - A third division, so careers can start lower. Ben raised it after yo-yoing between the two
-  divisions; it was left for its own feature because the yo-yo comes from the gap between them.
+  divisions; agreed as its own feature after the cups (about the same size of job).
 
 - Forwards have no side, so 4-2-4's wingers and 4-3-3's wide forwards cost nothing out of
   place. Giving forwards a side would fix it but changes world generation.

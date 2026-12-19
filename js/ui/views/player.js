@@ -70,6 +70,7 @@ export function vPlayer() {
       half(pr[0]) === half(pr[1]) ? stars(pr[1]) : `${stars(pr[0])}<span class="pto">to</span>${stars(pr[1])}`
     ]);
   kv.push(['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
+  if (p.ca) kv.push(['Cups this season', `${p.ca} apps, ${p.cg || 0} goals`]);
   if (formOf(p)) kv.push(['Form', formOf(p)]);
   if (p.pre != null) kv.push(['Next club', club(p.pre).nm + ' (1 July)']);
   let b = [];

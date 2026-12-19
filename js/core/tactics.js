@@ -55,3 +55,9 @@ export function setTactics(rd) {
       if (a !== S.hc) aiTactics(a, -g, rd);
     }
 }
+// Tactics for one cup tie (salt stands in for the league round in the mentality threshold).
+export function tieTactics(h, a, salt) {
+  const g = strOf(h) - strOf(a) + HOMEADV;
+  if (h !== S.hc) aiTactics(h, g, 100 + salt);
+  if (a !== S.hc) aiTactics(a, -g, 100 + salt);
+}

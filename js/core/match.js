@@ -7,7 +7,7 @@ import { bench, benchFor, effAt, lineup } from './team.js';
 import { mtOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 
-export function rateGame(X, O, gf, ga, sc, side) {
+export function rateGame(X, O, gf, ga, sc, side, lg = true) {
   const res = gf > ga ? 0.5 : gf === ga ? 0 : -0.4;
   let best = null;
   for (const s of X.xi) {
@@ -26,8 +26,10 @@ export function rateGame(X, O, gf, ga, sc, side) {
     v = Math.round(clamp(v, 3, 10) * 10) / 10;
     (p.mr || (p.mr = [])).push(v);
     if (p.mr.length > 5) p.mr.shift();
-    p.rt = (p.rt || 0) + Math.round(v * 10);
-    p.rn = (p.rn || 0) + 1;
+    if (lg) {
+      p.rt = (p.rt || 0) + Math.round(v * 10);
+      p.rn = (p.rn || 0) + 1;
+    }
     if (!best || v > best[1]) best = [p, v];
   }
   return best;
@@ -80,7 +82,8 @@ export function crowdEst(c, o) {
     big = o ? (o.rep - c.rep) * 0.012 : 0;
   return base(c) * (1 + form + big) * Math.pow(PRICE[c.d] / c.tp, 1.3);
 }
-export const crowd = (c, o) => Math.round(clamp(crowdEst(c, o) * (0.94 + rnd() * 0.12), 800, c.cap));
+export const crowd = (c, o, f = 1) =>
+  Math.round(clamp(crowdEst(c, o) * f * (0.94 + rnd() * 0.12), 800, c.cap));
 // Expected goals for the home and away sides, from the rating gap, both shapes and both
 // mentalities.
 export function expGoals(df, fh, fa, mh, ma) {
@@ -126,7 +129,40 @@ function hurt(o, i, m) {
   } else o.now[i] = { ...sl, p: null, eff: 0 };
   o.inj.push([p, w, m, sub]);
 }
-export function play(h, a, rd, d) {
+// A penalty shoot-out: five each, then sudden death. The best finishers on the pitch take them;
+// a good goalkeeper saves more. Returns [home, away] penalties scored.
+export function shootout(sd) {
+  const takers = sd.map(o =>
+      o.now
+        .filter(s => s.p && s.pos !== 'G')
+        .map(s => s.p)
+        .sort((x, y) => y.a[A.sho] + y.a[A.set] - (x.a[A.sho] + x.a[A.set]))
+    ),
+    keeper = sd.map(o => o.now.find(s => s.p && s.pos === 'G')?.p),
+    goes = (k, i) => {
+      const t = takers[k][i % Math.max(1, takers[k].length)],
+        g = keeper[1 - k],
+        q = t ? (t.a[A.sho] + t.a[A.set]) / 2 : 8;
+      return t && rnd() < clamp(0.76 + (q - 12) * 0.012 - (g ? (g.a[A.ref] - 12) * 0.012 : -0.1), 0.5, 0.92);
+    },
+    p = [0, 0];
+  for (let i = 0; i < 5; i++) {
+    for (const k of [0, 1]) {
+      p[k] += goes(k, i) ? 1 : 0;
+      const left = [4 - i, 4 - i + (k === 0 ? 1 : 0)]; // kicks still to take
+      if (p[0] + left[0] < p[1] || p[1] + left[1] < p[0]) return p;
+    }
+  }
+  for (let i = 5; p[0] === p[1]; i++) {
+    p[0] += goes(0, i) ? 1 : 0;
+    p[1] += goes(1, i) ? 1 : 0;
+  }
+  return p;
+}
+// A league match (cup missing) or a cup tie (cup = { et: extra time and penalties if level,
+// f: crowd compared with a league match }). Cup ties leave the table alone, give each club 45% of
+// the gate (10% goes to the competition) and count apart from league games.
+export function play(h, a, rd, d, cup) {
   const fh = fmOf(club(h)),
     fa = fmOf(club(a)),
     mh = mtOf(club(h)),
@@ -164,13 +200,47 @@ export function play(h, a, rd, d) {
     hurt(sd[k], i, m);
   }
   period(90);
+  let et = false,
+    pen = null;
+  if (cup && cup.et && hg === ag) {
+    et = true;
+    period(120);
+    if (hg === ag) pen = shootout(sd);
+  }
   sc.sort((x, y) => x[1] - y[1]);
   const H = { xi: sd[0].played, str: sd[0].X.str },
     A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
     ca = club(a),
-    att = crowd(ch, ca),
+    att = crowd(ch, ca, cup ? cup.f : 1),
     gate = Math.round(att * (ch.tp + (h === S.hc && S.gr ? S.gr.ct * 1.5 : 0)));
+  const mom = (b1, b2) => (!b1 ? b2 : !b2 ? b1 : b1[1] >= b2[1] ? b1 : b2);
+  if (cup) {
+    const half = Math.round(gate * 0.45);
+    ch.bal += half;
+    ca.bal += half;
+    if (h === S.hc || a === S.hc) S.f.cg = (S.f.cg || 0) + half;
+    for (const X of [H, A]) for (const s of X.xi) if (s.p) s.p.ca = (s.p.ca || 0) + 1;
+    for (const [pid] of sc) {
+      const p = byId(pid);
+      if (p) p.cg = (p.cg || 0) + 1;
+    }
+    const m = mom(rateGame(H, A, hg, ag, sc, 0, false), rateGame(A, H, ag, hg, sc, 1, false));
+    if (h === S.hc || a === S.hc) physio(sd[h === S.hc ? 0 : 1].inj, club(h === S.hc ? a : h).nm);
+    return {
+      h,
+      a,
+      hg,
+      ag,
+      et,
+      pen,
+      att,
+      gate: half,
+      mom: m ? [nm(m[0]), m[1], m[0].c] : null,
+      sc: sc.map(([pid, mi, s]) => [byId(pid)?.l || 'Own goal', mi, s]),
+      inj: sd.flatMap((o, k) => o.inj.map(([p, w, mi, sub]) => [p.l, mi, sub ? sub.l : null, k]))
+    };
+  }
   ch.bal += gate;
   tab(ch, hg, ag);
   tab(ca, ag, hg);
@@ -182,7 +252,7 @@ export function play(h, a, rd, d) {
   }
   const b1 = rateGame(H, A, hg, ag, sc, 0),
     b2 = rateGame(A, H, ag, hg, sc, 1),
-    mom = !b1 ? b2 : !b2 ? b1 : b1[1] >= b2[1] ? b1 : b2;
+    mom1 = mom(b1, b2);
   S.res[d][rd].push([h, a, hg, ag]);
   if (h === S.hc || a === S.hc) {
     S.my[rd] = {
@@ -191,7 +261,7 @@ export function play(h, a, rd, d) {
       hg,
       ag,
       att,
-      mom: mom ? [nm(mom[0]), mom[1], mom[0].c === S.hc] : null,
+      mom: mom1 ? [nm(mom1[0]), mom1[1], mom1[0].c === S.hc] : null,
       sc: sc.map(([pid, m, s]) => [byId(pid)?.l || 'Own goal', m, s, pid]),
       inj: sd.flatMap((o, k) =>
         o.inj.map(([p, w, m, sub]) => [p.l, m, sub ? sub.l : null, k, p.id, sub ? sub.id : null])

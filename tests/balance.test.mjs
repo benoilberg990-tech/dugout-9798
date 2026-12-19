@@ -58,8 +58,10 @@ for (const seed of [1, 2]) {
         assert.ok(p.a.every(v => Number.isInteger(v) && v >= 1 && v <= 20), `${tag}: attributes for ${p.f} ${p.l}`);
       }
       // Known issue (BACKLOG): top Premier clubs build up cash. This ceiling catches a runaway.
+      // Raised from £50m with the cups: they bring the richest club about £1.1m a season (10% of
+      // its profit), and main already reached £49.7m without them.
       const richest = Math.max(...S.cl.filter(c => c.d === 0).map(c => c.bal));
-      assert.ok(richest < 50e6, `${tag}: richest Premier club has £${(richest / 1e6).toFixed(1)}m`);
+      assert.ok(richest < 60e6, `${tag}: richest Premier club has £${(richest / 1e6).toFixed(1)}m`);
     });
   });
 }

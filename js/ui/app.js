@@ -12,6 +12,7 @@ import {
   topUp,
   unlist
 } from '../core/market.js';
+import { CUP, midweek, myNext, venue } from '../core/cup.js';
 import { PJ, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
 import { standings } from '../core/match.js';
 import {
@@ -94,6 +95,12 @@ export function render() {
     const f = S.fx[c.d][nr].find(m => m.includes(S.hc));
     const h = f[0] === S.hc;
     nx = `Next: <b>${esc(club(h ? f[1] : f[0]).nm)} (${h ? 'H' : 'A'})</b> · ${fmtD(wkDate(S.yr, S.wk + 1))}`;
+  }
+  // A cup tie on the Wednesday before goes first.
+  const cn = myNext();
+  if (cn && cn.wk === S.wk + 1) {
+    const [h, a] = venue(cn.t);
+    nx = `Next: <b>${esc(club(h === S.hc ? a : h).nm)} (${h === S.hc ? 'H' : 'A'})</b> · ${CUP[cn.k].sn} · ${fmtD(midweek(cn.wk))}${nx.startsWith('Next: ') ? `<br>Then ${nx.slice(6)}` : ''}`;
   }
   $('#nx').innerHTML = nx;
   {
@@ -346,7 +353,7 @@ document.addEventListener('click', e => {
       render();
       break;
     case 'tdiv':
-      S.ui.td = +b.dataset.d;
+      S.ui.td = /^[cl]$/.test(b.dataset.d) ? b.dataset.d : +b.dataset.d;
       render();
       break;
     case 'topup':

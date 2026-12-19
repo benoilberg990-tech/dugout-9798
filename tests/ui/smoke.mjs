@@ -223,6 +223,26 @@ try {
     assert.ok((await S()).msg.some(m => /\(.+ is injured\)/.test(m.b)), 'you were told who replaced him');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
   });
+  await step('cups: the table tabs, your ties on the fixtures and the cups message', async () => {
+    await page.click('[data-v=table]');
+    await page.click('[data-a=tdiv][data-d="l"]');
+    assert.match(await page.textContent('#mn'), /Preliminary round/);
+    assert.match(await page.textContent('.hb'), /League Cup/);
+    await page.click('[data-a=tdiv][data-d="c"]');
+    assert.match(await page.textContent('#mn'), /Preliminary round/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+    await page.click('[data-v=fixtures]');
+    const mine = await page.evaluate(() => {
+      const S = window.dugout.S;
+      return ['l', 'c'].some(k => S.cup[k].rd.some(r => r.some(t => t.h === S.hc || t.a === S.hc)));
+    });
+    if (mine) assert.match(await page.textContent('#mn'), /Cup, /);
+    assert.ok(await page.evaluate(() => window.dugout.S.msg.some(m => m.t === 'The cups')));
+    if (await page.evaluate(() => window.dugout.S.f.cg > 0)) {
+      await page.click('[data-v=finances]');
+      assert.match(await page.textContent('#mn'), /Cup gates/);
+    }
+  });
   await step('table, fixtures, inbox and game screens', async () => {
     for (const v of ['table', 'fixtures', 'inbox', 'game']) await page.click(`[data-v=${v}]`);
     await page.click('[data-a=tdiv][data-d="0"]').catch(() => {});
