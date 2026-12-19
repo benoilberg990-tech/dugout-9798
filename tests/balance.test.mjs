@@ -36,7 +36,7 @@ for (const seed of [1, 2]) {
         const gpg = res.reduce((t, r) => t + r[2] + r[3], 0) / res.length;
         assert.ok(gpg > 2.2 && gpg < 3.2, `${tag}: goals per game ${gpg.toFixed(2)} in division ${d}`);
         const homeWins = res.filter(r => r[2] > r[3]).length / res.length;
-        // Floor 0.36: 0.37 had already appeared in Division One across 16 worlds before this change.
+        // Floor 0.36: 0.37 had already appeared in the 16-world sweep made for Division Two.
         assert.ok(homeWins > 0.36 && homeWins < 0.56, `${tag}: home win share ${homeWins.toFixed(2)}`);
         const t = standings(d);
         // Ceiling 110: over 16 worlds x 4 seasons, one Division One club in about 50 runs away
