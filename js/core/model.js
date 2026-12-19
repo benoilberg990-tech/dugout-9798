@@ -7,6 +7,13 @@ import { age, fmtD, money, now, roundFee } from './util.js';
 export const showA = p => AT.map((n, i) => i).filter(i => p.p === 'G' || !GKONLY.includes(i));
 export const settle = p =>
   p.js === S.yr && !HOME.includes(p.n) ? clamp((12 - p.a[A.adp]) * 0.05, 0, 0.45) : 0;
+// Morale (p.mo, 1-20, missing = 10): at the extremes it adds or takes off MOR.eff of ability in
+// a match. The rules that move it are in morale.js.
+export const MOR = { eff: 0.5, vlow: 5 };
+export const moOf = p => p.mo ?? 10;
+export const moEff = p => (p.mo == null ? 0 : clamp((p.mo - 10) / 10, -1, 1) * MOR.eff);
+export const moWord = mo =>
+  mo >= 16 ? 'Superb' : mo >= 12.5 ? 'Good' : mo >= 8 ? 'Fine' : mo >= MOR.vlow ? 'Low' : 'Very low';
 export const fmOf = c => (FM[c.fm] ? c.fm : '4-4-2');
 export const club = id => S.cl[id],
   me = () => S.cl[S.hc],
@@ -55,6 +62,10 @@ export function toFree(p, w) {
   delete p.lp;
   delete p.lw;
   delete p.jd;
+  delete p.mo;
+  delete p.mx;
+  delete p.mq;
+  delete p.tq;
   clearKC();
 }
 export const avgR = p => (p.rn ? p.rt / p.rn / 10 : 0),

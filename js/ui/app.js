@@ -14,6 +14,7 @@ import {
 } from '../core/market.js';
 import { CUP, midweek, myNext, venue } from '../core/cup.js';
 import { poOf } from '../core/playoff.js';
+import { answerReq } from '../core/morale.js';
 import { PJ, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
 import { standings } from '../core/match.js';
 import {
@@ -323,6 +324,15 @@ document.addEventListener('click', e => {
     case 'lacc': {
       const m = S.msg.find(x => x.id === id);
       loanAccept(m);
+      save();
+      render();
+      break;
+    }
+    case 'tlist':
+    case 'tref': {
+      const m = S.msg.find(x => x.id === id),
+        q = byId(m.act.pid);
+      answerReq(m, a === 'tlist' ? 'list' : 'refuse', listFor, q ? value(q) : 0);
       save();
       render();
       break;

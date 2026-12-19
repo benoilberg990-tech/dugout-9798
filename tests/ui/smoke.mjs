@@ -276,6 +276,29 @@ try {
     await page.click('#f-mgr [type=submit]');
     assert.match(await page.textContent('header'), /Manager: Sam Holt/);
   });
+  await step('morale: squad and player screen, a transfer request with List and Refuse', async () => {
+    await page.click('[data-v=squad]');
+    assert.match(await page.textContent('.sum'), /Morale (Superb|Good|Fine|Low|Very low)/);
+    // Two unhappy players about to ask to leave.
+    const ids = await page.evaluate(() => {
+      const S = window.dugout.S, q = S.pl.filter(p => p.c === S.hc && !p.lo && !p.ls && !p.iw).slice(-2);
+      for (const p of q) { p.mo = 1; p.mq = 2; p.a[3] = 1; delete p.tq; }
+      return q.map(p => p.id);
+    });
+    await page.click(`[data-a=pl][data-id="${ids[0]}"]`);
+    assert.match(await page.textContent("#mn"), /Morale\s*Very low/);
+    await page.click('#go');
+    while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
+    await page.click('[data-v=inbox]');
+    for (const [k, id] of [['tlist', ids[0]], ['tref', ids[1]]]) {
+      const mid = await page.evaluate(pid => window.dugout.S.msg.find(m => m.act && m.act.k === 'treq' && m.act.pid === pid).id, id);
+      await page.click(`[data-a=msg][data-id="${mid}"]`);
+      await page.click(`[data-a=${k}][data-id="${mid}"]`);
+    }
+    const [l, r] = await page.evaluate(ids => ids.map(id => window.dugout.S.pl.find(p => p.id === id)), ids);
+    assert.ok(l.ls && !r.ls, 'listed one, refused the other');
+    assert.ok(r.tq, 'no new request for a while');
+  });
   await step('loans: borrow a player, see him on the squad, make one of yours available', async () => {
     await page.evaluate(() => {
       const S = window.dugout.S;

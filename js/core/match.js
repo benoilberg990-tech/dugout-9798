@@ -3,6 +3,7 @@ import { base, byId, club, fmOf, me, msg, nm } from './model.js';
 import { clamp, gauss, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
+import { moMatch } from './morale.js';
 import { physio, injure, length, risk } from './injury.js';
 import { bench, benchFor, effAt, lineup } from './team.js';
 import { mtOf, weekXI } from './tactics.js';
@@ -240,6 +241,12 @@ export function play(h, a, rd, d, cup) {
     const m = mom(rateGame(H, A, hg, ag, sc, 0, false), rateGame(A, H, ag, hg, sc, 1, false));
     if (h === S.hc || a === S.hc) physio(sd[h === S.hc ? 0 : 1].inj, club(h === S.hc ? a : h).nm);
     discipline(sd, [h, a], [ca.nm, ch.nm]);
+    moMatch(
+      [h, a],
+      sd.map(o => ({ played: o.played, cap: o.X.cap })),
+      [hg, ag],
+      cup.po ? null : [ch.d, ca.d]
+    );
     return {
       h,
       a,
@@ -287,6 +294,12 @@ export function play(h, a, rd, d, cup) {
     physio(sd[h === S.hc ? 0 : 1].inj, club(h === S.hc ? a : h).nm);
   }
   discipline(sd, [h, a], [ca.nm, ch.nm]);
+  moMatch(
+    [h, a],
+    sd.map(o => ({ played: o.played, cap: o.X.cap })),
+    [hg, ag],
+    null
+  );
 }
 // A sponsor's win bonus (the deal every AI club signs, and one of yours to choose from).
 function winBonus(c) {

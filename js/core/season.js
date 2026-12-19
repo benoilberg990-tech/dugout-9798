@@ -1,6 +1,6 @@
 import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, theDiv, TV, W } from './data.js';
 import { poWeek, poWinner, startPo } from './playoff.js';
-import { aiSurplus, aiWeek, bidsForMe, overW, pending } from './market.js';
+import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
 import { play, standings } from './match.js';
 import {
   base,
@@ -28,6 +28,7 @@ import {
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardSummer } from './cards.js';
+import { moWeek } from './morale.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
 import { cupIntro, cupLines, cupWeek, startCups } from './cup.js';
@@ -84,6 +85,7 @@ export function advance() {
   }
   endWeek();
   heal();
+  moWeek(listAt);
   for (const c of S.cl) weekly(c, mw);
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';

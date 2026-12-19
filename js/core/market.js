@@ -20,12 +20,14 @@ import {
   willing,
   yrsPref,
   kr,
+  moEff,
   rich,
   wageFor,
   wkAbs
 } from './model.js';
 import { clamp, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
+import { MO, push } from './morale.js';
 import { clearKC, key, xi } from './team.js';
 import { age, fmtD, money, now, roundFee } from './util.js';
 
@@ -71,15 +73,22 @@ export function complete(p, to, fee, w, y) {
   delete p.pw;
   delete p.lp;
   delete p.py;
+  // A new club: he starts happy, with any old grievance forgotten.
+  p.mo = MO.start;
+  p.mx = 'new';
+  delete p.mq;
+  delete p.tq;
   clearKC();
 }
+// A starter's strength in his slot without his morale: AI clubs buy on ability, not mood.
+const base0 = s => (s.p ? s.eff - moEff(s.p) : s.eff);
 // One AI club (c, or one picked at random) tries to sign someone better than its weakest starter.
 export function aiBuy(c0) {
   const cs = c0 ? [c0] : S.cl.filter(c => c.id !== S.hc && c.tb >= 40000 && c.bal > -od(c) * 0.5);
   if (!cs.length || (c0 && (c0.tb < 40000 || c0.bal <= -od(c0) * 0.5))) return null;
   const c = c0 || pick(cs),
     X = xi(c.id),
-    wk = X.xi.slice().sort((x, y) => x.eff - y.eff)[0],
+    wk = X.xi.slice().sort((x, y) => base0(x) - base0(y))[0],
     sq = squad(c.id),
     out = sq.length >= 22 ? sq.filter(x => x.p === wk.pos && !x.lo).sort((a, b) => a.r - b.r)[0] : null,
     room = c.wb * 1.05 - bill(c.id) + (out ? out.w : 0);
@@ -95,7 +104,7 @@ export function aiBuy(c0) {
       p.c === c.id ||
       p.c === S.hc ||
       p.pre != null ||
-      kr(p) < wk.eff + 1 ||
+      kr(p) < base0(wk) + 1 ||
       age(p) > 32
     )
       continue;
@@ -124,7 +133,7 @@ export function aiBuy(c0) {
 const FREECUT = 0.75;
 export function aiFree(c) {
   const X = xi(c.id),
-    wk = X.xi.slice().sort((x, y) => x.eff - y.eff)[0];
+    wk = X.xi.slice().sort((x, y) => base0(x) - base0(y))[0];
   // Within the wage budget, unless the squad is too thin to wait (then the cheapest will do). A
   // free agent takes up to a quarter less to find a club.
   const room = c.wb * 1.05 - bill(c.id),
@@ -144,7 +153,10 @@ export function aiFree(c) {
 // releases him; gap: weeks between such releases; max: squad size a buyer must be under.
 export const SELL = { keep: 22, bench: 7, young: 2, sale: 0.15, wait: 6, gap: 8, max: 28, over: 1.05 };
 export function listAt(p) {
-  if (!p.ls) p.lw = wkAbs();
+  if (!p.ls) {
+    p.lw = wkAbs();
+    push(p, -MO.list, 'list');
+  }
   p.ls = true;
 }
 // Can't pay its way: wage bill above what the club earns at ordinary crowds.
@@ -202,7 +214,7 @@ function aiSales() {
     weakAt = (c, pos) => {
       if (!weak.has(c.id)) {
         const m = {};
-        for (const s of xi(c.id).xi) m[s.pos] = Math.min(m[s.pos] ?? 99, s.eff);
+        for (const s of xi(c.id).xi) m[s.pos] = Math.min(m[s.pos] ?? 99, base0(s));
         weak.set(c.id, m);
       }
       return weak.get(c.id)[pos] ?? 99;
@@ -381,11 +393,13 @@ export function bidCounter(m, v) {
 // Transfer listing one of your players at an asking price, never below half his value.
 export const minPrice = p => roundFee(value(p) / 2);
 export function listFor(p, price) {
+  if (!p.ls) push(p, -MO.list, 'list');
   p.ls = true;
   p.lp = Math.max(minPrice(p), roundFee(price));
   clearKC();
 }
 export function unlist(p) {
+  if (p.ls) push(p, MO.unlist, 'unlist');
   p.ls = false;
   delete p.lw;
   delete p.lp;
@@ -428,6 +442,7 @@ export function negotiate(w, y) {
   if (g.tries >= 3) {
     S.ng = null;
     p.nx = S.yr;
+    if (ren) push(p, -MO.talks, 'talks');
     return { k: 'walk', p, ren };
   }
   return { k: 'counter', close, ask: r50(Math.max(fl, (w + dm) / 2)), dm, far, pref };
@@ -437,6 +452,7 @@ export function sign(w, y) {
     p = byId(g.pid);
   S.ng = null;
   if (g.k === 'renew') {
+    push(p, MO.ctr, 'ctr');
     p.w = w;
     p.ce = S.yr + 1 + y;
     msg(
