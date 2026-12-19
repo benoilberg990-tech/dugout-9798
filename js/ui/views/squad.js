@@ -1,4 +1,4 @@
-import { A, BENCH, DIV, FM, HOMEADV, LINE, MT, PN } from '../../core/data.js';
+import { A, BENCH, DIV, FM, HOMEADV, LINE, MT, PN, theDiv } from '../../core/data.js';
 import { bill, club, fmOf, fmtR, lastYear, me, nm, posS, squad } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { backOn } from '../../core/injury.js';
@@ -62,7 +62,7 @@ export function vSquad() {
     f = nr >= 0 && nr < 38 ? S.fx[c.d][nr].find(m => m.includes(S.hc)) : null,
     nx = f ? { h: f[0] === S.hc, o: club(f[0] === S.hc ? f[1] : f[0]) } : null;
   if (nx) nx.s = xi(nx.o.id).str;
-  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in the ${DIV[c.d]}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
+  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in ${theDiv(c.d)}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
     FM
   )
     .map(

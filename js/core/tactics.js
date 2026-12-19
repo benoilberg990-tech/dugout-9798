@@ -48,7 +48,7 @@ export function aiTactics(cid, gap, rd) {
 }
 // Choose tactics for every AI club playing in round rd. Run after planWeek().
 export function setTactics(rd) {
-  for (const d of [0, 1])
+  for (let d = 0; d < S.fx.length; d++)
     for (const [h, a] of S.fx[d][rd]) {
       const g = strOf(h) - strOf(a) + HOMEADV;
       if (h !== S.hc) aiTactics(h, g, rd);

@@ -35,9 +35,15 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
     weekly), each week's money (`weekly`), what the club can afford (`afford`) and the summer
     forecast (`fcast`). Keep `fcast` in step with `weekly` and the prize money in `rollover`.
   - `cup.js` the League Cup and the Cup: draws, midweek ties (`cupWeek`, played before the
-    league round, so the week's elevens are rebuilt after it), prize money, messages.
-  - `season.js` the week (`advance`), board, summer rollover (relegation clauses: 25% off every
-    contract at a relegated club), development, `startCareer`.
+    league round, so the week's elevens are rebuilt after it), prize money, messages. Seven
+    rounds for 60 clubs: the 40 below the Premier Division play the first round, Premier clubs
+    wait in `wt` and join when the lowest-ranked (`lowest`) have cut the field to 32. A cup
+    begun before Division Two has six rounds and no `n`; use `fin`, `rnOf`, `wkOf`, `pzOf`, never
+    the round arrays directly.
+  - `season.js` the week (`advance`), board, summer rollover (three up and three down between
+    each pair of divisions; relegation clauses: 25% off every contract at a relegated club;
+    forms Division Two for older saves, electing its three strongest clubs), development,
+    `startCareer`.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -55,7 +61,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
    or get an upgrade step in `migrate()`. If a change truly can't be upgraded, bump the version,
    change the key, and tell the player on the new game screen.
 3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.38-0.56,
-   champions on 65-110 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents.
+   champions on 65-110 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents, all in
+   each of the three divisions; the richest Premier club under £60m.
    If a feature moves these on purpose, adjust the range and explain why in the commit.
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
@@ -82,7 +89,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   wage demands and AI clubs use `kr(p)` (`r - g`); his stars show `r`. About 1 in 100 players,
   rolled with `gemRoll`; the discount ends after a season of 15+ league games. The player screen
   shows a potential range (`potRange`) up to age 23.
-- Club: `d` division (0 Premier, 1 Division One), `rep` reputation, `bal` bank balance,
+- Divisions: 0 Premier, 1 Division One, 2 Division Two, 20 clubs each (`DIV`; `theDiv(d)` in a
+  sentence). Loop with `divs()` or `S.fx.length`, never `[0, 1]`. Money steps down by division:
+  `TV`, `DM` (wages), `PRICE`, `PZ` (prize money a place), `runC`, `comm`, crowds. New careers
+  start at one of the five smallest Division Two clubs. Parachute payments are for Division One
+  only. Free agents come from all three levels (`genFree`).
+- Club: `d` division, `rep` reputation (1-20), `bal` bank balance,
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
   `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts],
   `sp` sponsor deal `{k: f/w/t, w weekly, b bonus, y last season, d division, nm}` (missing =
@@ -94,10 +106,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
   `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
   `S.sl` your shortlist (player ids, missing = empty),
-  `S.cup` this season's cups `{yr, l: {rd}, c: {rd}}`: `rd[i]` round i's ties `{h, a, r, w}`, `r` the
+  `S.cup` this season's cups `{yr, n, l: {rd, wt}, c: {rd, wt}}` (`n` 7 rounds; `wt` clubs still to
+  join): `rd[i]` round i's ties `{h, a, r, w}`, `r` the
   matches played `{h, hg, ag, et, pen, wk, g}`, `w` the winner (missing or null = no cups until
   next summer; see `migrate`),
   `S.svs` your saved transfer searches (up to three `{n, f}`, missing = none),
+  `S.d2n` told that Division Two is coming (older saves only),
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

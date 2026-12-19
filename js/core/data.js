@@ -1,7 +1,8 @@
 export const DAY = 864e5,
-  TV = [90000, 12000],
-  DM = [1.5, 0.9],
-  PRICE = [16, 11],
+  TV = [90000, 12000, 4000],
+  DM = [1.5, 0.9, 0.47],
+  PRICE = [16, 11, 7],
+  PZ = [1e5, 1e4, 3e3], // prize money per place above the bottom
   WRATE = 52;
 export const AT = [
   'Adaptability',
@@ -98,7 +99,9 @@ export const GKONLY = [A.han, A.ref],
   HOME = ['ENG', 'SCO', 'IRL', 'WAL'];
 export const PN = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward' },
   SN = { L: 'Left', C: 'Centre', R: 'Right' };
-export const DIV = ['Premier Division', 'Division One'];
+export const DIV = ['Premier Division', 'Division One', 'Division Two'];
+// For a sentence: 'the Premier Division', but plain 'Division One'.
+export const theDiv = d => (d === 0 ? 'the ' : '') + DIV[d];
 // a and c multiply the goals a side scores and concedes. Shape is chosen mainly for how the
 // players fit; these nudge games towards more or fewer goals.
 export const FM = {
@@ -225,6 +228,28 @@ export const CN = [
     'Hollins Bay',
     'Ivelstone Town',
     'Kestrelmoor Rovers'
+  ],
+  [
+    'Lanchester Rovers',
+    'Millbrook Town',
+    'Netherby United',
+    'Overstrand Athletic',
+    'Parkfield Albion',
+    'Rushby Town',
+    'Saltmarsh United',
+    'Thornleigh Rovers',
+    'Underwood City',
+    'Wexcombe Vale',
+    'Askerton Town',
+    'Barnwell Athletic',
+    'Coldridge United',
+    'Durnford Rovers',
+    'Elmstead Town',
+    'Foxhill Albion',
+    'Greyholme United',
+    'Harbridge Town',
+    'Inchmoor Athletic',
+    'Kelsall Borough'
   ]
 ];
 export const KITS = [

@@ -1,7 +1,7 @@
-import { CUP, KEYS, RN, midweek, on, tieWeek, venue } from '../../core/cup.js';
-import { DIV } from '../../core/data.js';
+import { CUP, KEYS, midweek, on, rnOf, tieWeek, venue, wkOf } from '../../core/cup.js';
+import { DIV, theDiv } from '../../core/data.js';
 import { standings } from '../../core/match.js';
-import { club, me } from '../../core/model.js';
+import { club, divs, me } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { fmtD, now, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
@@ -18,8 +18,8 @@ function vCup(k) {
   return (
     rd
       .map((ties, i) => {
-        const wk = CUP[k].w[i];
-        return `<h3 class="cuph">${RN[i][0].toUpperCase() + RN[i].slice(1)} <span class="mut small">${fmtD(midweek(wk))}</span></h3><table class="cupt"><tbody>${ties
+        const wk = wkOf(k, i);
+        return `<h3 class="cuph">${rnOf(i)[0].toUpperCase() + rnOf(i).slice(1)} <span class="mut small">${fmtD(midweek(wk))}</span></h3><table class="cupt"><tbody>${ties
           .map(t => {
             const me = t.h === S.hc || t.a === S.hc ? 'me' : '',
               rs = t.r || [];
@@ -38,15 +38,14 @@ export function vTable() {
     cup = d === 'c' || d === 'l',
     t = cup ? [] : standings(d),
     tabs = [
-      [0, DIV[0]],
-      [1, DIV[1]],
+      ...divs().map(x => [x, DIV[x]]),
       ...KEYS.slice()
         .reverse()
         .map(k => [k, CUP[k].n])
     ];
   const head = `<h2 class="hb">${cup ? CUP[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
-  return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d === 1 && i < 3 ? 'zp' : d === 0 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${d === 1 ? 'Top three go up to the Premier Division.' : 'Bottom three go down to Division One.'}</p></div>`;
+  return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 3 ? 'zp' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top three go up to ${theDiv(d - 1)}.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p></div>`;
 }
 export function vFix() {
   const c = me(),
@@ -73,7 +72,7 @@ export function vFix() {
       S.cup[k].rd.forEach((ties, i) => {
         const t = ties.find(x => x.h === S.hc || x.a === S.hc);
         if (!t) return;
-        const lab = j => `<span class="small mut cupl">${CUP[k].sn}, ${RN[i]}${j ? ' replay' : ''}</span>`;
+        const lab = j => `<span class="small mut cupl">${CUP[k].sn}, ${rnOf(i)}${j ? ' replay' : ''}</span>`;
         (t.r || []).forEach((r, j) => {
           const h = r.h === S.hc,
             opp = h ? (r.h === t.h ? t.a : t.h) : r.h,

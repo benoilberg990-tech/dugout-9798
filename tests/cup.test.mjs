@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
-import { CUP, KEYS, cupWeek, midweek, prelim, tieWeek } from '../js/core/cup.js';
+import { CUP, KEYS, cupWeek, lowest, midweek, tieWeek } from '../js/core/cup.js';
 import { play } from '../js/core/match.js';
 import { INJ } from '../js/core/injury.js';
 import { planWeek, endWeek, weekXI } from '../js/core/tactics.js';
@@ -33,20 +33,36 @@ beforeEach(() => {
   startCareer(cid, 'Test');
 });
 
-test('the preliminary round is the 16 lowest-ranked Division One clubs, and you get a message', () => {
-  const low = prelim();
-  assert.equal(low.length, 16);
-  assert.ok(low.every(id => club(id).d === 1));
-  const top4 = S.cl.filter(c => c.d === 1 && !low.includes(c.id));
-  assert.ok(Math.min(...top4.map(c => c.rep)) >= Math.max(...low.map(id => club(id).rep)));
+test('the first round is every club outside the Premier Division, and you get a message', () => {
+  assert.equal(S.cl.length, 60);
+  const below = S.cl.filter(c => c.d > 0).map(c => c.id);
   for (const k of KEYS) {
     const ids = S.cup[k].rd[0].flatMap(t => [t.h, t.a]);
-    assert.equal(ids.length, 16);
-    assert.deepEqual([...ids].sort((a, b) => a - b), [...low].sort((a, b) => a - b));
+    assert.equal(ids.length, 40);
+    assert.deepEqual([...ids].sort((a, b) => a - b), [...below].sort((a, b) => a - b));
+    assert.equal(S.cup[k].wt.length, 20, 'the Premier clubs wait');
+    assert.ok(S.cup[k].wt.every(id => club(id).d === 0));
   }
   assert.ok(S.msg.some(m => m.t === 'The cups'));
   assert.equal(midweek(6), wkDate(S.yr, 6) - 3 * DAY, 'ties are on the Wednesday before the Saturday');
   assert.equal(new Date(midweek(6)).getUTCDay(), 3);
+});
+
+test('lowest picks the lowest division first, then the lowest reputation', () => {
+  const ids = S.cl.map(c => c.id),
+    low = lowest(ids, 25);
+  assert.equal(low.length, 25);
+  assert.ok(S.cl.filter(c => c.d === 2).every(c => low.includes(c.id)), 'all of Division Two first');
+  const d1 = low.filter(id => club(id).d === 1).map(id => club(id).rep);
+  assert.equal(d1.length, 5);
+  assert.ok(Math.max(...d1) <= Math.min(...S.cl.filter(c => c.d === 1 && !low.includes(c.id)).map(c => c.rep)));
+});
+
+test('the two cups never need the same midweek', () => {
+  const l = new Set(CUP.l.w7),
+    c = CUP.c.w7.flatMap((w, i) => (i < 6 ? [w, w + 1] : [w])); // the Cup's replays are the week after
+  assert.ok(c.every(w => !l.has(w)));
+  assert.ok(CUP.l.w7.every(w => w >= 3 && w <= 41) && c.every(w => w <= 41));
 });
 
 test('a season of cups: every round drawn fairly and every tie settled', () => {
@@ -55,21 +71,25 @@ test('a season of cups: every round drawn fairly and every tie settled', () => {
     const rd = S.cup[k].rd;
     assert.deepEqual(
       rd.map(r => r.length),
-      [8, 16, 8, 4, 2, 1],
+      [20, 8, 16, 8, 4, 2, 1],
       `${CUP[k].n} rounds`
     );
-    const r32 = rd[1].flatMap(t => [t.h, t.a]);
+    const r2 = rd[1].flatMap(t => [t.h, t.a]),
+      r32 = rd[2].flatMap(t => [t.h, t.a]),
+      pool = [...rd[0].map(t => t.w), ...S.cl.filter(c => c.d === 0).map(c => c.id)];
+    assert.deepEqual([...r2].sort((a, b) => a - b), [...lowest(pool, 16)].sort((a, b) => a - b), 'the 16 lowest play');
     assert.equal(new Set(r32).size, 32, 'nobody drawn twice');
-    assert.ok(rd[0].every(t => r32.includes(t.w)), 'preliminary winners go through');
-    assert.equal(r32.filter(id => rd[0].some(t => t.h === id || t.a === id)).length, 8, 'only the winners');
+    assert.ok(rd[1].every(t => r32.includes(t.w)), 'second round winners go through');
+    assert.ok(S.cl.filter(c => c.d === 0).every(c => r2.includes(c.id) || r32.includes(c.id)), 'every Premier club joins');
+    assert.equal(r32.filter(id => rd[1].some(t => t.h === id || t.a === id)).length, 8, 'only the winners');
     rd.forEach((ties, i) => {
       for (const t of ties) {
         assert.ok(t.w === t.h || t.w === t.a, `${CUP[k].n} round ${i} has a winner`);
         const last = t.r.at(-1);
         assert.ok(last.hg !== last.ag || last.pen, 'decided on the day or on penalties');
         if (last.pen) assert.notEqual(last.pen[0], last.pen[1]);
-        if (!CUP[k].rp || i === 5) assert.equal(t.r.length, 1, 'no replays');
-        if (CUP[k].rp && i < 5) {
+        if (!CUP[k].rp || i === 6) assert.equal(t.r.length, 1, 'no replays');
+        if (CUP[k].rp && i < 6) {
           assert.ok(t.r.length <= 2);
           if (t.r.length === 2) {
             assert.equal(t.r[0].hg, t.r[0].ag, 'a replay follows a draw');
@@ -77,9 +97,9 @@ test('a season of cups: every round drawn fairly and every tie settled', () => {
             assert.equal(t.r[1].wk, t.r[0].wk + 1, 'the next week');
           }
         }
-        assert.equal(t.r[0].wk, CUP[k].w[i], 'played in its week');
+        assert.equal(t.r[0].wk, CUP[k].w7[i], 'played in its week');
       }
-      if (i < 5) assert.deepEqual(rd[i + 1].flatMap(t => [t.h, t.a]).filter(id => !ties.some(t => t.h === id || t.a === id)).length, i === 0 ? 24 : 0);
+      if (i >= 1 && i < 6) assert.deepEqual(rd[i + 1].flatMap(t => [t.h, t.a]).filter(id => !ties.some(t => t.h === id || t.a === id)).length, i === 1 ? 24 : 0);
     });
     assert.ok(S.msg.some(m => m.t.startsWith(`${CUP[k].n} final`) || m.t.includes(`${CUP[k].n} final`)));
   }
@@ -121,7 +141,7 @@ test('a cup tie leaves the table alone, splits the gate 45-45 and counts apart',
 test('cup money is booked, and prize money matches the rounds you won', () => {
   toWeek(41);
   let pz = 0;
-  for (const k of KEYS) S.cup[k].rd.forEach((ties, i) => ties.forEach(t => t.w === cid && (pz += CUP[k].pz[i])));
+  for (const k of KEYS) S.cup[k].rd.forEach((ties, i) => ties.forEach(t => t.w === cid && (pz += CUP[k].pz7[i])));
   assert.equal(S.f.cp, pz);
   assert.ok(S.f.cg > 0, 'at least one tie played');
 });
@@ -154,7 +174,7 @@ test('a player hurt in a midweek tie misses the league match that Saturday', () 
 });
 
 test("AI clubs' elevens are rebuilt after the cup, so injured players sit out", () => {
-  toWeek(CUP.l.w[0] - 1);
+  toWeek(CUP.l.w7[0] - 1);
   S.wk++; // stand in for advance(): the cup week
   const was = INJ.base;
   INJ.base = 0.5;
@@ -226,5 +246,5 @@ test('an older save has no cups this season, is told, and gets them next summer'
   clearBids();
   assert.equal(advance().rollover, true);
   assert.equal(S.cup.yr, S.yr);
-  assert.equal(tieWeek('l', 0, S.cup.l.rd[0][0]), CUP.l.w[0]);
+  assert.equal(tieWeek('l', 0, S.cup.l.rd[0][0]), CUP.l.w7[0]);
 });

@@ -30,7 +30,7 @@ for (const seed of [1, 2]) {
   test(`four seasons stay in sensible ranges (seed ${seed})`, () => {
     playSeasons(seed, 4, season => {
       const tag = `seed ${seed}, season ${season + 1}`;
-      for (const d of [0, 1]) {
+      for (const d of [0, 1, 2]) {
         const res = S.res[d].flat();
         assert.equal(res.length, 380, `${tag}: every match played`);
         const gpg = res.reduce((t, r) => t + r[2] + r[3], 0) / res.length;

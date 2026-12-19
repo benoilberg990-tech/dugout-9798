@@ -33,7 +33,15 @@ export function migrate() {
     S.cup = null;
     msg(
       'New: cup competitions',
-      'From next season there are two cups for all 40 clubs: the League Cup, settled on the night with extra time and penalties, and the Cup, with replays. Ties are played midweek, each club keeps 45% of the gate and every round won brings prize money. The draws are made at the start of next season.'
+      'From next season there are two cups for every club: the League Cup, settled on the night with extra time and penalties, and the Cup, with replays. Ties are played midweek, each club keeps 45% of the gate and every round won brings prize money. The draws are made at the start of next season.'
+    );
+  }
+  // Careers from before Division Two: it is formed at the next summer (see rollover). d2n: told.
+  if (!S.d2n && !S.cl.some(c => c.d === 2)) {
+    S.d2n = 1;
+    msg(
+      'New: Division Two',
+      'The league grows to three divisions at the end of this season. Twenty new clubs will form Division Two: the bottom three in Division One drop into it, and its three strongest clubs are elected to Division One. From then on three clubs go up and three come down between each division. Your club, players and money carry on as they are.'
     );
   }
   if (S.hv) return;
