@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, develop, DEV, startCareer } from '../js/core/season.js';
-import { bill, club, evText, joined, me, squad, staffW } from '../js/core/model.js';
+import { bill, club, evText, joined, me, scoutW, squad, staffW } from '../js/core/model.js';
 import { aiWeek, noDeal } from '../js/core/market.js';
 import { LOAN, canRecall, endLoan, loanAccept, loanResp, loanWeek, loansIn, need, noLoan, startLoan } from '../js/core/loan.js';
 import { key } from '../js/core/team.js';
@@ -25,7 +25,7 @@ const toWeek = w => {
 // Every wage is paid once: by his club, or split between the two clubs of a loan.
 const wagesAddUp = () =>
   assert.equal(
-    S.cl.reduce((t, c) => t + bill(c.id), 0) - staffW(), // your bill also pays your backroom staff
+    S.cl.reduce((t, c) => t + bill(c.id), 0) - staffW() - scoutW(), // your bill also pays your staff and scouts
     S.pl.filter(p => p.c >= 0).reduce((t, p) => t + p.w, 0)
   );
 // Players you could borrow, cheapest first.

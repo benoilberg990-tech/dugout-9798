@@ -1,14 +1,19 @@
-// Backroom staff: your coach, physio and youth coach (S.st), the candidates for each post (S.sm),
+// Backroom staff: your coach, physio and youth coach (S.st), your scouts (S.sc, a list of up to
+// SC.slots for your division; their work is in scout.js), the candidates for each post (S.sm),
 // hiring, sacking, renewing, and the summer (contracts ending, retirements, new candidates).
 // What the roles do, wages and AI clubs' levels are in model.js (ROLES, sQ, sWage, aiQ).
-import { DAY } from './data.js';
+// k is a role, or 'sc' for a scout with i his place in S.sc.
+import { DAY, SC, theDiv } from './data.js';
 import { ROLES, aiQ, bill, coF, deF, me, msg, phR, phS, phX, sWage, yoP, yoQ } from './model.js';
 import { clamp, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { money, now } from './util.js';
 import { pname } from './world.js';
 
-export const RN = { co: 'Coach', ph: 'Physio', yo: 'Youth coach' };
+export const RN = { co: 'Coach', ph: 'Physio', yo: 'Youth coach', sc: 'Scout' };
+export const POSTS = [...ROLES, 'sc'];
+// How many scouts you may employ now.
+export const scSlots = () => SC.slots[me().d] ?? SC.slots[SC.slots.length - 1];
 // How many candidates for each post; the best quality that will join you is base + per x your
 // reputation (about 11-14 in Division Two, 17-20 in the Premier, a few points above AI clubs of your
 // size); retirement age; a new candidate for each post every so many weeks.
@@ -23,20 +28,28 @@ function person(q) {
 const candidate = () => person(clamp(Math.round(2 + rnd() * 17), 1, 20));
 export function market() {
   S.sm = {};
-  for (const k of ROLES) S.sm[k] = Array.from({ length: SM.n }, candidate).sort((a, b) => b.q - a.q);
+  for (const k of POSTS) S.sm[k] = Array.from({ length: SM.n }, candidate).sort((a, b) => b.q - a.q);
 }
 // A new career, or an older save: staff of the standard a club of yours would have.
 export function initStaff() {
   S.st = {};
   for (const k of ROLES) S.st[k] = { ...person(aiQ(me(), k)), ce: S.yr + 1 + ri(1, 2) };
+  initScouts();
   market();
 }
+// One scout of your club's standard, watching your own division. Other posts start vacant.
+export function initScouts() {
+  S.sc = [{ ...person(aiQ(me(), 'sc')), ce: S.yr + 1 + ri(1, 2), as: { k: 'd', d: me().d, i: 0 } }];
+}
+const held = (k, i) => (k === 'sc' ? (S.sc || [])[i] || null : S.st[k]);
 // Why a candidate won't join (or '' if he will): your standing and the wage budget.
 export function hireWhy(k, s) {
   const c = me(),
-    old = S.st[k],
+    old = k === 'sc' ? null : S.st[k],
     nb = bill(S.hc) - (old ? old.w : 0) + s.w;
   if (s.q > reach(c)) return `${snm(s)} doesn't think ${c.nm} are big enough for him yet.`;
+  if (k === 'sc' && (S.sc || []).length >= scSlots())
+    return `You already have ${(S.sc || []).length === 1 ? 'a scout' : `${S.sc.length} scouts`}, the most a club in ${theDiv(c.d)} can employ. Sack one to make room.`;
   if (nb > c.wb)
     return `The board won't allow it: the wage bill would rise to ${money(nb)} a week against a budget of ${money(c.wb)}.`;
   return '';
@@ -44,13 +57,14 @@ export function hireWhy(k, s) {
 // Paying off the rest of a contract, as with a player: half the wages still due.
 export const payOff = s =>
   Math.round((s.w * Math.max(0, (Date.UTC(s.ce, 5, 30) - now()) / (7 * DAY)) * 0.5) / 100) * 100;
-function leave(k, why) {
-  const s = S.st[k];
+function leave(k, why, i) {
+  const s = held(k, i);
   if (!s) return 0;
   const pay = payOff(s);
   me().bal -= pay;
   S.f.pay = (S.f.pay || 0) + pay;
-  S.st[k] = null;
+  if (k === 'sc') S.sc.splice(i, 1);
+  else S.st[k] = null;
   msg(`${RN[k]} ${why}`, `${snm(s)} has left the club.${pay ? ` The pay-off cost ${money(pay)}.` : ''}`);
   return pay;
 }
@@ -60,21 +74,27 @@ export function hire(k, id, y) {
   if (!s) return 'No longer available.';
   const why = hireWhy(k, s);
   if (why) return why;
-  leave(k, 'replaced');
-  S.st[k] = { ...s, ce: S.yr + clamp(y, 1, 3) };
+  const n = { ...s, ce: S.yr + clamp(y, 1, 3) };
+  if (k === 'sc') {
+    n.as = { k: 'd', d: me().d, i: 0 };
+    (S.sc ||= []).push(n);
+  } else {
+    leave(k, 'replaced');
+    S.st[k] = n;
+  }
   S.sm[k] = S.sm[k].filter(x => x !== s);
   msg(
     `New ${RN[k].toLowerCase()}: ${snm(s)}`,
-    `${snm(s)} has joined as ${RN[k].toLowerCase()} on ${money(s.w)} a week, until 30.6.${String(S.st[k].ce).slice(2)}.`
+    `${snm(s)} has joined as ${RN[k].toLowerCase()} on ${money(s.w)} a week, until 30.6.${String(n.ce).slice(2)}.${k === 'sc' ? ' He starts by watching your own division; change his assignment on the Staff screen.' : ''}`
   );
   return '';
 }
-export const sack = k => leave(k, 'sacked');
+export const sack = (k, i) => leave(k, 'sacked', i);
 // In his final year (contract ends this coming 30 June) you can give him 1-3 more years, at
 // the going rate for his quality.
 export const finalYear = s => !!s && s.ce === S.yr + 1;
-export function renew(k, y) {
-  const s = S.st[k],
+export function renew(k, y, i) {
+  const s = held(k, i),
     c = me();
   if (!finalYear(s)) return 'He has more than a year left.';
   const w = sWage(s.q),
@@ -92,8 +112,8 @@ export function renew(k, y) {
 // Every few weeks one new candidate for each post.
 export function staffWeek() {
   if (!S.sm || S.wk % SM.every) return;
-  for (const k of ROLES) {
-    const L = S.sm[k];
+  for (const k of POSTS) {
+    const L = (S.sm[k] ||= []);
     if (L.length >= SM.n) L.splice(Math.floor(rnd() * L.length), 1);
     L.push(candidate());
     L.sort((a, b) => b.q - a.q);
@@ -118,6 +138,19 @@ export function staffSummer(notes) {
     } else if (finalYear(s))
       notes.push(`${snm(s)}, your ${RN[k].toLowerCase()}, is in the last year of his contract.`);
   }
+  for (const s of [...(S.sc || [])]) {
+    s.ag++;
+    const gone = s.ag >= SM.ret ? 'has retired' : s.ce <= S.yr ? 'has left: his contract ended' : '';
+    if (gone) {
+      S.sc.splice(S.sc.indexOf(s), 1);
+      notes.push(`${snm(s)}, one of your scouts, ${gone}.`);
+    } else if (finalYear(s))
+      notes.push(`${snm(s)}, one of your scouts, is in the last year of his contract.`);
+  }
+  if ((S.sc || []).length > scSlots())
+    notes.push(
+      `You have more scouts than a club in your division would employ. They stay until their contracts end, but you can't hire more.`
+    );
   market();
 }
 export const vacant = () => (S.st ? ROLES.filter(k => !S.st[k]) : []);
@@ -134,6 +167,8 @@ export function effText(k, q) {
       : q > 10
         ? `Injured players miss about ${pc(phX(q) / (1 + phX(q)))} fewer weeks, and injuries are ${pc(1 - phR(q))} less likely.`
         : `Injured players miss about ${pc(phS(q) / (1 - phS(q)))} more weeks, and injuries are ${pc(phR(q) - 1)} more likely.`;
+  if (k === 'sc')
+    return `${q >= 15 ? 'A fine judge of a player' : q >= 11 ? 'A sound judge of a player' : q >= 8 ? 'An average judge of a player' : 'A poor judge of a player: his reports can be badly wrong'}. A report on one player takes ${q >= SC.wk[0] ? 'a week' : q >= SC.wk[1] ? 'two weeks' : 'three weeks'}.`;
   return q === 10
     ? 'An average youth coach.'
     : `Youth team graduates come through ${q > 10 ? 'better' : 'weaker'} than average (about ${Math.abs(yoQ(q)).toFixed(1)} ability and ${Math.abs(yoP(q)).toFixed(1)} potential).`;

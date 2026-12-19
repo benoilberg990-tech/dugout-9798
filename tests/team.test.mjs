@@ -86,9 +86,11 @@ test('your picked team is the one that plays', () => {
   assert.ok(swap({ k: 'x', i: 5 }, { k: 'p', id: res.id }));
   assert.equal(S.sel.xi[5], res.id);
   const dropped = squad(cid).find(p => p.id === out);
-  while (S.wk < 4) { clearBids(); assert.equal(advance().ok, true); }
-  assert.equal(res.sa, 1, 'the picked reserve played');
-  assert.equal(dropped.sa, 0, 'the dropped player did not');
+  // Up to the first match, cup or league (an injury there could change the team after it).
+  const apps = p => p.sa + (p.ca || 0);
+  while (S.wk < 4 && !apps(res)) { clearBids(); assert.equal(advance().ok, true); }
+  assert.equal(apps(res), 1, 'the picked reserve played');
+  assert.equal(apps(dropped), 0, 'the dropped player did not');
 });
 
 test('a player who leaves is replaced by the coach, with an inbox message', () => {

@@ -32,7 +32,18 @@ import { S } from '../../core/state.js';
 import { age, andList, fmtD, money } from '../../core/util.js';
 import { RC, abil, esc, stars } from '../dom.js';
 import { attrR, kOf, mine, potEst, pvAt, scoutLine } from '../../core/knowledge.js';
+import { asText, scouting } from '../../core/scout.js';
+import { snm } from '../../core/staff.js';
 
+// Scout this player: who is watching him, or a button for each of your scouts.
+function scoutBox(p) {
+  const w = scouting(p);
+  if (w)
+    return `<p class="small note">${esc(snm(w))} is watching him: ${esc(asText(w.as).split(': ')[1])}.</p>`;
+  const sc = S.sc || [];
+  if (!sc.length) return '<p class="small mut">You have no scouts to send. Hire one on the Staff screen.</p>';
+  return `<div class="row" role="group" aria-label="Scout this player">${sc.map((s, i) => `<button class="bt" data-a="scp" data-i="${i}" data-id="${p.id}">Scout with ${esc(snm(s))}<small>${esc(s.as && s.as.k === 'p' ? 'Drops his current player' : asText(s.as))}</small></button>`).join('')}</div>`;
+}
 export function vPlayer() {
   const p = byId(S.ui.pid);
   if (!p) return `<h2 class="hb">Player</h2><p class="pad">This player has retired.</p>`;
@@ -182,6 +193,6 @@ export function vPlayer() {
           })
           .join('')}</div>`
   }
-<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutLine(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>
+<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutLine(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>${own || lin || lout ? '' : scoutBox(p)}
 ${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
 }

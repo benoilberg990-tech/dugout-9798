@@ -33,7 +33,8 @@ export function learn(p, gain, cap = 100, j) {
   // Store what is known now (faded), so restarting the clock can't bring back what had faded.
   p.k = Math.round(Math.max(kGot(p), Math.min(cap, kOf(p) + gain)) * 10) / 10;
   p.kw = wkAbs();
-  if (j != null) p.kj = j;
+  // The better judge's view stands: a poor scout can't spoil a good one's report.
+  if (j != null) p.kj = p.kj == null ? j : Math.max(p.kj, j);
 }
 // Every player of a side you have just played.
 export function seen(cid) {

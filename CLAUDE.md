@@ -101,7 +101,18 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     strength (`clubEst`) come from it. **No leaks**: anything a screen shows, sorts or filters
     on for another club's player must come from these or from `kr`, never `p.a`, `p.r` or
     `p.pa`; `tests/knowledge.test.mjs` scrambles the truth and requires identical pages.
-    Leaving your club (`wasMine`) keeps what you knew.
+    Leaving your club (`wasMine`) keeps what you knew. With two judges, the better one's view
+    stands (`p.kj` only rises).
+  - `scout.js` your scouts at work (hired and paid like other staff in `staff.js`; numbers in
+    `SC`, data.js): up to `SC.slots` by division (3/2/1; extra ones stay after a drop until their
+    contracts end). Each has one assignment `s.as`: a division (`perWk` clubs a week, in turn),
+    free agents (a tenth a week) or one player (`sendTo`, a report after `repWks` 1-3 weeks with
+    a verdict, then back to `as.back`). `verdict` compares what you know (`estR`) with your weakest
+    starter in his position (`weakest`); `recs` are the monthly recommendations (`SC.rec` weeks,
+    up to `recN` known at `recK`%+, `gettable`; 'New:' marks names not in the last list, `S.scf`).
+    League work sends no messages of its own. Scout wages are in `bill()` (`scoutW`) and booked as
+    `sco` with travel (`travel()`, England free); `typ` includes `SC.slots` typical scouts so AI
+    clubs pay them in running costs and yours are left out, as with staff.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -178,7 +189,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   none), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
   limit `od` steps down through the season), `rl` week of its last wage release (AI only).
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
-  in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes, `po` play-off gates and prize may be
+  in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes, `po` play-off gates and prize, `sco` scouting may be
   missing in older saves),
   `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
   `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
@@ -198,7 +209,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   (s/p/b/w, h = header; keeper), y/r/r2 cards, i injury (substitute or 0); `pk` shoot-out kicks
   `[side, player, scored]`. Result messages carry `act: {k: 'cm', id}`.
   `S.st` your staff `{co, ph, yo}`, each `{id, f, l, q, ag, w, ce}` or null if vacant (missing
-  = older save; `migrate` adds them), `S.sm` candidates per post, `S.sid` staff id counter.
+  = older save; `migrate` adds them), `S.sm` candidates per post (`sc` for scouts), `S.sid` staff
+  id counter, `S.sc` your scouts (a list, same fields plus `as`, the assignment; missing = older
+  save, `migrate` adds one), `S.scf` ids in the last recommendations (missing = none).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

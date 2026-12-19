@@ -1,6 +1,6 @@
 import { startFin } from './finance.js';
-import { byId, me, msg, staffW } from './model.js';
-import { initStaff } from './staff.js';
+import { byId, me, msg, scoutW, staffW } from './model.js';
+import { initScouts, initStaff, market } from './staff.js';
 import { money } from './util.js';
 import { S } from './state.js';
 
@@ -33,10 +33,23 @@ export function migrate() {
   // costs as before. The wage bill now includes them, so the wage budget rises by the same.
   if (!S.st) {
     initStaff();
+    delete S.sc; // scouts come next, with their own message
     me().wb += staffW();
     msg(
       'New: backroom staff',
       `You now have a coach, a physio and a youth coach, on the Staff screen. Their wages (${money(staffW())} a week) used to be part of the running costs; they now count in your wage bill, and the board have raised your wage budget to match. Better staff help players develop, recover from injury and come through the youth team.`
+    );
+  }
+  // Careers from before scouts: one scout of your club's standard, watching your own division.
+  // His wage counts in the wage bill, and the typical scouting cost left the running costs, so the
+  // wage budget rises by the same.
+  if (!S.sc) {
+    initScouts();
+    market();
+    me().wb += scoutW();
+    msg(
+      'New: scouts',
+      `You now have a scout, ${S.sc[0].f} ${S.sc[0].l}, on the Staff screen (${money(scoutW())} a week, and the board have raised your wage budget to match). You know your own players fully, your own division's partly, and others little: their skills show as ranges. Scouts narrow them. Send one to watch a division, the free agents or a single player, and he will report in the inbox, with recommendations every four weeks.`
     );
   }
   // Careers from before sponsorship: every AI club signs a deal and you get three offers.

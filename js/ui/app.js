@@ -52,6 +52,7 @@ import { vSquad } from './views/squad.js';
 import { SPEED, live, vMatch } from './views/match.js';
 import { vStaff } from './views/staff.js';
 import { RN, hire, payOff, renew, sack, snm } from '../core/staff.js';
+import { assign, sendTo } from '../core/scout.js';
 import { cmOf, endOf } from '../core/commentary.js';
 import { TFD, af, afLab, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
 
@@ -369,7 +370,7 @@ document.addEventListener('click', e => {
     case 'shire': {
       const k = b.dataset.k,
         s = (S.sm[k] || []).find(x => x.id === id),
-        old = S.st[k];
+        old = k === 'sc' ? null : S.st[k];
       if (!s) break;
       modal(
         `Hire ${snm(s)}`,
@@ -379,28 +380,44 @@ document.addEventListener('click', e => {
     }
     case 'ssack': {
       const k = b.dataset.k,
-        s = S.st[k];
+        i = +b.dataset.i || 0,
+        s = k === 'sc' ? (S.sc || [])[i] : S.st[k];
       if (!s) break;
       modal(
         `Sack ${snm(s)}?`,
-        `<p>${esc(snm(s))} would leave now${payOff(s) ? ` with a pay-off of ${money(payOff(s))}` : ''}, and the post would be vacant until you hire someone.</p><div class="row"><button class="bt go" data-a="ssack2" data-k="${k}">Sack him</button><button class="bt" data-a="close">Cancel</button></div>`
+        `<p>${esc(snm(s))} would leave now${payOff(s) ? ` with a pay-off of ${money(payOff(s))}` : ''}, and the post would be vacant until you hire someone.</p><div class="row"><button class="bt go" data-a="ssack2" data-k="${k}" data-i="${i}">Sack him</button><button class="bt" data-a="close">Cancel</button></div>`
       );
       break;
     }
     case 'ssack2':
-      sack(b.dataset.k);
+      sack(b.dataset.k, +b.dataset.i || 0);
       closeModal();
       save();
       render();
       break;
     case 'sren': {
       const k = b.dataset.k,
-        s = S.st[k];
+        i = +b.dataset.i || 0,
+        s = k === 'sc' ? (S.sc || [])[i] : S.st[k];
       if (!s) break;
       modal(
         `Renew ${snm(s)}`,
-        `<p>A new contract for ${esc(snm(s))} at the going rate for his quality.</p><form id="f-ren" data-k="${k}"><label for="ry">Extra years</label><select id="ry">${[1, 2, 3].map(y => `<option value="${y}">${y} more year${y > 1 ? 's' : ''} (to 30.6.${String(s.ce + y).slice(2)})</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Renew</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="rr" class="resp" aria-live="polite"></p></form>`
+        `<p>A new contract for ${esc(snm(s))} at the going rate for his quality.</p><form id="f-ren" data-k="${k}" data-i="${i}"><label for="ry">Extra years</label><select id="ry">${[1, 2, 3].map(y => `<option value="${y}">${y} more year${y > 1 ? 's' : ''} (to 30.6.${String(s.ce + y).slice(2)})</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Renew</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="rr" class="resp" aria-live="polite"></p></form>`
       );
+      break;
+    }
+    case 'scp': {
+      // Scout this player: send scout i.
+      const why = sendTo(+b.dataset.i, byId(id));
+      if (why) {
+        modal(
+          'Scout this player',
+          `<p>${esc(why)}</p><div class="row"><button class="bt" data-a="close">OK</button></div>`
+        );
+        break;
+      }
+      save();
+      render();
       break;
     }
     case 'msp':
@@ -719,7 +736,10 @@ document.addEventListener('submit', e => {
   }
   if (f.id === 'f-hire' || f.id === 'f-ren') {
     const k = f.dataset.k,
-      why = f.id === 'f-hire' ? hire(k, +f.dataset.id, +$('#hy').value) : renew(k, +$('#ry').value);
+      why =
+        f.id === 'f-hire'
+          ? hire(k, +f.dataset.id, +$('#hy').value)
+          : renew(k, +$('#ry').value, +f.dataset.i || 0);
     if (why) {
       $(f.id === 'f-hire' ? '#hr' : '#rr').textContent = why;
       return;
@@ -801,6 +821,15 @@ export function filt(e) {
 }
 document.addEventListener('input', filt);
 document.addEventListener('change', filt);
+// A scout's assignment on the Staff screen.
+document.addEventListener('change', e => {
+  if (!e.target.classList?.contains('sca') || !e.target.value) return;
+  const i = +e.target.dataset.i;
+  assign(i, e.target.value);
+  save();
+  render();
+  $('#sca' + i)?.focus();
+});
 // A ready-made or saved search fills in the filters.
 document.addEventListener('change', e => {
   if (e.target.id !== 'tf-tp' || !e.target.value) return;

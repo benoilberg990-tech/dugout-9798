@@ -1,4 +1,4 @@
-import { A, AT, DM, FM, GKONLY, HOME, REP, W } from './data.js';
+import { A, AT, DM, FM, GKONLY, HOME, REP, SC, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -26,7 +26,7 @@ export const loanW = p => Math.round(p.w * p.lo.ws);
 export const bill = cid =>
   S.pl.reduce(
     (s, p) => (p.c === cid ? s + (p.lo ? loanW(p) : p.w) : p.lo && p.lo.f === cid ? s + p.w - loanW(p) : s),
-    cid === S.hc ? staffW() : 0
+    cid === S.hc ? staffW() + scoutW() : 0
   );
 // Backroom staff (hiring is in staff.js): co coach, ph physio, yo youth coach, quality 1-20.
 // Your staff are S.st[role] {id, f, l, q, ag, w, ce}; an empty post works at STF.vac. AI clubs
@@ -43,7 +43,11 @@ export const aiQ = (c, k) =>
   clamp(Math.round(7.5 + c.rep * 0.3 + (hsh(c.id * 7 + ROLES.indexOf(k) + 1) - 0.5) * 4), 1, 20);
 export const sQ = (cid, k) =>
   !(cid >= 0) ? STF.free : cid === S.hc && S.st ? (S.st[k] ? S.st[k].q : STF.vac) : aiQ(S.cl[cid], k);
-export const typ = c => ROLES.reduce((t, k) => t + sWage(aiQ(c, k)), 0);
+// The typical staff bill includes the scouts a club of that division employs (SC.slots).
+export const typ = c =>
+  ROLES.reduce((t, k) => t + sWage(aiQ(c, k)), 0) + (SC.slots[c.d] ?? 1) * sWage(aiQ(c, 'sc'));
+// Your scouts' wages (scout.js); they count in the wage bill like other staff.
+export const scoutW = () => (S.sc || []).reduce((t, s) => t + s.w, 0);
 export const staffW = () =>
   S.st ? ROLES.reduce((t, k) => t + (S.st[k] ? S.st[k].w : 0), 0) : S.hc >= 0 ? typ(S.cl[S.hc]) : 0;
 // What each role does at quality q (10 is average): coF young players' growth, deF older

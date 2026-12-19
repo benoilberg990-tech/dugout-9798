@@ -128,6 +128,34 @@ export const KN = {
   baseJ: 10, // the judging behind what everyone knows
   potK: 30 // knowledge needed to guess a young player's potential
 };
+// Scouts (scout.js). slots: how many you may employ by division (Premier, One, Two).
+// A league assignment watches perWk clubs a week; each of their players gains lgGain knowledge,
+// up to lgCap + lgJ x judging (lgMax at most). A player assignment reports after 1-3 weeks
+// (wk: judging from which it takes 1, 2 weeks; otherwise 3) and lifts knowledge to plCap +
+// plJ x judging (plMax at most). Free agents are watched a tenth at a time (faShare).
+// travel: weekly cost of an assignment by country (England free). rec: weeks between the
+// monthly recommendations, of up to recN players known at recK% or more. Verdicts compare his
+// perceived ability with your weakest starter in his position: up by imp or more improves your
+// first team; down by no more than sq is a squad player.
+export const SC = {
+  slots: [3, 2, 1],
+  perWk: 2,
+  lgGain: 30,
+  lgCap: 50,
+  lgJ: 2,
+  lgMax: 90,
+  plCap: 60,
+  plJ: 2,
+  plMax: 95,
+  wk: [15, 8],
+  faShare: 10,
+  travel: { ENG: 0 },
+  rec: 4,
+  recN: 5,
+  recK: 50,
+  imp: 0.5,
+  sq: 1.5
+};
 // The football world's view of a player (p.pr, his reputation): prices, wage demands, whether he
 // would join, and AI clubs' interest. It closes part of the gap to his true ability each year,
 // more at bigger clubs and for regulars, so improving players at small clubs stay cheap.
