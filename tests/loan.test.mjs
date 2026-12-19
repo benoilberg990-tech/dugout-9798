@@ -1,0 +1,189 @@
+// Loans: who can be borrowed, the wage split, loans ending, recalls, offers for your players,
+// the summer, and the playing-time bonus to development.
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { S, setS } from '../js/core/state.js';
+import { genWorld } from '../js/core/world.js';
+import { advance, develop, DEV, startCareer } from '../js/core/season.js';
+import { bill, club, evText, joined, me, squad } from '../js/core/model.js';
+import { aiWeek, noDeal } from '../js/core/market.js';
+import { LOAN, canRecall, endLoan, loanAccept, loanResp, loanWeek, loansIn, need, noLoan, startLoan } from '../js/core/loan.js';
+import { key } from '../js/core/team.js';
+
+const clearBids = () => {
+  for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
+};
+const step = () => {
+  clearBids();
+  S.conf = 100;
+  return advance();
+};
+const toWeek = w => {
+  while (S.wk < w) assert.equal(step().ok, true);
+};
+// Every wage is paid once: by his club, or split between the two clubs of a loan.
+const wagesAddUp = () =>
+  assert.equal(
+    S.cl.reduce((t, c) => t + bill(c.id), 0),
+    S.pl.filter(p => p.c >= 0).reduce((t, p) => t + p.w, 0)
+  );
+// Players you could borrow, cheapest first.
+const loanable = () =>
+  S.pl.filter(p => p.c >= 0 && p.c !== S.hc && !noLoan(p)).sort((a, b) => a.w - b.w);
+const ORIG = { ...LOAN };
+let cid;
+beforeEach(() => {
+  Object.assign(LOAN, ORIG);
+  genWorld(21);
+  cid = S.cl.filter(c => c.d === 2).sort((a, b) => a.rep - b.rep)[0].id;
+  startCareer(cid, 'Test');
+  me().wb += 20000; // room for a loan in most tests
+});
+
+test('only players outside their club’s best eleven can be borrowed', () => {
+  const ok = loanable();
+  assert.ok(ok.length > 100, `${ok.length} players available`);
+  assert.ok(ok.every(p => !key(p)));
+  const star = S.pl.find(p => p.c >= 0 && p.c !== S.hc && key(p));
+  assert.match(noLoan(star), /need .+ in their team/);
+});
+
+test('his club wants at least its share of his wage, and it has to fit your budget', () => {
+  const p = loanable()[0],
+    n = need(p);
+  assert.ok(LOAN.shares.includes(n));
+  if (n > 0.5) assert.match(loanResp(p, 0.5).t, /at least/);
+  assert.equal(loanResp(p, n).k, 'yes');
+  me().wb = bill(S.hc); // no room
+  assert.match(loanResp(p, 1).t, /wage budget/);
+});
+
+test('a loan moves him for a while, splits his wage, and blocks any sale', () => {
+  const p = loanable().sort((a, b) => b.r - a.r)[0], // good enough to play for you
+    from = p.c,
+    before = [bill(S.hc), bill(from)];
+  startLoan(p, S.hc, 0.75, 'm3');
+  assert.equal(p.c, S.hc);
+  assert.ok(squad(S.hc).includes(p));
+  assert.equal(p.lo.f, from);
+  assert.equal(p.lo.e, S.wk + LOAN.m3);
+  assert.equal(bill(S.hc) - before[0], Math.round(p.w * 0.75));
+  assert.equal(before[1] - bill(from), Math.round(p.w * 0.75));
+  wagesAddUp();
+  assert.match(noDeal(p), /on loan/);
+  assert.match(noLoan(p), /on loan/);
+  assert.equal(evText(p.h.at(-1)), `Joined ${club(S.hc).nm} on loan from ${club(from).nm}`);
+  assert.equal(joined(p)?.ln, undefined, 'a loan is not a signing');
+  const end = p.lo.e;
+  toWeek(end - 1);
+  assert.equal(p.c, S.hc, 'still here the week before');
+  assert.ok(p.sa > 0, 'he played for you');
+  toWeek(end);
+  assert.equal(p.c, from, 'gone back');
+  assert.ok(!p.lo);
+  assert.match(evText(p.h.at(-1)), /^Returned to/);
+  assert.ok(S.msg.some(m => /returns from loan/.test(m.t)));
+  wagesAddUp();
+});
+
+test('no more than four on loan, and none late in the season', () => {
+  const ps = loanable().slice(0, 5);
+  for (const p of ps.slice(0, 4)) startLoan(p, S.hc, 1, 'end');
+  assert.equal(loansIn(S.hc).length, 4);
+  assert.match(noLoan(ps[4]), /most allowed/);
+  endLoan(ps[0], 'end');
+  assert.equal(noLoan(ps[4]), null);
+  S.wk = LOAN.last + 1;
+  assert.match(noLoan(ps[4]), /too late/);
+});
+
+test('every loan ends by the summer; the season record keeps where he played', () => {
+  const p = loanable()[0],
+    from = p.c;
+  startLoan(p, S.hc, 1, 'end');
+  toWeek(41);
+  clearBids();
+  assert.equal(advance().rollover, true);
+  assert.equal(p.c, from);
+  assert.ok(!S.pl.some(x => x.lo));
+  if (p.ss && p.ss.length) assert.equal(p.ss.at(-1)[1], `${club(S.hc).nm} (loan)`);
+  wagesAddUp();
+});
+
+test('clubs offer to take a player you make available; you can recall him after four weeks', () => {
+  LOAN.offer = 1;
+  toWeek(4);
+  const p = squad(S.hc).sort((a, b) => b.r - a.r)[3];
+  p.la = true;
+  let m = null;
+  for (let i = 0; i < 6 && !m; i++) {
+    step();
+    m = S.msg.find(x => x.act && x.act.k === 'loan' && x.act.pid === p.id && !x.act.done);
+  }
+  assert.ok(m, 'an offer came');
+  assert.ok(club(m.act.cid).d >= me().d, 'from a club at your level or below');
+  const was = bill(S.hc);
+  loanAccept(m);
+  assert.equal(p.c, m.act.cid);
+  assert.ok(!p.la);
+  assert.ok(!squad(S.hc).includes(p));
+  assert.equal(was - bill(S.hc), Math.round(p.w * m.act.ws), 'their share comes off your bill');
+  wagesAddUp();
+  assert.equal(canRecall(p), false);
+  for (let i = 0; i < LOAN.recall; i++) step();
+  if (p.lo) {
+    assert.equal(canRecall(p), true);
+    endLoan(p, 'recall');
+  }
+  assert.equal(p.c, S.hc);
+  assert.ok(!p.lo);
+});
+
+test('an AI club short of players in his position recalls him', () => {
+  const p = loanable().find(x => x.p === 'G') || loanable()[0],
+    from = p.c;
+  startLoan(p, S.hc, 1, 'end');
+  S.wk += LOAN.recall;
+  loanWeek();
+  assert.equal(p.c, S.hc, 'not while they have cover');
+  for (const x of squad(from)) if (x.p === p.p) x.iw = 5;
+  loanWeek();
+  assert.equal(p.c, from, 'recalled');
+  assert.ok(S.msg.some(m => /recalled/.test(m.t)));
+});
+
+test('AI clubs never buy or release a player on loan', () => {
+  const ps = loanable().slice(0, 4);
+  for (const p of ps) startLoan(p, S.hc, 1, 'end');
+  for (let i = 0; i < 30; i++) aiWeek(false);
+  for (const p of ps) assert.equal(p.c, S.hc);
+});
+
+test('a loan survives a save and reload', () => {
+  const p = loanable()[0];
+  startLoan(p, S.hc, 0.5, 'm3');
+  setS(JSON.parse(JSON.stringify(S)));
+  const q = S.pl.find(x => x.id === p.id);
+  assert.deepEqual(q.lo, p.lo);
+  wagesAddUp();
+});
+
+test('young players with 15 or more league games develop a little faster', () => {
+  const young = S.pl.filter(p => p.pa - p.r > 2).slice(0, 200),
+    gain = games => {
+      const rs = S.rs;
+      const t = young.reduce((s, p) => {
+        const q = JSON.parse(JSON.stringify(p));
+        q.rn = games;
+        q.bd = p.bd;
+        develop(q);
+        return s + q.r - p.r;
+      }, 0);
+      S.rs = rs;
+      return t / young.length;
+    },
+    a = gain(0),
+    b = gain(DEV.games);
+  assert.ok(b > a, `${b.toFixed(3)} > ${a.toFixed(3)}`);
+  assert.ok(b < a * 1.3, 'a little, not a lot');
+});

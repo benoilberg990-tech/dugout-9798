@@ -34,6 +34,7 @@ import {
 } from '../core/model.js';
 import { clamp, r50 } from '../core/rng.js';
 import { clearSave, loadSave, migrate, save } from '../core/save.js';
+import { LOAN, endLoan, loanAccept, loanResp, need, pct, startLoan } from '../core/loan.js';
 import { advance, setMgr, startCareer } from '../core/season.js';
 import { S, setS } from '../core/state.js';
 import { clearKC, pickForMe, setAuto, setFm, swap } from '../core/team.js';
@@ -289,6 +290,39 @@ document.addEventListener('click', e => {
       save();
       render();
       break;
+    case 'la':
+      if (p.la) delete p.la;
+      else p.la = true;
+      save();
+      render();
+      break;
+    case 'loan': {
+      const n = need(p);
+      modal(
+        `Borrow ${nm(p)}`,
+        `<p>${esc(club(p.c).nm)} keep his contract. He earns ${money(p.w)} a week and you pay a share of it. No fee. You can have up to ${LOAN.max} players on loan at a time, and his club can recall him after ${LOAN.recall} weeks if they are short.</p><form id="f-loan" data-id="${p.id}"><label for="ll">How long</label><select id="ll"><option value="m3">Three months</option><option value="end">Until the end of the season</option></select><label for="lw">Share of his wage you pay</label><select id="lw">${LOAN.shares.map(s => `<option value="${s}"${s === n ? ' selected' : ''}>${pct(s)}: ${money(Math.round(p.w * s))} a week</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Ask ${esc(club(p.c).nm)}</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="lnr" class="resp" aria-live="polite"></p></form>`
+      );
+      break;
+    }
+    case 'recall':
+      endLoan(p, 'recall');
+      save();
+      render();
+      break;
+    case 'lacc': {
+      const m = S.msg.find(x => x.id === id);
+      loanAccept(m);
+      save();
+      render();
+      break;
+    }
+    case 'lrej': {
+      const m = S.msg.find(x => x.id === id);
+      m.act.done = 'You turned the offer down.';
+      save();
+      render();
+      break;
+    }
     case 'rel': {
       const wl = Math.max(0, (Date.UTC(p.ce, 5, 30) - now()) / (7 * DAY));
       modal(
@@ -549,6 +583,19 @@ document.addEventListener('submit', e => {
     const w = r50(+$('#tw').value || 0),
       y = +$('#ty').value;
     doTerms(w, y);
+  }
+  if (f.id === 'f-loan') {
+    const p = byId(+f.dataset.id),
+      ws = +$('#lw').value,
+      r = loanResp(p, ws);
+    if (r.k !== 'yes') {
+      $('#lnr').textContent = r.t;
+      return;
+    }
+    startLoan(p, S.hc, ws, $('#ll').value);
+    closeModal();
+    save();
+    render();
   }
   if (f.id === 'f-ctr') {
     const m = S.msg.find(x => x.id === +f.dataset.id);

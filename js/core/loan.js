@@ -1,0 +1,160 @@
+// Loans. A player on loan plays for the club that borrowed him (p.c), so selection, matches,
+// injuries and appearances work as for any player there; his own club keeps his contract.
+// p.lo = {f: his own club, s: week the loan began, e: the week it ends (after that week's
+// matches), ws: the share of his wage the borrowing club pays}. p.la: you have made him
+// available for loan. Every loan ends by the summer. Nobody can buy a player while he is on loan.
+import { FM } from './data.js';
+import { bill, club, ev, fmOf, me, msg, nm, squad } from './model.js';
+import { hsh, pick, rnd } from './rng.js';
+import { S } from './state.js';
+import { clearKC, key, xi } from './team.js';
+import { age, fmtD, money, wkDate } from './util.js';
+
+export const LOAN = {
+  max: 4, // players on loan in at one club at a time
+  m3: 13, // weeks in a three-month loan
+  last: 37, // the last week a loan can begin
+  recall: 4, // weeks before a player can be recalled
+  shares: [0.5, 0.75, 1], // the wage shares that can be offered
+  offer: 0.3 // chance a week of an offer for a player you've made available
+};
+export const loansIn = cid => S.pl.filter(p => p.lo && p.c === cid);
+export const loansOut = cid => S.pl.filter(p => p.lo && p.lo.f === cid);
+export const endWk = len => Math.min(41, S.wk + (len === 'm3' ? LOAN.m3 : 99));
+export const endDate = p => fmtD(wkDate(S.yr, p.lo.e));
+export const pct = ws => `${Math.round(ws * 100)}%`;
+export const canRecall = p => !!p.lo && S.wk - p.lo.s >= LOAN.recall;
+
+// Why you can't borrow him (null when you can ask).
+export function noLoan(p) {
+  if (p.c < 0) return `${nm(p)} is a free agent: offer him a contract instead.`;
+  if (p.lo) return `${nm(p)} is on loan at ${club(p.c).nm} until ${endDate(p)}.`;
+  if (p.c === S.hc) return `${nm(p)} is your player.`;
+  if (p.pre != null) return `${nm(p)} has agreed to join ${club(p.pre).nm} in the summer.`;
+  if (S.wk > LOAN.last) return 'It is too late in the season to take a player on loan.';
+  if (loansIn(S.hc).length >= LOAN.max)
+    return `You already have ${LOAN.max} players on loan, the most allowed.`;
+  if (p.iw) return `${nm(p)} is injured.`;
+  if (key(p)) return `${club(p.c).nm} need ${nm(p)} in their team and won't loan him out.`;
+  if (squad(p.c).length <= 18) return `${club(p.c).nm} can't spare any more players.`;
+  return null;
+}
+// The smallest share of his wage his club will take: half for a young player, more for others.
+export const need = p => Math.min(1, (age(p) <= 21 ? 0.5 : 0.75) + (hsh(p.id * 13 + S.yr) < 0.35 ? 0.25 : 0));
+export function loanResp(p, ws) {
+  const why = noLoan(p);
+  if (why) return { k: 'no', t: why };
+  const n = need(p);
+  if (ws < n)
+    return {
+      k: 'no',
+      t: `${club(p.c).nm} want you to pay at least ${pct(n)} of his ${money(p.w)} a week wage.`,
+      n
+    };
+  const add = Math.round(p.w * ws),
+    spare = me().wb - bill(S.hc);
+  if (add > spare)
+    return {
+      k: 'no',
+      t: `His share of wages, ${money(add)} a week, is more than the ${money(Math.max(0, spare))} a week left in your wage budget. You can move transfer money into wages on the Finances screen.`
+    };
+  return { k: 'yes', n };
+}
+export function startLoan(p, to, ws, len) {
+  const from = p.c;
+  ev(p, { f: club(from).nm, to: club(to).nm, fee: 0, ln: 1 });
+  p.lo = { f: from, s: S.wk, e: endWk(len), ws };
+  p.c = to;
+  p.ls = false;
+  delete p.la;
+  delete p.lp;
+  if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id);
+  clearKC();
+  if (to === S.hc || from === S.hc)
+    msg(
+      to === S.hc ? `${nm(p)} joins on loan` : `${nm(p)} goes on loan`,
+      `${nm(p)} ${to === S.hc ? `has joined on loan from ${club(from).nm}` : `has joined ${club(to).nm} on loan`} until ${endDate(p)}. ${club(to).id === S.hc ? 'You pay' : `${club(to).nm} pay`} ${pct(ws)} of his wage.`,
+      { k: 'pl', pid: p.id }
+    );
+}
+// why: 'end' (time is up), 'recall' (his own club wants him back), 'summer'.
+export function endLoan(p, why) {
+  const from = p.c,
+    to = p.lo.f;
+  ev(p, { f: club(from).nm, to: club(to).nm, fee: 0, ln: 2 });
+  p.c = to;
+  delete p.lo;
+  clearKC();
+  if (why === 'summer' || (from !== S.hc && to !== S.hc)) return;
+  const t =
+    why === 'recall'
+      ? to === S.hc
+        ? `You have recalled ${nm(p)} from ${club(from).nm}.`
+        : `${club(to).nm} have recalled ${nm(p)} because they are short of players.`
+      : `${nm(p)}'s loan ${to === S.hc ? `at ${club(from).nm}` : `from ${club(to).nm}`} has ended and he has gone back.`;
+  msg(`${nm(p)} ${why === 'recall' ? 'recalled' : 'returns from loan'}`, t, { k: 'pl', pid: p.id });
+}
+
+// Offers for players you've made available, made at the end of a week.
+function offers() {
+  if (S.wk > LOAN.last) return;
+  const mine = me();
+  for (const p of squad(S.hc)) {
+    if (!p.la || p.lo || p.iw || rnd() >= LOAN.offer) continue;
+    if (S.msg.some(m => m.act && m.act.k === 'loan' && m.act.pid === p.id && !m.act.done)) continue;
+    const cs = S.cl.filter(c => {
+      if (c.id === S.hc || c.d < mine.d || loansIn(c.id).length >= LOAN.max || squad(c.id).length >= 28)
+        return false;
+      const X = xi(c.id),
+        weak = Math.min(...X.xi.filter(s => s.pos === p.p).map(s => s.eff));
+      return p.r >= weak && c.wb * 1.05 - bill(c.id) >= p.w * 0.5;
+    });
+    if (!cs.length) continue;
+    const c = pick(cs),
+      room = c.wb * 1.05 - bill(c.id),
+      ok = LOAN.shares.filter(s => p.w * s <= room),
+      ws = ok[Math.floor(rnd() * ok.length)],
+      len = rnd() < 0.5 ? 'm3' : 'end';
+    msg(
+      `${c.nm} want ${nm(p)} on loan`,
+      `${c.nm} would like ${nm(p)} on loan ${len === 'm3' ? 'for three months' : 'until the end of the season'}. They would pay ${pct(ws)} of his ${money(p.w)} a week wage. The offer stands for two weeks.`,
+      { k: 'loan', pid: p.id, cid: c.id, ws, len, exp: S.wk + 2 }
+    );
+  }
+}
+// Accepting an offer for one of your players.
+export function loanAccept(m) {
+  const a = m.act,
+    p = S.pl.find(x => x.id === a.pid);
+  if (!p || p.c !== S.hc || p.lo) a.done = 'He is no longer available.';
+  else if (squad(S.hc).length <= 16) a.done = 'You need at least 16 players of your own to lend one out.';
+  else {
+    startLoan(p, a.cid, a.ws, a.len);
+    a.done = `Done: ${nm(p)} has gone on loan to ${club(a.cid).nm}.`;
+  }
+  m.rd = true;
+}
+// A club short in a player's position takes him back (after four weeks; never yours to under 15).
+function short(p) {
+  const c = club(p.lo.f),
+    slots = p.p === 'G' ? 1 : (FM[fmOf(c)] || FM['4-4-2'])[p.p],
+    fit = squad(c.id).filter(x => x.p === p.p && !x.iw).length;
+  return fit < slots;
+}
+// End of each week: loans that are up, recalls by AI clubs, and offers for your players.
+export function loanWeek() {
+  for (const p of S.pl) {
+    if (!p.lo) continue;
+    if (S.wk >= p.lo.e) endLoan(p, 'end');
+    else if (p.lo.f !== S.hc && canRecall(p) && short(p) && (p.c !== S.hc || squad(S.hc).length > 14))
+      endLoan(p, 'recall');
+  }
+  for (const m of S.msg)
+    if (m.act && m.act.k === 'loan' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The offer has lapsed.';
+  offers();
+}
+// The summer: everyone goes back.
+export function loanSummer() {
+  for (const p of S.pl) if (p.lo) endLoan(p, 'summer');
+  for (const p of S.pl) delete p.la;
+}

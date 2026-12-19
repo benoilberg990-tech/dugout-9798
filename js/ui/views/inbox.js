@@ -20,6 +20,10 @@ export function acts(m) {
     return byId(a.pid)
       ? `<div class="row"><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`
       : '';
+  if (a.k === 'loan') {
+    if (a.done) return `<p class="note">${esc(a.done)}</p>`;
+    return `<div class="row"><button class="bt go" data-a="lacc" data-id="${m.id}">Accept</button><button class="bt" data-a="lrej" data-id="${m.id}">Turn down</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;
+  }
   if (a.k === 'bid') {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;
     const p = byId(a.pid),

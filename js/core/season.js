@@ -26,6 +26,7 @@ import {
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
 import { heal, summer } from './injury.js';
+import { loanSummer, loanWeek } from './loan.js';
 import { cupIntro, cupLines, cupWeek, startCups } from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, xi } from './team.js';
@@ -82,6 +83,7 @@ export function advance() {
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';
   aiWeek(mw);
+  loanWeek();
   bidsForMe();
   humanChecks();
   if (S.wk === 41) review();
@@ -101,7 +103,7 @@ export function humanChecks() {
   if (mo >= 1 && mo <= 4) {
     const s = xi(S.hc).str;
     for (const p of squad(S.hc))
-      if (p.ce === S.yr + 1 && p.pre == null && !locked(p) && kr(p) >= s - 1 && rnd() < 0.04) {
+      if (p.ce === S.yr + 1 && p.pre == null && !p.lo && !locked(p) && kr(p) >= s - 1 && rnd() < 0.04) {
         const cs = S.cl.filter(x => x.id !== S.hc && x.d <= c.d && willing(p, x));
         if (cs.length) {
           const to = pick(cs);
@@ -195,6 +197,10 @@ export function rollover() {
   // ranked by reputation and the three strongest are elected to Division One.
   const fresh = !S.cl.some(x => x.d === LAST);
   if (fresh) genDiv(LAST);
+  // Loans end: players go back before the summer's contracts and clauses. The season's record
+  // keeps the club he played for.
+  for (const p of S.pl) if (p.lo) p.ln = `${club(p.c).nm} (loan)`;
+  loanSummer();
   const c = me(),
     T = divs().map(d =>
       fresh && d === LAST ? S.cl.filter(x => x.d === d).sort((a, b) => b.rep - a.rep) : standings(d)
@@ -273,9 +279,16 @@ export function rollover() {
     if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'The bid lapsed over the summer.';
   for (const p of S.pl)
     if (p.c >= 0 && (p.sa || p.rn)) {
-      (p.ss || (p.ss = [])).push([S.yr, club(p.c).nm, p.sa, p.sg, p.rn ? Math.round(p.rt / p.rn) / 10 : 0]);
+      (p.ss || (p.ss = [])).push([
+        S.yr,
+        p.ln || club(p.c).nm,
+        p.sa,
+        p.sg,
+        p.rn ? Math.round(p.rt / p.rn) / 10 : 0
+      ]);
       if (p.ss.length > 12) p.ss.shift();
     }
+  for (const p of S.pl) delete p.ln;
   for (const p of S.pl) {
     if (p.pre != null) {
       const to = p.pre,
@@ -401,6 +414,7 @@ export function rollover() {
   cupIntro();
   S.ui.open = wid;
 }
+export const DEV = { games: 15, pt: 1.15 };
 export function develop(p) {
   const ag = age(p);
   let g =
@@ -415,6 +429,8 @@ export function develop(p) {
             : ag <= 32
               ? -0.6 + gauss() * 0.3
               : -1.1 + gauss() * 0.4;
+  // Playing time: a young player with 15 or more league games develops a little faster.
+  if (ag <= 23 && p.rn >= DEV.games) g *= DEV.pt;
   g += (p.a[A.det] - 11) * 0.02;
   const w = W[p.p];
   for (let i = 0; i < AT.length; i++) {

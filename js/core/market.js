@@ -75,7 +75,7 @@ export function aiBuy() {
     X = xi(c.id),
     wk = X.xi.slice().sort((x, y) => x.eff - y.eff)[0],
     sq = squad(c.id),
-    out = sq.length >= 22 ? sq.filter(x => x.p === wk.pos).sort((a, b) => a.r - b.r)[0] : null,
+    out = sq.length >= 22 ? sq.filter(x => x.p === wk.pos && !x.lo).sort((a, b) => a.r - b.r)[0] : null,
     room = c.wb * 1.05 - bill(c.id) + (out ? out.w : 0);
   let best = null,
     bf = 0;
@@ -83,6 +83,7 @@ export function aiBuy() {
     const p = pick(S.pl);
     if (
       p.iw ||
+      p.lo ||
       locked(p) ||
       p.p !== wk.pos ||
       p.c === c.id ||
@@ -140,7 +141,7 @@ export function aiWeek(mw) {
       if (d) deals.push(d);
     }
     if (sq.length > 30) {
-      toFree(sq.sort((a, b) => a.r - b.r)[0], 'rel');
+      toFree(sq.filter(p => !p.lo).sort((a, b) => a.r - b.r)[0], 'rel');
     }
     if (c.bal < -od(c)) {
       c.tb = 0;
@@ -155,6 +156,7 @@ export function bidsForMe() {
   for (const p of squad(S.hc)) {
     if (
       p.iw ||
+      p.lo ||
       locked(p) ||
       p.pre != null ||
       S.msg.some(m => m.act && m.act.k === 'bid' && m.act.pid === p.id && !m.act.done)
@@ -187,6 +189,10 @@ export function bidsForMe() {
 // Why you can't sign him at all right now, before any fee or wage (null when you can try).
 // k: 'bid' for a player at another club, 'free' for a free agent, 'pre' for a pre-contract.
 export function noDeal(p, k = p.c < 0 ? 'free' : 'bid') {
+  if (p.lo)
+    return p.lo.f === S.hc
+      ? `${nm(p)} is your player, on loan at ${club(p.c).nm}.`
+      : `${nm(p)} is on loan${p.c === S.hc ? '' : ` at ${club(p.c).nm}`} from ${club(p.lo.f).nm}. Nobody can buy him until he goes back.`;
   if (p.pre != null) return `${nm(p)} has already agreed to join ${club(p.pre).nm} in the summer.`;
   if (k !== 'free' && locked(p))
     return `${nm(p)} only joined ${club(p.c).nm} on ${fmtD(p.jd)}. He can't move again until ${fmtD(freeFrom(p))}.`;
