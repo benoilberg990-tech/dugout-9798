@@ -15,6 +15,14 @@ page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push(m.text()); });
 await page.route(/fonts\.g/, r => r.abort());
 const step = async (name, fn) => { try { await fn(); console.log(`ok - ${name}`); } catch (e) { console.log(`not ok - ${name}`); throw e; } };
+// Continue, then let any match replay finish (skip it and close it).
+const cont = async () => {
+  await page.click('#go');
+  while (await page.locator('[data-a=mnext]:visible, [data-a=mskip]:visible').count()) {
+    if (await page.locator('[data-a=mskip]').count()) await page.click('[data-a=mskip]');
+    await page.click('[data-a=mnext]');
+  }
+};
 
 try {
   await page.goto(url);
@@ -208,14 +216,46 @@ try {
   });
   await step('ten weeks, answering any offers', async () => {
     for (let i = 0; i < 10; i++) {
-      await page.click('#go');
+      await cont();
       while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
       const label = await page.textContent('#go');
-      if (/^Reply/.test(label)) { await page.click('#go'); await page.locator('[data-a=brej]').first().click(); }
+      if (/^Reply/.test(label)) { await cont(); await page.locator('[data-a=brej]').first().click(); }
     }
     assert.ok(await page.evaluate(() => window.dugout.S.wk) >= 6);
     assert.equal(await page.evaluate(() => window.dugout.S.sel.xi.filter(Boolean).length), 11, 'your team is still picked');
     assert.match(await page.evaluate(() => window.dugout.S.msg.map(m => m.b).find(b => /You played/.test(b))), /\(defensive\)/);
+  });
+  await step('match screen: the replay, speed, skip, then read it again from the inbox and fixtures', async () => {
+    // Continue until a match plays (an offer to answer can come first).
+    for (let i = 0; i < 3 && !(await page.locator('.msb').count()); i++) {
+      await page.click('#go');
+      while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
+    }
+    await page.waitForSelector('.msb');
+    assert.equal(await page.locator('#nv').isHidden(), true, 'menu hidden while it plays');
+    assert.equal(await page.locator('#cb').isHidden(), true, 'Continue hidden while it plays');
+    const n0 = await page.locator('.cm li').count();
+    await page.click('[data-a=msp][data-k=q]');
+    await page.waitForTimeout(1500);
+    assert.ok((await page.locator('.cm li').count()) > n0, 'the commentary moves on');
+    await page.click('[data-a=mskip]');
+    assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
+    while (await page.locator('[data-a=mnext]').textContent() !== 'Done') {
+      await page.click('[data-a=mnext]');
+      await page.click('[data-a=mskip]');
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+    await page.click('[data-a=mnext]');
+    assert.equal(await page.locator('#nv').isHidden(), false);
+    const mid = await page.evaluate(() => window.dugout.S.msg.find(m => m.act && m.act.k === 'cm').id);
+    await page.click(`[data-a=msg][data-id="${mid}"]`);
+    await page.click('[data-a=cmv]');
+    assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
+    await page.click('[data-a=back]');
+    await page.click('[data-v=fixtures]');
+    await page.click('.cml >> nth=0');
+    assert.ok(await page.locator('.msb').count());
+    await page.click('[data-a=back]');
   });
   await step('injuries: tag, locked pick button, player screen and a replacement in your team', async () => {
     const id = await page.evaluate(() => {
@@ -231,9 +271,9 @@ try {
     assert.equal(await row.locator('.pkc button').isDisabled(), true, 'an injured player cannot be picked');
     await row.locator('.lk').click();
     assert.match(await page.textContent('body'), /Injured: a hamstring strain\. Back around /);
-    await page.click('#go');
+    await cont();
     while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
-    if (/^Reply/.test(await page.textContent('#go'))) { await page.click('#go'); await page.locator('[data-a=brej]').first().click(); }
+    if (/^Reply/.test(await page.textContent('#go'))) { await cont(); await page.locator('[data-a=brej]').first().click(); }
     const S = () => page.evaluate(() => window.dugout.S);
     assert.ok(!(await S()).sel.xi.includes(id), 'the coach replaced him in your team');
     assert.ok((await S()).msg.some(m => /\(.+ is injured\)/.test(m.b)), 'you were told who replaced him');
@@ -287,7 +327,7 @@ try {
     });
     await page.click(`[data-a=pl][data-id="${ids[0]}"]`);
     assert.match(await page.textContent("#mn"), /Morale\s*Very low/);
-    await page.click('#go');
+    await cont();
     while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
     await page.click('[data-v=inbox]');
     for (const [k, id] of [['tlist', ids[0]], ['tref', ids[1]]]) {

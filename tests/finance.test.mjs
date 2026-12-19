@@ -128,14 +128,18 @@ test('relegated clubs get parachute payments for two seasons, and the limit step
 test('the summer forecast matches what happens', () => {
   chooseSpon(0);
   toWeek(20);
-  const f20 = fcast();
+  const cupsBy = () => ['cg', 'cp', 'po'].reduce((s, k) => s + (S.f[k] || 0), 0),
+    f20 = fcast(),
+    c20 = cupsBy();
   toWeek(END);
   const f41 = fcast(),
-    inc = ['gate', 'tv', 'com', 'spon', 'para', 'prize'].reduce((s, k) => s + (S.f[k] || 0), 0);
+    inc = ['gate', 'tv', 'com', 'spon', 'para', 'prize'].reduce((s, k) => s + (S.f[k] || 0), 0),
+    // A cup run after week 20 can't be forecast: take its gates and prizes out.
+    cups = cupsBy() - c20;
   clearBids();
   assert.equal(advance().rollover, true);
   assert.ok(Math.abs(f41 - me().bal) < inc * 0.01, `week 41: ${f41} against ${me().bal}`);
-  assert.ok(Math.abs(f20 - me().bal) < inc * 0.07, `week 20: ${f20} against ${me().bal}`);
+  assert.ok(Math.abs(f20 + cups - me().bal) < inc * 0.07, `week 20: ${f20} + cups ${cups} against ${me().bal}`);
 });
 
 test('ground work: 20% now, the rest weekly, one project at a time, then it pays', () => {

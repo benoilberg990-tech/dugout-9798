@@ -1,4 +1,5 @@
 import { pending } from '../../core/market.js';
+import { cmOf } from '../../core/commentary.js';
 import { byId, fmtR, formOf, joined } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { money } from '../../core/util.js';
@@ -24,6 +25,10 @@ export function acts(m) {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;
     return `<div class="row"><button class="bt go" data-a="lacc" data-id="${m.id}">Accept</button><button class="bt" data-a="lrej" data-id="${m.id}">Turn down</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;
   }
+  if (a.k === 'cm')
+    return cmOf(a.id)
+      ? `<div class="row"><button class="bt" data-a="cmv" data-c="${esc(a.id)}">Read commentary</button></div>`
+      : '';
   if (a.k === 'treq') {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;
     return `<div class="row"><button class="bt go" data-a="tlist" data-id="${m.id}">List him</button><button class="bt" data-a="tref" data-id="${m.id}">Refuse</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;

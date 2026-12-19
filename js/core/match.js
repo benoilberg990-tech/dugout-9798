@@ -99,6 +99,23 @@ export function expGoals(df, fh, fa, mh, ma, nu) {
   ];
 }
 // One side's match: the slots on the pitch now, substitutes left, everyone who played.
+// Chances that don't end in a goal, per side per 90 minutes: base + per x expected goals (so
+// about 10-14 shots a side, a goal in about one shot in nine). Each one is saved (more often
+// against a good keeper), off the woodwork, blocked or wide. They change no score: goals come
+// from expGoals as before, and the chances follow the same strengths.
+export const CH = { base: 6, per: 3.6, save: 0.36, kq: 0.012, post: 0.05, block: 0.22 };
+const gkOf = o => o.now.find(s => s.p && s.pos === 'G')?.p;
+const headed = (p, pos) =>
+  rnd() < clamp(0.12 + (p.a[A.hea] - p.a[A.sho]) * 0.025 + (pos === 'D' ? 0.25 : 0), 0.03, 0.6);
+function outcome(def) {
+  const g = gkOf(def),
+    ps = g ? clamp(CH.save + ((g.a[A.han] + g.a[A.ref]) / 2 - 10) * CH.kq, 0.2, 0.5) : 0,
+    r = rnd();
+  return [r < ps ? 's' : r < ps + CH.post ? 'p' : r < ps + CH.post + CH.block ? 'b' : 'w', g ? g.id : 0];
+}
+// Shots line for a result message: your side first.
+export const shotLine = (st, side) =>
+  st ? `\nShots: ${st[side]} (${st[side + 2]} on target) against ${st[1 - side]} (${st[3 - side]})` : '';
 function sideOf(cid, X) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
     subs = (cid === S.hc ? bench() : benchFor(cid, X)).filter(p => p && !p.iw && !p.sb && !inXI.has(p.id));
@@ -133,7 +150,7 @@ function hurt(o, i, m) {
 }
 // A penalty shoot-out: five each, then sudden death. The best finishers on the pitch take them;
 // a good goalkeeper saves more. Returns [home, away] penalties scored.
-export function shootout(sd) {
+export function shootout(sd, kk = []) {
   const takers = sd.map(o =>
       o.now
         .filter(s => s.p && s.pos !== 'G')
@@ -145,7 +162,10 @@ export function shootout(sd) {
       const t = takers[k][i % Math.max(1, takers[k].length)],
         g = keeper[1 - k],
         q = t ? (t.a[A.sho] + t.a[A.set]) / 2 : 8;
-      return t && rnd() < clamp(0.76 + (q - 12) * 0.012 - (g ? (g.a[A.ref] - 12) * 0.012 : -0.1), 0.5, 0.92);
+      const ok =
+        !!t && rnd() < clamp(0.76 + (q - 12) * 0.012 - (g ? (g.a[A.ref] - 12) * 0.012 : -0.1), 0.5, 0.92);
+      kk.push([k, t ? t.id : 0, ok ? 1 : 0]);
+      return ok;
     },
     p = [0, 0];
   for (let i = 0; i < 5; i++) {
@@ -170,7 +190,11 @@ export function play(h, a, rd, d, cup) {
     mh = mtOf(club(h)),
     ma = mtOf(club(a)),
     sd = [sideOf(h, weekXI(h, fh) || lineup(h)), sideOf(a, weekXI(a, fa) || lineup(a))],
-    ev = [];
+    ev = [],
+    rec = h === S.hc || a === S.hc,
+    cm = [],
+    st = [0, 0, 0, 0],
+    kk = [];
   // Each fit starter may be injured once, at a random minute.
   sd.forEach((o, k) =>
     o.X.xi.forEach((s, i) => {
@@ -195,6 +219,20 @@ export function play(h, a, rd, d, cup) {
         ...scorers(sd[0].now, gh, t + 1, to).map(x => [...x, 0]),
         ...scorers(sd[1].now, ga, t + 1, to).map(x => [...x, 1])
       );
+      [gh, ga].forEach((g, j) => {
+        st[j] += g;
+        st[j + 2] += g;
+      });
+      [lh, la].forEach((l, j) => {
+        for (const [pid, m] of scorers(sd[j].now, pois((CH.base + CH.per * l) * k), t + 1, to)) {
+          const sl = sd[j].now.find(s => s.p && s.p.id === pid),
+            [o, gk] = outcome(sd[1 - j]),
+            hd = sl && headed(sl.p, sl.pos);
+          st[j]++;
+          if (o === 's') st[j + 2]++;
+          if (rec) cm.push([m, 'c', j, pid, o + (hd ? 'h' : ''), gk]);
+        }
+      });
       hg += gh;
       ag += ga;
       t = to;
@@ -214,10 +252,43 @@ export function play(h, a, rd, d, cup) {
   if (cup && cup.et && hg - ag === lv) {
     et = true;
     period(120);
-    if (hg - ag === lv) pen = shootout(sd);
+    if (hg - ag === lv) pen = shootout(sd, kk);
   }
   sc.sort((x, y) => x[1] - y[1]);
   const cd = sd.flatMap((o, k) => o.cd.map(([p, mi, kd]) => [p.l, mi, k, kd, p.id]));
+  // Your matches keep their events for the commentary (cleared each summer): [minute, kind,
+  // side, player, ...]. g goal (1 = header), c chance (outcome, h = header; keeper), y/r/r2
+  // cards, i injury (substitute or 0).
+  let cid = null;
+  if (rec) {
+    for (const [pid, m, k] of sc) {
+      const sl = sd[k].played.find(s => s.p && s.p.id === pid);
+      cm.push([m, 'g', k, pid, sl && headed(sl.p, sl.pos) ? 1 : 0]);
+    }
+    for (const [, m, k, kd, pid] of cd) cm.push([m, kd, k, pid]);
+    sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => cm.push([m, 'i', k, p.id, sub ? sub.id : 0])));
+    const kind = cup ? (cup.po ? 'p' : 'c') : 'l',
+      e = {
+        id: `${S.yr}.${S.wk}.${h}.${a}`,
+        wk: S.wk,
+        k: kind,
+        h,
+        a,
+        hg,
+        ag,
+        st,
+        ev: cm.sort((x, y) => x[0] - y[0])
+      };
+    if (cup && cup.nm) e.nm = cup.nm;
+    if (!cup) e.rd = rd;
+    if (et) e.et = 1;
+    if (pen) {
+      e.pen = pen;
+      e.pk = kk;
+    }
+    (S.cm || (S.cm = [])).push(e);
+    cid = e.id;
+  }
   const H = { xi: sd[0].played, str: sd[0].X.str },
     A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
@@ -259,7 +330,9 @@ export function play(h, a, rd, d, cup) {
       mom: m ? [nm(m[0]), m[1], m[0].c] : null,
       sc: sc.map(([pid, mi, s]) => [byId(pid)?.l || 'Own goal', mi, s]),
       inj: sd.flatMap((o, k) => o.inj.map(([p, w, mi, sub]) => [p.l, mi, sub ? sub.l : null, k])),
-      cd
+      cd,
+      st,
+      cid
     };
   }
   ch.bal += gate;
@@ -287,7 +360,9 @@ export function play(h, a, rd, d, cup) {
       inj: sd.flatMap((o, k) =>
         o.inj.map(([p, w, m, sub]) => [p.l, m, sub ? sub.l : null, k, p.id, sub ? sub.id : null])
       ),
-      cd
+      cd,
+      st,
+      cid
     };
     if (h === S.hc) S.f.gate += gate;
     myResult(rd);
@@ -323,7 +398,8 @@ export function myResult(rd) {
   const inj = (m.inj || []).filter(x => x[3] === (home ? 0 : 1));
   msg(
     `${club(m.h).nm} ${m.hg}-${m.ag} ${club(m.a).nm}`,
-    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(m.cd, home ? 0 : 1, opp.nm)}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * (me().tp + (S.gr ? S.gr.ct * 1.5 : 0))) : ''}${mf > of && me().sp && me().sp.k === 'w' ? `\nWin bonus from ${me().sp.nm}: ${money(me().sp.b)}` : ''}`
+    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(m.cd, home ? 0 : 1, opp.nm)}${shotLine(m.st, home ? 0 : 1)}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * (me().tp + (S.gr ? S.gr.ct * 1.5 : 0))) : ''}${mf > of && me().sp && me().sp.k === 'w' ? `\nWin bonus from ${me().sp.nm}: ${money(me().sp.b)}` : ''}`,
+    m.cid ? { k: 'cm', id: m.cid } : null
   );
 }
 export const standings = d =>

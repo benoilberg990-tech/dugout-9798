@@ -11,7 +11,7 @@
 // Missing (older saves) or null: no cups this season; they start the next summer.
 import { cardLines } from './cards.js';
 import { DAY } from './data.js';
-import { play } from './match.js';
+import { play, shotLine } from './match.js';
 import { club, me, msg } from './model.js';
 import { clamp, shuf } from './rng.js';
 import { S } from './state.js';
@@ -141,7 +141,11 @@ export function cupWeek() {
     const replay = !!(t.r && t.r.length),
       [h, a] = venue(t);
     tieTactics(h, a, S.wk * 7 + i);
-    const res = play(h, a, 0, 0, { et: !CUP[k].rp || replay || i === fin(), f: attOf(k, i) });
+    const res = play(h, a, 0, 0, {
+      et: !CUP[k].rp || replay || i === fin(),
+      f: attOf(k, i),
+      nm: label(k, i, replay)
+    });
     const r = { h, hg: res.hg, ag: res.ag, wk: S.wk, g: res.gate };
     if (res.et) r.et = 1;
     if (res.pen) r.pen = res.pen;
@@ -196,7 +200,8 @@ function mine(k, i, t, r, res) {
           : `Out of the ${CUP[k].sn}.`;
   msg(
     `${label(k, i, t.r.length > 1)}: ${club(r.h).nm} ${score(r)} ${club(r.h === t.h ? t.a : t.h).nm}`,
-    `Played on ${fmtD(midweek(S.wk))} ${home ? 'at home' : 'away'}. ${what}${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${res.mom ? `\nPlayer of the match: ${res.mom[0]}${res.mom[2] === S.hc ? '' : ` (${club(opp).nm})`}, rated ${res.mom[1].toFixed(1)}` : ''}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz ? `\nPrize money: ${money(pz)}` : ''}`
+    `Played on ${fmtD(midweek(S.wk))} ${home ? 'at home' : 'away'}. ${what}${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${shotLine(res.st, side)}${res.mom ? `\nPlayer of the match: ${res.mom[0]}${res.mom[2] === S.hc ? '' : ` (${club(opp).nm})`}, rated ${res.mom[1].toFixed(1)}` : ''}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz ? `\nPrize money: ${money(pz)}` : ''}`,
+    res.cid ? { k: 'cm', id: res.cid } : null
   );
 }
 // Draw round i from the winners of the round before and the clubs waiting to join. While more

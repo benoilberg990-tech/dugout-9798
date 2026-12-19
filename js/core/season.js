@@ -440,6 +440,7 @@ export function rollover() {
   S.lf = S.f;
   S.f = blankF();
   S.my = [];
+  S.cm = [];
   genFx();
   startCups();
   clearKC();
