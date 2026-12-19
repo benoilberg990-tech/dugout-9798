@@ -130,13 +130,25 @@ try {
   await step('a young player shows a potential range, an older one does not', async () => {
     const [young, old] = await page.evaluate(() => {
       const d = window.dugout, S = d.S, age = p => S.yr - p.by;
-      return [S.pl.find(p => p.c >= 0 && age(p) <= 19).id, S.pl.find(p => p.c >= 0 && age(p) >= 28).id];
+      return [S.pl.find(p => p.c === S.hc && age(p) <= 21).id, S.pl.find(p => p.c >= 0 && age(p) >= 28).id];
     });
     const open = id => page.evaluate(i => { const d = window.dugout; d.S.ui.pid = i; d.S.ui.v = 'player'; d.render(); }, id);
     await open(young);
     assert.match(await page.textContent('#mn'), /Potential/);
+    assert.doesNotMatch(await page.textContent('#mn'), /Knowledge/, 'your own players are known in full');
     await open(old);
     assert.doesNotMatch(await page.textContent('#mn'), /Potential/);
+    await page.click('[data-v=transfers]');
+  });
+  await step('a player from another division shows knowledge and ranges, not exact numbers', async () => {
+    const id = await page.evaluate(() => {
+      const S = window.dugout.S;
+      return S.pl.find(p => p.c >= 0 && S.cl[p.c].d !== S.cl[S.hc].d).id;
+    });
+    await page.evaluate(i => { const d = window.dugout; d.S.ui.pid = i; d.S.ui.v = 'player'; d.render(); }, id);
+    assert.match(await page.textContent('#mn'), /Knowledge\s*15%/);
+    assert.ok((await page.locator('.at b', { hasText: /^\d+-\d+$/ }).count()) >= 10, 'attributes shown as ranges');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
     await page.click('[data-v=transfers]');
   });
   await step('player screen and history tab', async () => {
@@ -276,8 +288,11 @@ try {
     assert.equal(await page.locator('#cb').isHidden(), true, 'Continue hidden while it plays');
     const n0 = await page.locator('.cm li').count();
     await page.click('[data-a=msp][data-k=q]');
-    await page.waitForTimeout(1500);
-    assert.ok((await page.locator('.cm li').count()) > n0, 'the commentary moves on');
+    // Wait for the next line rather than a fixed time: CI runners can be slow.
+    const moved = await page
+      .waitForFunction(n => document.querySelectorAll('.cm li').length > n, n0, { timeout: 10000 })
+      .then(() => true, () => false);
+    assert.ok(moved, 'the commentary moves on');
     await page.click('[data-a=mskip]');
     assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
     while (await page.locator('[data-a=mnext]').textContent() !== 'Done') {

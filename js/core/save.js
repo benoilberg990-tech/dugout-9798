@@ -21,6 +21,14 @@ export function oldSave() {
 }
 export function migrate() {
   if (S.hc < 0) return;
+  // Hidden gems used to carry g, how far the world under-rated them; that is now reputation.
+  for (const p of S.pl)
+    if (p.g) {
+      p.pr = p.r - p.g;
+      delete p.g;
+    }
+  // Every player carries his reputation now; before, a missing one meant his true ability.
+  for (const p of S.pl) if (p.pr == null) p.pr = p.r;
   // Careers from before backroom staff: staff of your club's standard, paid out of the running
   // costs as before. The wage bill now includes them, so the wage budget rises by the same.
   if (!S.st) {

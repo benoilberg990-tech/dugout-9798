@@ -1,4 +1,4 @@
-import { A, AT, DM, FM, GKONLY, HOME, W } from './data.js';
+import { A, AT, DM, FM, GKONLY, HOME, REP, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -65,25 +65,32 @@ export const rateAs = (p, pos) => {
 };
 export const rate = p => rateAs(p, p.p);
 export const wageFor = r => 1200 * Math.exp(0.3 * (r - 9));
-// Hidden gems: about 1 player in 100 is under-rated by the football world (g = 1.25 points of
-// ability, which halves his price and takes about a third off his wage demand).
-// Prices, wage demands and AI clubs go by kr, the rating everyone thinks he has; his stars and
-// his play show the truth. The discount ends after a season of 15 or more league games.
-export const kr = p => p.r - (p.g || 0);
-export const gemRoll = (p, salt) => p.r >= 9 && p.r <= 15 && hsh(p.id * 7717 + salt) < 0.01;
-// Your scout's range for a young player's potential, in ability points (null from 24, when
-// potential is reached). It always contains his true potential.
-export function potRange(p) {
-  if (age(p) >= 24) return null;
-  const est = p.pa + (hsh(p.id * 13 + S.yr) - 0.5) * 2.4;
-  return [Math.max(p.r, est - 1.5), Math.min(20, est + 1.5)];
+// His reputation: the ability the football world thinks he has (p.pr, set at birth).
+// Prices, wage demands, whether he'd join and AI clubs' interest go by it; AI clubs judge his
+// play by the truth. It closes part of the gap each development step (repStep), faster at
+// bigger clubs and for regulars. Hidden gems (about 1 in 100, gemRoll) start REP.gem under.
+export const kr = p => p.pr ?? p.r;
+export function repStep(p, s, sf) {
+  const d = p.c >= 0 ? club(p.c).d : -1,
+    pl = Math.min(1, (p.rn || 0) / Math.max(1, REP.games * sf)),
+    c = (d < 0 ? REP.free : REP.close[d]) * (1 - REP.play + REP.play * pl),
+    pr = kr(p);
+  p.pr = Math.round((pr + (p.r - pr) * (1 - (1 - c) ** s)) * 100) / 100;
 }
+// He leaves your club: you knew him exactly, and that fades from here (see knowledge.js).
+export function wasMine(p) {
+  p.k = 100;
+  p.kw = wkAbs();
+  p.kj = 20;
+}
+export const gemRoll = (p, salt) => p.r >= 9 && p.r <= 15 && hsh(p.id * 7717 + salt) < 0.01;
 export const lastYear = p => p.c >= 0 && p.ce === S.yr + 1;
 export function ev(p, e) {
   (p.h || (p.h = [])).push({ d: fmtD(now()), ...e });
   if (p.h.length > 20) p.h.shift();
 }
 export function toFree(p, w) {
+  if (p.c === S.hc && S.hc >= 0) wasMine(p);
   if (p.c >= 0) ev(p, { f: club(p.c).nm, to: '', fee: 0, w });
   p.c = -1;
   p.w = 0;
@@ -197,7 +204,8 @@ export function value(p) {
   const ag = age(p);
   let v = 30000 * Math.exp(0.55 * (kr(p) - 9));
   v *= ag <= 21 ? 1.2 : ag <= 27 ? 1 : ag <= 29 ? 0.85 : ag <= 31 ? 0.6 : 0.35;
-  if (ag <= 23) v *= 1 + Math.max(0, p.pa - p.r) * 0.12;
+  // Young players: the growth the market expects at his age, not his own (hidden) potential.
+  if (ag <= 23) v *= 1 + (REP.pot * (24 - ag) + REP.pot0) * 0.12;
   if (lastYear(p)) v *= 0.6;
   if (p.iw >= 6) v *= 0.8; // out for six weeks or more
   return roundFee(Math.max(5000, v));
@@ -269,21 +277,3 @@ export const yrsPref = p => {
   const a = age(p);
   return a <= 23 ? 4 : a <= 28 ? 3 : a <= 31 ? 2 : 1;
 };
-export function scout(p) {
-  const ag = age(p),
-    est = p.pa + (hsh(p.id * 13 + S.yr) - 0.5) * 2.4;
-  if (ag >= 30)
-    return p.r >= 14
-      ? 'Experienced and still a fine player, but past his peak.'
-      : 'Past his best. A short-term option at most.';
-  if (ag >= 25) return 'At his peak. What you see is what you get.';
-  return est >= 17
-    ? 'A rare talent who could become a superstar.'
-    : est >= 15
-      ? 'Has the potential to become a top player.'
-      : est >= 13
-        ? 'Could develop into a very good player.'
-        : est >= 11
-          ? 'Should become a decent squad player.'
-          : 'Unlikely to improve much.';
-}

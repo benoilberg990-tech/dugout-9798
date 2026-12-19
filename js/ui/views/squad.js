@@ -15,6 +15,7 @@ import {
 } from '../../core/model.js';
 import { teamMo } from '../../core/morale.js';
 import { S } from '../../core/state.js';
+import { clubEst } from '../../core/knowledge.js';
 import { endDate, loansOut, pct } from '../../core/loan.js';
 import { backOn } from '../../core/injury.js';
 import { mtOf } from '../../core/tactics.js';
@@ -65,8 +66,8 @@ export function vSquad() {
     rk =
       S.cl
         .filter(x => x.d === c.d && x.id !== S.hc)
-        .map(x => xi(x.id).str)
-        .filter(v => v > X.str).length + 1,
+        .map(x => clubEst(x.id))
+        .filter(v => v != null && v > X.str).length + 1,
     where = new Map(),
     sq = squad(S.hc).sort((a, b) => 'GDMF'.indexOf(a.p) - 'GDMF'.indexOf(b.p) || b.r - a.r);
   X.xi.forEach(s => s.p && where.set(s.p.id, ab(s.lab)));
@@ -76,7 +77,7 @@ export function vSquad() {
     nr = S.wk + 1 - 4,
     f = nr >= 0 && nr < 38 ? S.fx[c.d][nr].find(m => m.includes(S.hc)) : null,
     nx = f ? { h: f[0] === S.hc, o: club(f[0] === S.hc ? f[1] : f[0]) } : null;
-  if (nx) nx.s = xi(nx.o.id).str;
+  if (nx) nx.s = clubEst(nx.o.id); // as you know them, not the truth
   return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in ${theDiv(c.d)}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span><span>Morale <b class="v">${moWord(teamMo(S.hc))}</b></span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
     FM
   )
@@ -95,7 +96,7 @@ export function vSquad() {
     )
     .join(
       ''
-    )}</div><p class="small mut" style="text-align:center;margin:6px 0 0">${MT[mt].d} Defending usually pays when you are clearly weaker, attacking when you are clearly stronger. Home advantage is worth about ${HOMEADV.toFixed(1)}.</p>${nx ? `<p class="sum small nxo"><span>Next: <b>${esc(nx.o.nm)}</b> (${nx.h ? 'home' : 'away'})</span><span>Their rating <b class="v">${nx.s.toFixed(1)}</b></span><span>Yours <b class="v">${X.str.toFixed(1)}</b></span></p>` : ''}${pitch(X, avg, fm)}<p class="small mut" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below. A red ! means out of position.</p>
+    )}</div><p class="small mut" style="text-align:center;margin:6px 0 0">${MT[mt].d} Defending usually pays when you are clearly weaker, attacking when you are clearly stronger. Home advantage is worth about ${HOMEADV.toFixed(1)}.</p>${nx ? `<p class="sum small nxo"><span>Next: <b>${esc(nx.o.nm)}</b> (${nx.h ? 'home' : 'away'})</span><span>Their rating <b class="v">${nx.s == null ? '?' : nx.s.toFixed(1)}</b></span><span>Yours <b class="v">${X.str.toFixed(1)}</b></span></p>` : ''}${pitch(X, avg, fm)}<p class="small mut" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below. A red ! means out of position.</p>
 <p class="hint${sw ? ' on' : ''}" role="status">${sw ? 'Now tap where he should go, or tap him again to cancel.' : `Tap a shirt, then another shirt, a substitute or a player in the list to swap them.${man ? '' : ' The coach will stop picking for you.'}`}</p>
 ${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:4px 0 0">The coach's best eleven would rate ${best.str.toFixed(1)}.</p>` : ''}${off.length ? `<ul class="oop">${off.map(s => `<li><b>${esc(nm(s.p))}</b> (${posS(s.p)}) at ${esc(s.lab)}: <b class="bad">-${outOf(s.p, s).toFixed(1)}</b></li>`).join('')}</ul>` : ''}
 <h3 class="sub">Substitutes</h3><div class="bench">${Array.from({ length: BENCH }, (_, i) => {

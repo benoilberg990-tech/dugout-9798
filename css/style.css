@@ -691,6 +691,11 @@ h3.sub {
 .at b.rd {
   color: var(--bad);
 }
+/* Something you don't know enough about to judge (knowledge.js). */
+.unk,
+.at b.unk {
+  color: #8c919b;
+}
 .ptabs {
   display: flex;
   gap: 4px;

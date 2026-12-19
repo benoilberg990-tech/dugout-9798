@@ -1,4 +1,4 @@
-import { DAY, DM, WRATE } from './data.js';
+import { DAY, DM, REP, WRATE } from './data.js';
 import { afford, estCrowd } from './finance.js';
 import {
   ask,
@@ -23,9 +23,10 @@ import {
   moEff,
   rich,
   wageFor,
+  wasMine,
   wkAbs
 } from './model.js';
-import { clamp, hsh, pick, r50, ri, rnd } from './rng.js';
+import { clamp, gauss, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { MO, push } from './morale.js';
 import { clearKC, key, xi } from './team.js';
@@ -51,6 +52,7 @@ export function topDown(wk) {
 export function complete(p, to, fee, w, y) {
   const from = p.c,
     tc = club(to);
+  if (from === S.hc && S.hc >= 0) wasMine(p);
   ev(p, { f: from >= 0 ? club(from).nm : '', to: tc.nm, fee });
   if (from >= 0) {
     const fc = club(from);
@@ -92,7 +94,11 @@ export function aiBuy(c0) {
     sq = squad(c.id),
     out = sq.length >= 22 ? sq.filter(x => x.p === wk.pos && !x.lo).sort((a, b) => a.r - b.r)[0] : null,
     room = c.wb * 1.05 - bill(c.id) + (out ? out.w : 0);
+  // AI clubs judge a player by his true ability, but only notice him by reputation and chance,
+  // and rank the ones they notice the same way: cheap, little-known players last longer.
+  const need = base0(wk) + 1;
   let best = null,
+    bs = 0,
     bf = 0;
   for (let k = 0; k < 220; k++) {
     const p = pick(S.pl);
@@ -104,16 +110,19 @@ export function aiBuy(c0) {
       p.c === c.id ||
       p.c === S.hc ||
       p.pre != null ||
-      kr(p) < base0(wk) + 1 ||
+      p.r < need ||
       age(p) > 32
     )
       continue;
+    if (rnd() >= clamp(REP.see + REP.seePer * (kr(p) - need), REP.seeMin, 1)) continue;
     const fee = ask(p);
     if (fee > c.tb || demand(p, c) > room) continue;
     if (p.c >= 0 && (squad(p.c).length <= 18 || (club(p.c).d < c.d && key(p)))) continue;
     if (!willing(p, c, X.str)) continue;
-    if (!best || kr(p) > kr(best)) {
+    const sc = kr(p) + gauss() * REP.noise;
+    if (!best || sc > bs) {
       best = p;
+      bs = sc;
       bf = fee;
     }
   }
@@ -233,7 +242,7 @@ function aiSales() {
           c.bal > 0 &&
           squad(c.id).length < SELL.max &&
           c.wb * 1.05 - bill(c.id) >= demand(p, c) &&
-          kr(p) >= weakAt(c, p.p) &&
+          p.r >= weakAt(c, p.p) &&
           willing(p, c)
       );
     if (!cs.length) continue;

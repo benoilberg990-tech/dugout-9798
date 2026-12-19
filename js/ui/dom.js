@@ -1,3 +1,4 @@
+import { estRange } from '../core/knowledge.js';
 import { clamp } from '../core/rng.js';
 
 export const $ = s => document.querySelector(s);
@@ -8,6 +9,15 @@ export const esc = s =>
   );
 export const stars = r =>
   `<span class="st" style="--v:${clamp(((r - 5) / 15) * 100, 4, 100).toFixed(0)}%" role="img" aria-label="${clamp(Math.round(((r - 5) / 3) * 2) / 2, 0, 5)} out of 5 stars"></span>`;
+// Ability as you know it: stars, a range of stars, or '?' (knowledge.js). full: show the range.
+const half = r => Math.round(((r - 5) / 3) * 2) / 2;
+export function abil(p, full = true) {
+  const r = estRange(p);
+  if (!r) return '<span class="unk" aria-label="Unknown">?</span>';
+  return !full || half(r[0]) === half(r[1])
+    ? stars((r[0] + r[1]) / 2)
+    : `${stars(r[0])}<span class="pto">to</span>${stars(r[1])}`;
+}
 export const okBtn = () =>
   `<div class="row"><button class="bt go" type="button" data-a="close">OK</button></div>`;
 export function modal(t, html) {

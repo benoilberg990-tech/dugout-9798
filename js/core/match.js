@@ -8,6 +8,7 @@ import { physio, injure, length, risk } from './injury.js';
 import { bench, benchFor, effAt, lineup } from './team.js';
 import { mtOf, weekXI } from './tactics.js';
 import { money } from './util.js';
+import { seen } from './knowledge.js';
 
 export function rateGame(X, O, gf, ga, sc, side, lg = true) {
   const res = gf > ga ? 0.5 : gf === ga ? 0 : -0.4;
@@ -195,6 +196,8 @@ export function play(h, a, rd, d, cup) {
     cm = [],
     st = [0, 0, 0, 0],
     kk = [];
+  // Playing a side tells you more about its players.
+  if (rec) seen(h === S.hc ? a : h);
   // Each fit starter may be injured once, at a random minute.
   sd.forEach((o, k) =>
     o.X.xi.forEach((s, i) => {

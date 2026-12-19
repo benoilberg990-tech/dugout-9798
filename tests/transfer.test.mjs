@@ -4,6 +4,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
+import { estR } from '../js/core/knowledge.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { bidCounter, bidsForMe, complete, listFor, minPrice, noDeal, offerResp, release, unlist } from '../js/core/market.js';
 import { askOf, bill, club, demand, freeFrom, locked, me, onShort, priceWhy, squad, toggleShort, value, wageFit, willing } from '../js/core/model.js';
@@ -96,6 +97,7 @@ test('a new signing draws no bids for six months, even when transfer listed', ()
   const bidWeeks = [];
   while (bidWeeks.length < 3 && S.wk < 41) {
     const n = S.msg.length;
+    delete p.iw; // this is about the six months: an injury (no bids while injured) would hide it
     week();
     if (S.msg.slice(0, S.msg.length - n + 1).some(m => m.act && m.act.k === 'bid' && m.act.pid === p.id)) bidWeeks.push(now());
   }
@@ -209,7 +211,7 @@ test('search sorts by ability, price, age or wage', () => {
     assert.equal(r.length, 50);
     for (let i = 1; i < r.length; i++) assert.ok(f(r[i - 1]) <= f(r[i]), `${k}: row ${i} out of order`);
   };
-  ordered('r', p => -p.r);
+  ordered('r', p => -(estR(p) ?? -1)); // ability as you know it, never the truth
   ordered('price', p => askOf(p));
   ordered('age', p => age(p));
   ordered('wage', p => demand(p, me()));
