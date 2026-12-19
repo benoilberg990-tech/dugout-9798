@@ -3,7 +3,7 @@
 // p.lo = {f: his own club, s: week the loan began, e: the week it ends (after that week's
 // matches), ws: the share of his wage the borrowing club pays}. p.la: you have made him
 // available for loan. Every loan ends by the summer. Nobody can buy a player while he is on loan.
-import { FM } from './data.js';
+import { END, FM } from './data.js';
 import { bill, club, ev, fmOf, me, msg, nm, squad } from './model.js';
 import { hsh, pick, rnd } from './rng.js';
 import { S } from './state.js';
@@ -20,7 +20,7 @@ export const LOAN = {
 };
 export const loansIn = cid => S.pl.filter(p => p.lo && p.c === cid);
 export const loansOut = cid => S.pl.filter(p => p.lo && p.lo.f === cid);
-export const endWk = len => Math.min(41, S.wk + (len === 'm3' ? LOAN.m3 : 99));
+export const endWk = len => Math.min(END, S.wk + (len === 'm3' ? LOAN.m3 : 99));
 export const endDate = p => fmtD(wkDate(S.yr, p.lo.e));
 export const pct = ws => `${Math.round(ws * 100)}%`;
 export const canRecall = p => !!p.lo && S.wk - p.lo.s >= LOAN.recall;

@@ -1,6 +1,7 @@
 // Finances: sponsorship, parachute payments, the stepped overdraft limit, ground improvements,
 // the summer forecast, the board's wage rule and the overdraft warnings.
 import test, { beforeEach } from 'node:test';
+import { END } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
@@ -73,7 +74,7 @@ test('your sponsor pays every week, and the win bonus deal pays for each league 
 test('a deal ends when it runs out or the club changes division, and new offers follow', () => {
   chooseSpon(2); // one season
   const moved = new Set();
-  toWeek(41);
+  toWeek(END);
   const ids = S.cl.map(c => [c.id, c.d]);
   assert.equal(step().rollover, true);
   for (const [id, d] of ids) if (club(id).d !== d) moved.add(id);
@@ -84,7 +85,7 @@ test('a deal ends when it runs out or the club changes division, and new offers 
 });
 
 test('relegated clubs get parachute payments for two seasons, and the limit steps down in the first', () => {
-  toWeek(41);
+  toWeek(END);
   const down = standings(0).slice(17).map(c => c.id),
     up = standings(1).slice(0, 3).map(c => c.id);
   step();
@@ -110,7 +111,7 @@ test('relegated clubs get parachute payments for two seasons, and the limit step
   weekly(c, false);
   assert.equal(withMatch - (c.bal - b - withMatch), TV[1] + TV[0] / 2);
   // Second season down: a quarter, and the Division One limit.
-  toWeek(41);
+  toWeek(END);
   step();
   for (const id of down)
     if (club(id).d === 1) {
@@ -118,7 +119,7 @@ test('relegated clubs get parachute payments for two seasons, and the limit step
       assert.equal(para(club(id)), TV[0] / 4);
       assert.equal(od(club(id)), Math.round(1.5e5 + club(id).rep * 3e4));
     }
-  toWeek(41);
+  toWeek(END);
   const again = new Set(standings(0).slice(17).map(c => c.id));
   step();
   for (const id of down) if (!again.has(id)) assert.equal(club(id).pc, undefined, 'gone after two seasons');
@@ -128,7 +129,7 @@ test('the summer forecast matches what happens', () => {
   chooseSpon(0);
   toWeek(20);
   const f20 = fcast();
-  toWeek(41);
+  toWeek(END);
   const f41 = fcast(),
     inc = ['gate', 'tv', 'com', 'spon', 'para', 'prize'].reduce((s, k) => s + (S.f[k] || 0), 0);
   clearBids();

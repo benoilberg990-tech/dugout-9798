@@ -5,12 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { scenario, canonical, summary } from './scenario.mjs';
+import { SEED, scenario, canonical, summary } from './scenario.mjs';
 import { api } from './engine-api.mjs';
 
 test('engine reproduces the golden two-season run', () => {
   const golden = JSON.parse(readFileSync(new URL('./golden.json', import.meta.url), 'utf8'));
-  const S = scenario(api);
+  const S = scenario(api, SEED, 90); // two seasons of 44 weeks and the summer
   const hash = createHash('sha256').update(canonical(S)).digest('hex');
   if (hash !== golden.hash) {
     assert.deepEqual(summary(S), golden.summary, 'Behaviour changed (summary differs). If intended, run `npm run golden`.');

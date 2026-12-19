@@ -1,7 +1,7 @@
 // Club money beyond gates and TV: sponsorship deals, parachute payments, ground improvements and
 // the summer forecast. Every club has a sponsor and gets parachute payments when relegated;
 // ground improvements are yours alone.
-import { DAY, PZ, TV } from './data.js';
+import { DAY, END, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
 import { bill, comm, me, msg, od, runC } from './model.js';
 import { clamp, hsh } from './rng.js';
@@ -232,7 +232,7 @@ export function wkIncome(c, att, price) {
 export const afford = (c, att, price) => wkIncome(c, att, price) - runC(c) - upkeep(c);
 
 // ---- Forecast ----
-export const summerWks = y => Math.round((seasonStart(y + 1) - wkDate(y, 41)) / (7 * DAY));
+export const summerWks = y => Math.round((seasonStart(y + 1) - wkDate(y, END)) / (7 * DAY));
 // Your bank balance once the summer is paid for, if nothing changes: same wages, ordinary crowds,
 // prize money for where you are now. Win bonuses aren't counted.
 export function fcast() {
@@ -252,7 +252,7 @@ export function fcast() {
       bl.wl--;
     }
   };
-  for (let x = S.wk + 1; x <= 41; x++) {
+  for (let x = S.wk + 1; x <= END; x++) {
     const rd = x - 4,
       mw = rd >= 0 && rd < 38;
     wk(mw, mw && S.fx[c.d][rd].some(([h]) => h === c.id));

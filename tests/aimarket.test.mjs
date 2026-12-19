@@ -1,6 +1,7 @@
 // AI clubs: listing surplus players, selling the listed, prices that fall, keeping the wage bill
 // in check, and the money sink at rich Premier clubs.
 import test, { beforeEach } from 'node:test';
+import { END } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
@@ -128,7 +129,7 @@ test('players at a rich Premier club get a summer pay rise; nobody else does', (
   assert.equal(rich(S.cl.find(x => x.d === 1)), 0);
   c.bal = RICH.from + RICH.per; // well past the threshold
   assert.equal(rich(c), RICH.max);
-  toWeek(41);
+  toWeek(END);
   c.bal = RICH.from + RICH.per;
   const w0 = new Map(squad(c.id).map(p => [p.id, p.w]));
   const other = S.cl.find(x => x.d === 0 && x.id !== c.id && x.bal < RICH.from);

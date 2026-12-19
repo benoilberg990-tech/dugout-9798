@@ -1,6 +1,7 @@
 // Cups: draws, extra time and penalties, replays, money, midweek injuries, and the relegation
 // changes that came with them (contract clauses and the board's fresh start).
 import test, { beforeEach } from 'node:test';
+import { END } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
@@ -66,7 +67,7 @@ test('the two cups never need the same midweek', () => {
 });
 
 test('a season of cups: every round drawn fairly and every tie settled', () => {
-  toWeek(41);
+  toWeek(END);
   for (const k of KEYS) {
     const rd = S.cup[k].rd;
     assert.deepEqual(
@@ -139,7 +140,7 @@ test('a cup tie leaves the table alone, splits the gate 45-45 and counts apart',
 });
 
 test('cup money is booked, and prize money matches the rounds you won', () => {
-  toWeek(41);
+  toWeek(END);
   let pz = 0;
   for (const k of KEYS) S.cup[k].rd.forEach((ties, i) => ties.forEach(t => t.w === cid && (pz += CUP[k].pz7[i])));
   assert.equal(S.f.cp, pz);
@@ -196,7 +197,7 @@ test("AI clubs' elevens are rebuilt after the cup, so injured players sit out", 
 });
 
 test('relegation clauses cut every staying contract by 25%', () => {
-  toWeek(41);
+  toWeek(END);
   const before = new Map(S.pl.map(p => [p.id, [p.c, p.w, p.ce, p.pre]]));
   const d0 = new Map(S.cl.map(c => [c.id, c.d]));
   assert.equal(step().rollover, true);
@@ -218,7 +219,7 @@ test('a relegated manager the board keep starts on 30 or more; a disaster still 
     genWorld(5);
     const pc = S.cl.filter(c => c.d === 0).sort((a, b) => a.rep - b.rep)[0].id;
     startCareer(pc, 'Test');
-    toWeek(41);
+    toWeek(END);
     for (const c of S.cl) if (c.d === 0) c.t[6] = c.id === pc ? 0 : 60;
     S.conf = conf;
     clearBids();
@@ -240,7 +241,7 @@ test('an older save has no cups this season, is told, and gets them next summer'
   migrate();
   assert.equal(S.cup, null);
   assert.ok(S.msg.some(m => m.t === 'New: cup competitions'));
-  toWeek(41);
+  toWeek(END);
   assert.equal(S.f.cg, 0);
   assert.ok(S.pl.every(p => !p.ca));
   clearBids();

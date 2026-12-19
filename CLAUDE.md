@@ -64,6 +64,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. A player on loan has `p.c` = the club he plays for; `bill()` splits his wage.
     Anything that buys, sells or releases players must skip `p.lo`.
+  - `playoff.js` play-offs below the Premier: drawn after the last league round (`startPo`),
+    3rd v 6th and 4th v 5th over two legs (weeks 42-43, extra time and penalties if level on
+    aggregate via `play`'s `lv`), a final at a neutral ground (week 44, `nu`). `poWinner(d)` goes up
+    with the top two. Promoted clubs get promotion money (`PROMO` in season.js) and promoted
+    AI clubs extra pre-season buying tries (`PBUY` in market.js); `c.pu` = season promoted for.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -97,8 +102,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 ## Data model quick reference
 
 - Calendar: a season starts on the Saturday on or after 12 July. `S.wk` 0-3 is pre-season,
-  league rounds are weeks 4-41 (`round = wk - 4`), week 41 posts the review, and the next
-  `advance()` runs the summer (`rollover`). `S.yr` is the year the season starts.
+  league rounds are weeks 4-41 (`round = wk - 4`, last round `LW`), the play-offs weeks 42-44,
+  `END` (44) posts the review, and the next `advance()` runs the summer (`rollover`). Use `LW`
+  and `END` from data.js, never 41 or 44. `S.yr` is the year the season starts.
 - Player: `a` attributes (index with `A.pac` etc., 1-20), `r` ability, `pa` hidden potential,
   `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
@@ -128,7 +134,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   none), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
   limit `od` steps down through the season), `rl` week of its last wage release (AI only).
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
-  in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes may be
+  in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes, `po` play-off gates and prize may be
   missing in older saves),
   `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
   `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
@@ -140,6 +146,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `S.svs` your saved transfer searches (up to three `{n, f}`, missing = none),
   `S.d2n` told that Division Two is coming (older saves only),
   `S.sj` the January surplus pass has run this season,
+  `S.po` this season's play-offs `{yr, d: [null, {s: [ties], f: tie, w: winner}, ...]}`, ties
+  `{h: higher-placed, a, r: [{h, hg, ag, et, pen, wk}], w}` (missing = none yet),
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

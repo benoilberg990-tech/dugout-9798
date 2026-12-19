@@ -2,6 +2,7 @@
 // It is shared by the golden test and by tools/legacy-hash.mjs, so keep it free of imports.
 export const SEED = 20261218;
 
+// steps: 84 for the legacy engine (41 weeks a season); the current engine uses 90 (44 weeks).
 export function scenario(api, seed = SEED, steps = 84) {
   api.genWorld(seed);
   const S = () => api.S;

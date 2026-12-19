@@ -1,5 +1,6 @@
 // Scouting: ready-made and saved searches, hidden gems and the potential range.
 import test, { beforeEach } from 'node:test';
+import { END } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
@@ -88,7 +89,7 @@ test('a gem costs about half as much and asks no more in wages, and AI clubs see
 test('a good season gets a gem noticed, and overlooked players can become gems', () => {
   const gems = S.pl.filter(p => p.g);
   for (const p of gems) p.sa = 20; // as if he played every week
-  S.wk = 41;
+  S.wk = END;
   for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
   assert.equal(advance().rollover, true);
   for (const p of gems) if (S.pl.includes(p)) assert.equal(p.g, undefined, 'noticed');

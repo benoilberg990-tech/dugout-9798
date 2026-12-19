@@ -87,14 +87,14 @@ export const crowd = (c, o, f = 1) =>
   Math.round(clamp(crowdEst(c, o) * f * (0.94 + rnd() * 0.12), 800, c.cap));
 // Expected goals for the home and away sides, from the rating gap, both shapes and both
 // mentalities.
-export function expGoals(df, fh, fa, mh, ma) {
+export function expGoals(df, fh, fa, mh, ma, nu) {
   const FH = FM[fh],
     FA = FM[fa],
     MH = MT[mh],
     MA = MT[ma];
   return [
-    Math.min(4.5, 1.42 * Math.exp(0.19 * df) * FH.a * FA.c * MH.a * MA.c),
-    Math.min(4.5, 1.08 * Math.exp(-0.19 * df) * FA.a * FH.c * MA.a * MH.c)
+    Math.min(4.5, (nu ? 1.25 : 1.42) * Math.exp(0.19 * df) * FH.a * FA.c * MH.a * MA.c),
+    Math.min(4.5, (nu ? 1.25 : 1.08) * Math.exp(-0.19 * df) * FA.a * FH.c * MA.a * MH.c)
   ];
 }
 // One side's match: the slots on the pitch now, substitutes left, everyone who played.
@@ -186,7 +186,7 @@ export function play(h, a, rd, d, cup) {
   const sc = [],
     period = to => {
       if (to <= t) return;
-      const [lh, la] = expGoals(strNow(sd[0]) - strNow(sd[1]), fh, fa, mh, ma),
+      const [lh, la] = expGoals(strNow(sd[0]) - strNow(sd[1]), fh, fa, mh, ma, cup && cup.nu),
         k = (to - t) / 90,
         gh = pois(lh * k),
         ga = pois(la * k);
@@ -207,10 +207,13 @@ export function play(h, a, rd, d, cup) {
   period(90);
   let et = false,
     pen = null;
-  if (cup && cup.et && hg === ag) {
+  // Level after 90 minutes (or, in a second leg, level on aggregate: lv is the home side's
+  // goal difference that would square the tie) means extra time, then penalties.
+  const lv = (cup && cup.lv) || 0;
+  if (cup && cup.et && hg - ag === lv) {
     et = true;
     period(120);
-    if (hg === ag) pen = shootout(sd);
+    if (hg - ag === lv) pen = shootout(sd);
   }
   sc.sort((x, y) => x[1] - y[1]);
   const cd = sd.flatMap((o, k) => o.cd.map(([p, mi, kd]) => [p.l, mi, k, kd, p.id]));
@@ -225,11 +228,14 @@ export function play(h, a, rd, d, cup) {
     const half = Math.round(gate * 0.45);
     ch.bal += half;
     ca.bal += half;
-    if (h === S.hc || a === S.hc) S.f.cg = (S.f.cg || 0) + half;
-    for (const X of [H, A]) for (const s of X.xi) if (s.p) s.p.ca = (s.p.ca || 0) + 1;
-    for (const [pid] of sc) {
-      const p = byId(pid);
-      if (p) p.cg = (p.cg || 0) + 1;
+    if (h === S.hc || a === S.hc) S.f[cup.po ? 'po' : 'cg'] = (S.f[cup.po ? 'po' : 'cg'] || 0) + half;
+    // Play-off matches (po) count as neither league nor cup appearances.
+    if (!cup.po) {
+      for (const X of [H, A]) for (const s of X.xi) if (s.p) s.p.ca = (s.p.ca || 0) + 1;
+      for (const [pid] of sc) {
+        const p = byId(pid);
+        if (p) p.cg = (p.cg || 0) + 1;
+      }
     }
     const m = mom(rateGame(H, A, hg, ag, sc, 0, false), rateGame(A, H, ag, hg, sc, 1, false));
     if (h === S.hc || a === S.hc) physio(sd[h === S.hc ? 0 : 1].inj, club(h === S.hc ? a : h).nm);

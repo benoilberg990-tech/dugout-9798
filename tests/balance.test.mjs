@@ -1,6 +1,7 @@
 // Balance checks over four seasons with a passive manager. These are ranges, not exact values,
 // so they survive tuning but catch anything that breaks the game (like the halved-ratings bug).
 import test from 'node:test';
+import { END } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
@@ -14,7 +15,7 @@ function playSeasons(seed, n, check) {
   startCareer(cid, 'Test');
   const clearBids = () => { for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'Rejected in test.'; };
   for (let season = 0; season < n; season++) {
-    for (let w = 0; w < 41; w++) {
+    for (let w = 0; w < END; w++) {
       clearBids();
       S.conf = 100; // keep the passive manager in a job so the league keeps running
       while (S.pl.filter(p => p.c === cid).length < 15) complete(S.pl.filter(p => p.c < 0).sort((a, b) => b.r - a.r)[0], cid, 0, 1500, 1);
@@ -22,7 +23,7 @@ function playSeasons(seed, n, check) {
     }
     check(season);
     clearBids();
-    assert.equal(advance().rollover, true, 'the summer should follow week 41');
+    assert.equal(advance().rollover, true, 'the summer should follow the play-offs');
   }
 }
 

@@ -1,6 +1,7 @@
 // Three divisions: the new world, promotion and relegation at each level, money by division, and
 // older two-division saves that gain Division Two at their next summer.
 import test from 'node:test';
+import { END } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { DIV } from '../js/core/data.js';
@@ -49,17 +50,26 @@ test('a new world has three divisions of 20, each a step down in money and quali
 test('three up and three down between each pair of divisions', () => {
   genWorld(8);
   startCareer(inDiv(2).sort((a, b) => a.rep - b.rep)[0].id, 'Test');
-  toWeek(41);
-  const T = divs().map(d => standings(d).map(c => c.id));
+  toWeek(END);
+  const T = divs().map(d => standings(d).map(c => c.id)),
+    W = [null, S.po.d[1].w, S.po.d[2].w];
+  for (const d of [1, 2]) assert.ok(T[d].slice(2, 6).includes(W[d]), `the play-off winner of ${d} finished 3rd-6th`);
   assert.equal(step().rollover, true);
   for (const d of [0, 1, 2]) assert.equal(inDiv(d).length, 20, `division ${d} keeps 20 clubs`);
   for (const d of [0, 1]) {
     assert.deepEqual(T[d].slice(17).map(id => club(id).d), [d + 1, d + 1, d + 1], `bottom three of ${d} go down`);
   }
   for (const d of [0, 1, 2])
-    assert.ok(T[d].slice(d > 0 ? 3 : 0, d < 2 ? 17 : 20).every(id => club(id).d === d), `the rest of ${d} stay`);
+    assert.ok(
+      T[d].slice(d > 0 ? 2 : 0, d < 2 ? 17 : 20).every(id => id === W[d] || club(id).d === d),
+      `the rest of ${d} stay`
+    );
   for (const d of [1, 2]) {
-    assert.deepEqual(T[d].slice(0, 3).map(id => club(id).d), [d - 1, d - 1, d - 1], `top three of ${d} go up`);
+    assert.deepEqual(
+      [...T[d].slice(0, 2), W[d]].map(id => club(id).d),
+      [d - 1, d - 1, d - 1],
+      `top two and the play-off winner of ${d} go up`
+    );
   }
   assert.ok(S.cl.every(c => !c.pc || c.d === 1), 'parachute payments only in Division One');
   assert.equal(S.cup.n, 7);
@@ -94,7 +104,7 @@ test('an older save is told, finishes its six-round cups, and forms Division Two
   const n = S.msg.length;
   migrate();
   assert.equal(S.msg.length, n, 'told once');
-  toWeek(41);
+  toWeek(END);
   for (const k of KEYS) {
     assert.deepEqual(
       S.cup[k].rd.map(r => r.length),
@@ -126,7 +136,7 @@ test('an older save is told, finishes its six-round cups, and forms Division Two
   for (const k of KEYS) assert.equal(S.cup[k].rd[0].length, 20);
   assert.ok(S.pl.filter(p => p.c >= 40).length >= 20 * 20, 'the new clubs have squads');
   // And the next season runs as any other.
-  toWeek(41);
+  toWeek(END);
   assert.equal(S.res[2].flat().length, 380);
   assert.equal(step().rollover, true);
   for (const d of [0, 1, 2]) assert.equal(inDiv(d).length, 20);

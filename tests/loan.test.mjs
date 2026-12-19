@@ -1,6 +1,7 @@
 // Loans: who can be borrowed, the wage split, loans ending, recalls, offers for your players,
 // the summer, and the playing-time bonus to development.
 import test, { beforeEach } from 'node:test';
+import { END } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
@@ -101,7 +102,7 @@ test('every loan ends by the summer; the season record keeps where he played', (
   const p = loanable()[0],
     from = p.c;
   startLoan(p, S.hc, 1, 'end');
-  toWeek(41);
+  toWeek(END);
   const still = !!p.lo; // his club may have recalled him when short
   clearBids();
   assert.equal(advance().rollover, true);

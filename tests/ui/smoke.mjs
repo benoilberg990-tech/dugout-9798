@@ -266,6 +266,10 @@ try {
     }
   });
   await step('table, fixtures, inbox and game screens', async () => {
+    await page.click('[data-v=table]');
+    await page.click('[data-a=tdiv][data-d="1"]');
+    assert.equal(await page.locator('tr.zp').count(), 2, 'top two go up');
+    assert.equal(await page.locator('tr.zo').count(), 4, '3rd to 6th in the play-offs');
     for (const v of ['table', 'fixtures', 'inbox', 'game']) await page.click(`[data-v=${v}]`);
     await page.click('[data-a=tdiv][data-d="0"]').catch(() => {});
     await page.fill('#mgn', 'Sam Holt');

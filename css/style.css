@@ -871,6 +871,9 @@ h3.sub {
 .zr td:first-child {
   box-shadow: inset 4px 0 var(--bad);
 }
+.zo td:first-child {
+  box-shadow: inset 4px 0 var(--val);
+}
 .W {
   color: var(--ok);
   font-weight: 700;
