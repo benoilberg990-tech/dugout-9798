@@ -45,6 +45,20 @@ change the golden test on purpose (see CLAUDE.md).
    the goal model the balance is tuned on is unchanged. Left for later: a chance-by-chance
    engine where every shot is rolled against the keeper, changes at half-time, other scores
    coming in, and possession (the engine has none, so it would be invented).
+- ~~Backroom staff.~~ Done: a coach, a physio and a youth coach on a new Staff screen, quality
+  1-20, hired from five candidates per post (a new one every eight weeks) on 1-3 year contracts,
+  sacked with half the rest of the contract paid, renewed in the final year. Wages count in the
+  wage bill (£400 a week at 10, about £1,950 at 18). Measured effects against an average 10:
+  a coach of 18 grows players 21 or under about 19% faster (3: 18% slower) and slows decline
+  at 31+ by about 16%; a physio of 18 cuts a six-week injury to about 5.2 weeks (3: 7.0) and
+  injuries are 8% less likely; a youth coach of 18 adds about 0.6 ability and 1.4 potential to
+  graduates against one of 3. Development now comes in four quarters (weeks 14, 24, 34 and the
+  summer) with the same yearly total, so your youngsters visibly improve in the season. AI
+  clubs' staff come from reputation, gently (Division Two about 8-9, Premier 11-13): a steeper
+  slope widened the Premier-Division Two ability gap by about a point over four seasons. As
+  built it widens it by about 0.4 (6.1 to 6.5, measured just after the fourth summer), a little
+  more yo-yo risk for promoted clubs. Left for later: a scout (hide attributes until scouted),
+  an assistant manager, staff who ask for rises or leave for bigger clubs.
 
 ## Smaller improvements
 

@@ -1,5 +1,6 @@
 import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, theDiv, TV, W } from './data.js';
 import { poWeek, poWinner, startPo } from './playoff.js';
+import { initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
 import { play, standings } from './match.js';
 import {
@@ -19,6 +20,10 @@ import {
   od,
   posS,
   rate,
+  sQ,
+  coA,
+  coF,
+  deF,
   squad,
   toFree,
   wageFor,
@@ -86,6 +91,13 @@ export function advance() {
   endWeek();
   heal();
   moWeek(listAt);
+  // A quarter of the year's development (the last quarter comes in the summer).
+  if (DEVW.includes(S.wk)) {
+    const su = Date.UTC(S.yr + 1, 6, 12);
+    for (const p of S.pl) develop(p, 0.25, age(p, su));
+    clearKC();
+  }
+  staffWeek();
   for (const c of S.cl) weekly(c, mw);
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';
@@ -382,7 +394,17 @@ export function rollover() {
   }
   S.yr++;
   S.wk = 0;
-  for (const p of S.pl) develop(p);
+  for (const p of S.pl) develop(p, 0.25);
+  // The season's biggest improvers at your club, then a fresh count for the new season.
+  const imp = S.pl.filter(p => p.c === S.hc && p.dv >= 0.25).sort((a, b) => b.dv - a.dv);
+  if (imp.length)
+    notes.push(
+      `Most improved: ${imp
+        .slice(0, 3)
+        .map(p => `${nm(p)} (+${p.dv.toFixed(1)})`)
+        .join(', ')}.`
+    );
+  for (const p of S.pl) delete p.dv;
   S.pl = S.pl.filter(p => {
     const ag = age(p);
     const pr =
@@ -417,6 +439,7 @@ export function rollover() {
     budgets(x);
   }
   promoMoney(notes);
+  staffSummer(notes);
   for (const x of S.cl) if (x.id !== S.hc) aiSurplus(x);
   // Money sink: players at a rich Premier club want a share of its money (see rich()).
   for (const x of S.cl) {
@@ -472,33 +495,48 @@ export function rollover() {
   S.ui.open = wid;
 }
 export const DEV = { games: 15, pt: 1.15 };
-export function develop(p) {
-  const ag = age(p);
-  let g =
-    ag <= 20
-      ? (p.pa - p.r) * (0.3 + rnd() * 0.25)
-      : ag <= 23
-        ? (p.pa - p.r) * (0.2 + rnd() * 0.25)
-        : ag <= 28
-          ? gauss() * 0.35
-          : ag <= 30
-            ? -0.2 + gauss() * 0.3
-            : ag <= 32
-              ? -0.6 + gauss() * 0.3
-              : -1.1 + gauss() * 0.4;
-  // Playing time: a young player with 15 or more league games develops a little faster.
-  if (ag <= 23 && p.rn >= DEV.games) g *= DEV.pt;
-  g += (p.a[A.det] - 11) * 0.02;
+// Development comes a quarter of a year at a time (s = 0.25): in the season at DEVW and in the
+// summer. Young players close a share k of the gap to their potential a year, taken so that four
+// quarters close the same share as one whole year did; the coach (coF, deF, coA) moves it.
+export const DEVW = [14, 24, 34];
+// ag: his age at the coming summer, when the yearly step used to come, so the in-season
+// quarters follow the same age curve.
+export function develop(p, s = 1, ag = age(p)) {
+  const q = sQ(p.c, 'co'),
+    r0 = p.r;
+  let g;
+  if (ag <= 23) {
+    let k = ag <= 20 ? 0.3 + rnd() * 0.25 : 0.2 + rnd() * 0.25;
+    // Playing time: 15 or more league games (in the season so far, pro rata) develops faster.
+    const sf = S.wk >= 4 && S.wk <= LW ? (S.wk - 3) / (LW - 3) : 1;
+    if (p.rn >= DEV.games * sf) k *= DEV.pt;
+    k = Math.min(0.95, k * coF(q));
+    g = (p.pa - p.r) * (1 - (1 - k) ** s);
+  } else {
+    // A part-season step: the year's trend times s, its random swing times the square root of s,
+    // so four quarters spread players as widely as one yearly step did.
+    const [m, sd] =
+      ag <= 28
+        ? [coA(q), 0.35]
+        : ag <= 30
+          ? [-0.2 * deF(q), 0.3]
+          : ag <= 32
+            ? [-0.6 * deF(q), 0.3]
+            : [-1.1 * deF(q), 0.4];
+    g = m * s + gauss() * sd * Math.sqrt(s);
+  }
+  g += (p.a[A.det] - 11) * 0.02 * s;
   const w = W[p.p];
   for (let i = 0; i < AT.length; i++) {
     if (FIXED.includes(i) || (GKONLY.includes(i) && p.p !== 'G')) continue;
     let d = g * (w[i] > 0 ? 1.15 : 0.5) * (0.5 + rnd());
-    if (ag >= 30 && (i === A.pac || i === A.sta)) d -= rnd() * 1.2;
-    if (ag >= 32 && i === A.str) d -= rnd() * 0.6;
+    if (ag >= 30 && (i === A.pac || i === A.sta)) d -= rnd() * 1.2 * s * deF(q);
+    if (ag >= 32 && i === A.str) d -= rnd() * 0.6 * s * deF(q);
     const f = Math.floor(d);
     p.a[i] = clamp(p.a[i] + f + (rnd() < d - f ? 1 : 0), 1, 20);
   }
   p.r = rate(p);
+  if (p.c === S.hc) p.dv = Math.round(((p.dv || 0) + p.r - r0) * 100) / 100;
   if (ag >= 24) p.pa = p.r;
   else p.pa = Math.max(p.pa, p.r);
 }
@@ -516,6 +554,7 @@ export function startCareer(cid, name) {
   S.hc = cid;
   S.mgr = n.slice(0, 24);
   const c = me();
+  initStaff();
   c.tb = roundFee(c.rep * 38000);
   c.bal = Math.max(c.bal, roundFee(c.tb * 1.5));
   c.wb = r50(bill(cid) * 1.08);

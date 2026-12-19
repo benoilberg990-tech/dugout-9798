@@ -1,7 +1,7 @@
 // Injuries: who gets hurt in a match, for how long, recovery and the physio's messages.
 // p.iw = weeks still to miss (missing or 0 = fit), p.in = what the injury is.
 import { A } from './data.js';
-import { msg, nm, squad } from './model.js';
+import { msg, nm, phR, phS, phX, sQ, squad } from './model.js';
 import { clamp, pick, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { fmtD, wkDate } from './util.js';
@@ -12,7 +12,8 @@ export const INJ = { base: 0.045, prone: 0.12, sta: 0.03 };
 export const risk = p =>
   INJ.base *
   Math.max(0.3, 1 + (p.a[A.inj] - 7) * INJ.prone) *
-  clamp(1 + (10 - p.a[A.sta]) * INJ.sta, 0.7, 1.3);
+  clamp(1 + (10 - p.a[A.sta]) * INJ.sta, 0.7, 1.3) *
+  phR(sQ(p.c, 'ph'));
 
 const KINDS = [
   [2, ['a knock', 'a bruised thigh', 'a twisted ankle', 'a tight hamstring']],
@@ -38,11 +39,15 @@ const backAfter = w => fmtD(wkDate(S.yr, S.wk + w + 1));
 export const backOn = p => backAfter(p.iw);
 const weeks = w => `${w} week${w === 1 ? '' : 's'}`;
 // End of each week: one week less for everyone injured. Tells you when your players are fit.
+// A good physio sometimes takes an extra week off; a poor one sometimes loses a week.
 export function heal() {
   const back = [];
   for (const p of S.pl)
     if (p.iw) {
+      const q = sQ(p.c, 'ph');
+      if (q < 10 && rnd() < phS(q)) continue;
       p.iw--;
+      if (q > 10 && p.iw > 1 && rnd() < phX(q)) p.iw--;
       if (!p.iw) {
         delete p.iw;
         delete p.in;
@@ -71,12 +76,14 @@ export function physio(list, opp) {
   if (!list.length) return;
   msg(
     'Physio report',
-    list
-      .map(
-        ([p, w]) =>
-          `${nm(p)} was injured against ${opp} with ${p.in}. He will be out for about ${weeks(w)}, back around ${backAfter(w)}.`
-      )
-      .join('\n') + `\n\nFit players in the squad: ${squad(S.hc).filter(x => !out(x)).length}.`,
+    (S.st && S.st.ph ? `From ${S.st.ph.f} ${S.st.ph.l}, your physio:\n\n` : '') +
+      list
+        .map(
+          ([p, w]) =>
+            `${nm(p)} was injured against ${opp} with ${p.in}. He will be out for about ${weeks(w)}, back around ${backAfter(w)}.`
+        )
+        .join('\n') +
+      `\n\nFit players in the squad: ${squad(S.hc).filter(x => !out(x)).length}.`,
     list.length === 1 ? { k: 'pl', pid: list[0][0].id } : undefined
   );
 }

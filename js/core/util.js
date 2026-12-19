@@ -38,8 +38,8 @@ export function fmtD(t) {
     String(d.getUTCFullYear()).slice(2)
   );
 }
-export function age(p) {
-  const d = new Date(now());
+export function age(p, t = now()) {
+  const d = new Date(t);
   let a = d.getUTCFullYear() - p.by;
   const m = d.getUTCMonth() + 1;
   if (m < p.bm || (m === p.bm && d.getUTCDate() < p.bd)) a--;

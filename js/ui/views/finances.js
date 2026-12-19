@@ -33,6 +33,7 @@ const INC = [
   ],
   OUT = [
     ['wages', 'Wages'],
+    ['stf', 'Staff wages'],
     ['run', 'Running costs'],
     ['bld', 'Ground work'],
     ['buy', 'Transfer fees'],

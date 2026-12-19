@@ -22,11 +22,41 @@ export const club = id => S.cl[id],
 export const squad = cid => S.pl.filter(p => p.c === cid);
 // A club's weekly wage bill. On loan: the borrowing club pays its share, his own club the rest.
 export const loanW = p => Math.round(p.w * p.lo.ws);
+// Weekly wage bill: players (a loan splits his wage) and, for your club, your backroom staff.
 export const bill = cid =>
   S.pl.reduce(
     (s, p) => (p.c === cid ? s + (p.lo ? loanW(p) : p.w) : p.lo && p.lo.f === cid ? s + p.w - loanW(p) : s),
-    0
+    cid === S.hc ? staffW() : 0
   );
+// Backroom staff (hiring is in staff.js): co coach, ph physio, yo youth coach, quality 1-20.
+// Your staff are S.st[role] {id, f, l, q, ag, w, ce}; an empty post works at STF.vac. AI clubs
+// have no staff objects: their level comes from reputation (aiQ), and so does the typical
+// staff bill (typ) inside every club's running costs. You pay your own staff instead, so with
+// typical staff your money is as before.
+export const ROLES = ['co', 'ph', 'yo'];
+export const STF = { vac: 4, w10: 400, wg: 1.22, free: 10 };
+export const sWage = q => r50(STF.w10 * STF.wg ** (q - 10));
+// AI clubs' staff: better at bigger clubs, but only gently (Division Two about 8-9, Premier about
+// 11-13), because all three roles push the same way and a steeper slope widened the gap between
+// the divisions by about a point of team ability over four seasons.
+export const aiQ = (c, k) =>
+  clamp(Math.round(7.5 + c.rep * 0.3 + (hsh(c.id * 7 + ROLES.indexOf(k) + 1) - 0.5) * 4), 1, 20);
+export const sQ = (cid, k) =>
+  !(cid >= 0) ? STF.free : cid === S.hc && S.st ? (S.st[k] ? S.st[k].q : STF.vac) : aiQ(S.cl[cid], k);
+export const typ = c => ROLES.reduce((t, k) => t + sWage(aiQ(c, k)), 0);
+export const staffW = () =>
+  S.st ? ROLES.reduce((t, k) => t + (S.st[k] ? S.st[k].w : 0), 0) : S.hc >= 0 ? typ(S.cl[S.hc]) : 0;
+// What each role does at quality q (10 is average): coF young players' growth, deF older
+// players' decline, coA ages 24-28 a year, phX a chance of an extra week healed, phS a chance a
+// week's recovery stalls, phR injury risk, yoQ/yoP youth graduates' ability and potential.
+export const coF = q => 1 + (q - 10) * 0.025;
+export const deF = q => 1 - (q - 10) * 0.02;
+export const coA = q => (q - 10) * 0.01;
+export const phX = q => Math.max(0, (q - 10) * 0.03);
+export const phS = q => Math.max(0, (10 - q) * 0.02);
+export const phR = q => 1 - (q - 10) * 0.01;
+export const yoQ = q => (q - 10) * 0.08;
+export const yoP = q => (q - 10) * 0.12;
 export const rateAs = (p, pos) => {
   const w = W[pos];
   let s = 0;
@@ -125,8 +155,11 @@ export const divs = () => [...new Set(S.cl.map(c => c.d))].sort((a, b) => a - b)
 // Money by division: Premier, Division One, Division Two.
 export const comm = c =>
   Math.round(c.d === 0 ? 14 * c.rep ** 3 : c.d === 1 ? 200 * c.rep ** 2 : 1500 + 80 * c.rep ** 2);
+// Running costs, staff included; yours leave out the typical staff bill, as you pay your own
+// staff through the wage bill.
 export const runC = c =>
-  Math.round(c.d === 0 ? 15000 + c.rep * 3500 : c.d === 1 ? 10000 + c.rep * 1000 : 3000 + c.rep * 500);
+  Math.round(c.d === 0 ? 15000 + c.rep * 3500 : c.d === 1 ? 10000 + c.rep * 1000 : 3000 + c.rep * 500) -
+  (c.id === S.hc ? typ(c) : 0);
 // Overdraft limit. In its first season after relegation from the Premier Division (pc 2) a club's
 // limit steps down evenly to Division One's, so the drop isn't overnight.
 export const od = c => {
