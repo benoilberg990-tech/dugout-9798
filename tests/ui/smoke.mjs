@@ -309,15 +309,9 @@ try {
     await page.waitForSelector('.msb');
     assert.equal(await page.locator('#nv').isHidden(), true, 'menu hidden while it plays');
     assert.equal(await page.locator('#cb').isHidden(), true, 'Continue hidden while it plays');
-    const n0 = await page.locator('.cm li').count();
-    await page.click('[data-a=msp][data-k=q]');
-    // Wait for the next line rather than a fixed time: CI runners can be slow.
-    const moved = await page
-      .waitForFunction(n => document.querySelectorAll('.cm li').length > n, n0, { timeout: 10000 })
-      .then(() => true, () => false);
-    assert.ok(moved, 'the commentary moves on');
-    // Press and release like a person (150ms apart) while it plays at Quick speed: the replay
-    // must not redraw the buttons between the two, or the click is lost.
+    // Press and release like a person (150ms apart) while it plays: the replay must not redraw
+    // the buttons between the two, or the click is lost. Done early in the match, and mostly at
+    // Normal speed, so a slow runner can't reach full-time (when the buttons rightly change).
     const press = async sel => {
       const bx = await page.locator(sel).boundingBox();
       await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
@@ -325,11 +319,20 @@ try {
       await page.waitForTimeout(150);
       await page.mouse.up();
     };
-    await press('[data-a=msp][data-k=n]');
-    assert.equal(await page.evaluate(() => window.dugout.S.ui.msp), 'n', 'a slow press changes the speed');
+    const speed = () => page.evaluate(() => window.dugout.S.ui.msp || 'n');
     await press('[data-a=msp][data-k=q]');
-    assert.equal(await page.evaluate(() => window.dugout.S.ui.msp), 'q');
-    await page.waitForTimeout(300);
+    assert.equal(await speed(), 'q', 'a slow press changes the speed');
+    await press('[data-a=msp][data-k=n]');
+    assert.equal(await speed(), 'n');
+    const n0 = await page.locator('.cm li').count();
+    // Wait for the next line rather than a fixed time: CI runners can be slow.
+    const moved = await page
+      .waitForFunction(n => document.querySelectorAll('.cm li').length > n, n0, { timeout: 15000 })
+      .then(() => true, () => false);
+    assert.ok(moved, 'the commentary moves on');
+    // Skip while it redraws fastest, at Quick.
+    await press('[data-a=msp][data-k=q]');
+    assert.equal(await speed(), 'q');
     await press('[data-a=mskip]');
     assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
     while (await page.locator('[data-a=mnext]').textContent() !== 'Done') {

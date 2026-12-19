@@ -36,7 +36,7 @@ export function vMatch() {
           )
           .join('')}</div><button class="bt" data-a="mskip">Skip to result</button>`
     : `<button class="bt" data-a="back">Back</button>`;
-  return `<h2 class="hb">${esc(title(e))}${q && q.ids.length > 1 ? ` · ${q.i + 1} of ${q.ids.length}` : ''}</h2><div class="pad"><div class="msb" aria-live="off"><span class="tm${e.h === S.hc ? ' me' : ''}">${esc(club(e.h).nm)}</span><b class="v msc">${sc[0]}-${sc[1]}${pens}</b><span class="tm${e.a === S.hc ? ' me' : ''}">${esc(club(e.a).nm)}</span><span class="clk">${esc(clock)}</span></div><p class="now${last.k === 'g' ? ' gl' : ''}" aria-live="polite">${esc(last.t)}</p><div class="row mbt">${btns}</div><ol class="cm">${shown
+  return `<h2 class="hb">${esc(title(e))}${q && q.ids.length > 1 ? ` · ${q.i + 1} of ${q.ids.length}` : ''}</h2><div class="pad"><div class="msb" aria-live="off"><span class="tm${e.h === S.hc ? ' me' : ''}">${esc(club(e.h).nm)}</span><b class="v msc">${sc[0]}-${sc[1]}${pens}</b><span class="tm${e.a === S.hc ? ' me' : ''}">${esc(club(e.a).nm)}</span><span class="clk">${esc(clock)}</span></div><div class="row mbt">${btns}</div><p class="now${last.k === 'g' ? ' gl' : ''}" aria-live="polite">${esc(last.t)}</p><ol class="cm">${shown
     .map(
       l =>
         `<li class="k${l.k}${l.s === 0 ? ' hs' : l.s === 1 ? ' as' : ''}"><span class="mi">${esc(l.lab)}</span><span>${esc(l.t)}</span></li>`
