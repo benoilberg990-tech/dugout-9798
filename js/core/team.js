@@ -125,10 +125,10 @@ export function bestXI(pool, fm) {
 const FL = Object.fromEntries(
   Object.keys(FS).map(k => [k, ['G', 'D', 'M', 'F'].map(pos => FS[k].filter(s => s.pos === pos))])
 );
-// Players who can be picked: the fit ones. A club with fewer than eleven fit players has to
-// use the injured players closest to fitness.
+// Players who can be picked: fit and not suspended. A club with fewer than eleven has to use
+// the injured players closest to fitness; a suspended player can never play.
 export function pool(cid) {
-  const sq = squad(cid),
+  const sq = squad(cid).filter(p => !p.sb),
     fit = sq.filter(p => !p.iw);
   if (fit.length >= 11) return fit;
   return fit.concat(
@@ -164,7 +164,7 @@ export const mySel = () => (S.sel && S.sel.cid === S.hc && !S.sel.auto ? S.sel :
 // Five substitutes for any club: a goalkeeper if there is one, then the best fit players left.
 function benchP(X, sq) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
-    rest = sq.filter(p => !inXI.has(p.id) && !p.iw).sort((a, b) => b.r - a.r),
+    rest = sq.filter(p => !inXI.has(p.id) && !p.iw && !p.sb).sort((a, b) => b.r - a.r),
     gk = rest.find(p => p.p === 'G'),
     b = gk ? [gk] : [];
   for (const p of rest) if (b.length < BENCH && p !== gk) b.push(p);
@@ -173,7 +173,7 @@ function benchP(X, sq) {
 export const benchFor = (cid, X) => benchP(X, squad(cid));
 const autoBench = (X, sq) => benchP(X, sq).map(p => p.id);
 // Your selection made good against the current squad: anyone who has left or is injured is
-// replaced by the best player available for that slot, substitutes first. Does not change S.
+// replaced by the best player available for that slot (so is anyone suspended), substitutes first. Does not change S.
 export function resolve(sel, fm) {
   const sq = squad(S.hc),
     at = new Map(sq.map(p => [p.id, p])),
@@ -263,7 +263,7 @@ export function fixSel() {
       `The coach has filled gaps in your chosen team:\n${r.fills
         .map(([lab, p, was]) => {
           const o = was != null ? byId(was) : null;
-          return `${nm(p)} at ${lab}${o ? (o.c === S.hc ? ` (${nm(o)} is injured)` : ` (${nm(o)} has left)`) : ''}`;
+          return `${nm(p)} at ${lab}${o ? (o.c === S.hc ? ` (${nm(o)} is ${o.sb ? 'suspended' : 'injured'})` : ` (${nm(o)} has left)`) : ''}`;
         })
         .join('\n')}\nChange the team on the Squad screen.`
     );
@@ -309,7 +309,7 @@ export function swap(a, b) {
   if (y.k === 'b' && (y.i < 0 || y.i >= BENCH)) return false;
   const u = get(x),
     v = get(y),
-    hurt = id => id != null && !!byId(id)?.iw,
+    hurt = id => id != null && !!(byId(id)?.iw || byId(id)?.sb),
     picked = r => r.k === 'x' || r.k === 'b';
   if ((x.k === 'x' && v == null) || (y.k === 'x' && u == null)) return false;
   if ((picked(x) && hurt(v)) || (picked(y) && hurt(u))) return false;

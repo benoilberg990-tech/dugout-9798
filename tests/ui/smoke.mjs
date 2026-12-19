@@ -74,7 +74,20 @@ try {
     await page.selectOption('#tf-ty', 'free');
     await page.click('[data-a=afadd]');
     await page.selectOption('#af-a0', '11');
-    await page.selectOption('#af-v0', '10');
+    const minus = '[data-a=afs][data-k="0"][data-d="-1"]',
+      plus = '[data-a=afs][data-k="0"][data-d="1"]',
+      shown = () => page.evaluate(() => +(document.querySelector('#trs .mut').textContent.match(/Showing \d+ of (\d+)/) || [0, 0])[1]);
+    await page.click(minus);
+    await page.click(minus);
+    assert.equal(await page.textContent('#af-v0'), '10+', 'minus twice from 12');
+    const at10 = await shown();
+    for (let i = 0; i < 4; i++) await page.click(plus);
+    assert.equal(await page.textContent('#af-v0'), '14+');
+    assert.deepEqual(await page.evaluate(() => window.dugout.S.ui.tf.af[0]), [11, 14]);
+    assert.ok((await shown()) <= at10, 'a higher minimum never finds more players');
+    for (let i = 0; i < 6; i++) await page.click(plus);
+    assert.equal(await page.isDisabled(plus), true, 'plus stops at 20');
+    assert.equal(await page.textContent('#af-v0'), '20+');
     assert.equal(await page.isDisabled('[data-a=tfreset]'), false);
     await page.click('[data-a=tfreset]');
     assert.equal(await page.locator('.afr').count(), 0);

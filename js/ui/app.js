@@ -47,7 +47,7 @@ import { vInbox } from './views/inbox.js';
 import { vFix, vTable } from './views/league.js';
 import { vPlayer } from './views/player.js';
 import { vSquad } from './views/squad.js';
-import { TFD, af, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
+import { TFD, af, afLab, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
 
 export const NAV = [
   ['inbox', 'Inbox'],
@@ -479,6 +479,25 @@ document.addEventListener('click', e => {
       render();
       $('#af-a' + (af().length - 1))?.focus();
       break;
+    case 'afs': {
+      // Plus or minus on an attribute filter: change the value in place so the button keeps
+      // focus for the next tap, then refresh the results.
+      const k = +b.dataset.k,
+        r = af()[k],
+        v = Math.min(20, Math.max(1, r[1] + +b.dataset.d)),
+        o = $('#af-v' + k);
+      r[1] = v;
+      o.dataset.v = v;
+      o.textContent = afLab(r[0], v);
+      document
+        .querySelectorAll(`[data-a=afs][data-k="${k}"]`)
+        .forEach(x => (x.disabled = +x.dataset.d < 0 ? v <= 1 : v >= 20));
+      S.ui.tf.n = 50;
+      $('#trs').innerHTML = trRes();
+      const rb = $('[data-a=tfreset]');
+      if (rb) rb.disabled = tfDef();
+      break;
+    }
     case 'afx':
       af().splice(+b.dataset.k, 1);
       render();
@@ -610,7 +629,7 @@ export function filt(e) {
   const f = S.ui.tf;
   f.af = af().map(([i, v], k) => {
     const ni = +$('#af-a' + k).value;
-    return [ni, ni === i ? +$('#af-v' + k).value : ni === A.inj ? 8 : 12];
+    return [ni, ni === i ? +$('#af-v' + k).dataset.v : ni === A.inj ? 8 : 12];
   });
   if (e.type === 'change' && e.target.id.startsWith('af-a')) {
     render();

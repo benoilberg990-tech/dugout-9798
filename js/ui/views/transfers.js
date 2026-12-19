@@ -125,17 +125,7 @@ export function vTransfers() {
   )}<fieldset class="afw"${sh ? ' disabled' : ''}><legend>Attribute filters</legend>${af()
     .map(
       ([i, v], k) =>
-        `<div class="afr"><select id="af-a${k}" aria-label="Attribute ${k + 1}">${AT.map((n, j) => `<option value="${j}"${j === i ? ' selected' : ''}>${n}</option>`).join('')}</select><select id="af-v${k}" aria-label="${i === A.inj ? 'Maximum' : 'Minimum'} for ${AT[i]}">${Array.from(
-          { length: 20 },
-          (_, x) => x + 1
-        )
-          .map(
-            x =>
-              `<option value="${x}"${x === v ? ' selected' : ''}>${i === A.inj ? 'Max ' + x : x + '+'}</option>`
-          )
-          .join(
-            ''
-          )}</select><button class="bt" type="button" data-a="afx" data-k="${k}" aria-label="Remove the ${AT[i]} filter">✕</button></div>`
+        `<div class="afr"><select id="af-a${k}" aria-label="Attribute ${k + 1}">${AT.map((n, j) => `<option value="${j}"${j === i ? ' selected' : ''}>${n}</option>`).join('')}</select>${afStep(i, v, k)}<button class="bt" type="button" data-a="afx" data-k="${k}" aria-label="Remove the ${AT[i]} filter">✕</button></div>`
     )
     .join(
       ''
@@ -143,6 +133,10 @@ export function vTransfers() {
 <div class="pad" id="trs">${trRes()}</div>
 ${mine.length || inn.length || outp.length ? `<h2 class="hb">Your dealings</h2><div class="pad">${[...mine.map(p => [p, `Transfer listed at ${money(p.lp ?? value(p))}`]), ...inn.map(p => [p, 'Joining 1 July']), ...outp.map(p => [p, `Leaving for ${club(p.pre).nm}`])].map(([p, t]) => `<button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}<small>${t}</small></button>`).join('<br>')}</div>` : ''}`;
 }
+// The minimum (or, for injury proneness, maximum) of an attribute filter: minus, value, plus.
+export const afLab = (i, v) => (i === A.inj ? 'Max ' + v : v + '+');
+const afStep = (i, v, k) =>
+  `<div class="stp"><button class="bt" type="button" data-a="afs" data-k="${k}" data-d="-1" aria-label="Lower the ${AT[i]} filter"${v <= 1 ? ' disabled' : ''}>−</button><output id="af-v${k}" data-v="${v}" aria-live="polite">${afLab(i, v)}</output><button class="bt" type="button" data-a="afs" data-k="${k}" data-d="1" aria-label="Raise the ${AT[i]} filter"${v >= 20 ? ' disabled' : ''}>+</button></div>`;
 // Ready-made searches: a position and its five most important attributes in the match engine
 // (the weights in W), each at 12 or more. Your own saved searches (up to three) live in S.svs.
 export const TPLS = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward' };
@@ -235,7 +229,7 @@ export function trRes() {
       : f.mw === 'fit' && mw <= 0
         ? '<p class="mut">You have no spare wage room, so nobody fits your wage budget. Move money into wages on the Finances screen, or sell first.</p>'
         : `<p class="mut">No players match${hid ? `, and ${hid} who would match won't join us` : ''}. Try widening the search.</p>`;
-  return `<p class="mut small">Showing ${rs.length} of ${all.length} ${short ? 'on your shortlist' : all.length === 1 ? 'match' : 'matches'}, sorted by ${SORTN[so]}${f.mw && !short ? `, wanting up to ${money(mw)} a week` : ''}${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p><div class="scroll"><table class="trt"><thead><tr><th class="stc"><span class="vh">Shortlist</span></th><th>Player</th><th>Ability</th><th class="n">Price</th></tr></thead><tbody>${rs.map(p => `<tr><td class="stc">${star(p)}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${locked(p) ? '<span class="tag">New signing</span>' : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : `${esc(club(p.c).nm)} · to 30.6.${String(p.ce).slice(2)}`}${p.pre != null ? ' · pre-contract signed' : ''} · ${ln ? `you'd pay ${money(wantW(p))} a week` : `wants ${money(demand(p, mc))} a week`}</small>${fs.length ? `<small class="afv">${fs.map(([i]) => `${AT[i]} <b>${p.a[i]}</b>`).join(' · ')}</small>` : ''}</button></td><td>${stars(p.r)}</td><td class="n">${ln ? `<span class="ok">Loan</span> <small>${pct(need(p))}</small>` : p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td></tr>`).join('')}</tbody></table></div>${all.length > n ? `<div class="rst"><button class="bt" type="button" data-a="tfmore">Show ${Math.min(50, all.length - n)} more</button></div>` : ''}`;
+  return `<p class="mut small">Showing ${rs.length} of ${all.length} ${short ? 'on your shortlist' : all.length === 1 ? 'match' : 'matches'}, sorted by ${SORTN[so]}${f.mw && !short ? `, wanting up to ${money(mw)} a week` : ''}${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p><div class="scroll"><table class="trt"><thead><tr><th class="stc"><span class="vh">Shortlist</span></th><th>Player</th><th>Ability</th><th class="n">Price</th></tr></thead><tbody>${rs.map(p => `<tr><td class="stc">${star(p)}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${locked(p) ? '<span class="tag">New signing</span>' : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : `${esc(club(p.c).nm)} · to 30.6.${String(p.ce).slice(2)}`}${p.pre != null ? ' · pre-contract signed' : ''} · ${ln ? `you'd pay ${money(wantW(p))} a week` : `wants ${money(demand(p, mc))} a week`}</small>${fs.length ? `<small class="afv">${fs.map(([i]) => `${AT[i]} <b>${p.a[i]}</b>`).join(' · ')}</small>` : ''}</button></td><td>${stars(p.r)}</td><td class="n">${ln ? `<span class="ok">Loan</span> <small>${pct(need(p))}</small>` : p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td></tr>`).join('')}</tbody></table></div>${all.length > n ? `<div class="rst"><button class="bt" type="button" data-a="tfmore">Show ${Math.min(50, all.length - n)} more</button></div>` : ''}`;
 }
 // The shortlist star, on search rows and the player screen.
 export const star = (p, label = false) => {

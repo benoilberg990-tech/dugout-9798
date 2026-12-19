@@ -25,6 +25,7 @@ import {
 import { noDeal } from '../../core/market.js';
 import { LOAN, canRecall, endDate, noLoan, pct } from '../../core/loan.js';
 import { star } from './transfers.js';
+import { cardText } from '../../core/cards.js';
 import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
 import { age, andList, fmtD, money } from '../../core/util.js';
@@ -64,7 +65,8 @@ export function vPlayer() {
       : []),
     ['Contract', p.c < 0 ? 'None' : 'Until 30.6.' + String(p.ce).slice(2)],
     ['Value', money(value(p))],
-    ['Fitness', p.iw ? `Injured: ${p.in}. Back around ${backOn(p)}` : 'Fit']
+    ['Fitness', p.iw ? `Injured: ${p.in}. Back around ${backOn(p)}` : 'Fit'],
+    ...(p.c >= 0 || p.sb ? [['Discipline', cardText(p)]] : [])
   ];
   const jn = joined(p);
   if (cl)

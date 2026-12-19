@@ -43,7 +43,9 @@ change the golden test on purpose (see CLAUDE.md).
   than pricing him at it, only lower fees (cheaper could mean more bidders). Bid replies are
   instant; replies by the next week, CM-style, were considered and left out for phone pace.
   Clubs accept down to about 83% of the asking price because fees are rounded.
-- Cards and suspensions (uses Aggression).
+- ~~Cards and suspensions (uses Aggression).~~ Done: about 3 bookings a match, a red card
+  every 7-8 matches, bans served in league or cup. The rules are a simple modern scheme, not
+  checked against the 1997/98 English rules. Attribute filters got plus and minus buttons.
 - ~~Premier Division cash.~~ Done with AI selling: flush Premier AI clubs pay more for signings
   and give summer rises. Over 8 seasons (6 worlds) the richest club levels off at about £42m
   (peak £53m) where it kept climbing to £61m (peak £75m) before. Debt is mostly in Division One.
