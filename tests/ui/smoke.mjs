@@ -288,8 +288,11 @@ try {
     assert.equal(await page.locator('#cb').isHidden(), true, 'Continue hidden while it plays');
     const n0 = await page.locator('.cm li').count();
     await page.click('[data-a=msp][data-k=q]');
-    await page.waitForTimeout(1500);
-    assert.ok((await page.locator('.cm li').count()) > n0, 'the commentary moves on');
+    // Wait for the next line rather than a fixed time: CI runners can be slow.
+    const moved = await page
+      .waitForFunction(n => document.querySelectorAll('.cm li').length > n, n0, { timeout: 10000 })
+      .then(() => true, () => false);
+    assert.ok(moved, 'the commentary moves on');
     await page.click('[data-a=mskip]');
     assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
     while (await page.locator('[data-a=mnext]').textContent() !== 'Done') {
