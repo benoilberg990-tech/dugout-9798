@@ -2,6 +2,7 @@ import { CUP, KEYS, midweek, on, rnOf, tieWeek, venue, wkOf } from '../../core/c
 import { DIV, theDiv } from '../../core/data.js';
 import { PO, poOn } from '../../core/playoff.js';
 import { standings } from '../../core/match.js';
+import { cmOf } from '../../core/commentary.js';
 import { club, divs, me } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { fmtD, now, wkDate } from '../../core/util.js';
@@ -63,6 +64,9 @@ export function vTable() {
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
   return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 2 ? 'zp' : d > 0 && i < 6 ? 'zo' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top two go up to ${theDiv(d - 1)}; 3rd to 6th play off for the third place.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p>${vPo(d)}</div>`;
 }
+// A button to read your match's commentary, while it is kept (this season).
+const cmLink = id =>
+  id && cmOf(id) ? ` <button class="lk cml" data-a="cmv" data-c="${esc(id)}">Commentary</button>` : '';
 export function vFix() {
   const c = me(),
     lr = Math.min(S.wk - 4, 37),
@@ -78,7 +82,7 @@ export function vFix() {
       let res = '';
       if (r) {
         const k = wdl(h ? r.hg : r.ag, h ? r.ag : r.hg);
-        res = `<span class="${k}">${k} ${r.hg}-${r.ag}</span>`;
+        res = `<span class="${k}">${k} ${r.hg}-${r.ag}</span>${cmLink(r.cid)}`;
       }
       return { t: wkDate(S.yr, i + 4), o: `${esc(o.nm)} (${h ? 'H' : 'A'})`, res };
     });
@@ -97,7 +101,7 @@ export function vFix() {
           items.push({
             t: midweek(r.wk),
             o: `${esc(club(opp).nm)} (${h ? 'H' : 'A'})${lab(j)}`,
-            res: `<span class="${kk}">${kk} ${cupScore(r)}</span>`
+            res: `<span class="${kk}">${kk} ${cupScore(r)}</span>${cmLink(`${S.yr}.${r.wk}.${r.h}.${r.h === t.h ? t.a : t.h}`)}`
           });
         });
         const wk = tieWeek(k, i, t);

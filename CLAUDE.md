@@ -29,7 +29,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     counts down one for each match his club plays, league or cup. Anything that picks players
     must skip `p.sb` (`pool` does).
   - `world.js` world generation. `match.js` matches (in periods between injuries, with
-    substitutes), ratings, crowds, tables.
+    substitutes), ratings, crowds, tables. Missed chances (`CH`: saved, woodwork, blocked or
+    wide; a better keeper saves more) follow the same strengths as the goals but never change
+    the score. Your matches record their events in `S.cm` for the commentary.
+  - `commentary.js` the commentary text from those events (`lines`, phrases picked with `hsh`,
+    so a match always reads the same; `cmOf`, `endOf`). The match screen (`views/match.js`)
+    replays it after Continue (`S.ui.mq`; menu and Continue hidden until it ends) or reads it
+    back (`S.ui.mv`) from the result message or the fixtures.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,
     `noDeal` (why a deal can't happen) and listing at an asking price (`listFor`).
     Prices: `value` is what a player is worth, `ask` what an AI club charges another AI club,
@@ -157,6 +163,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `S.sj` the January surplus pass has run this season,
   `S.po` this season's play-offs `{yr, d: [null, {s: [ties], f: tie, w: winner}, ...]}`, ties
   `{h: higher-placed, a, r: [{h, hg, ag, et, pen, wk}], w}` (missing = none yet),
+  `S.cm` this season's commentary for your matches `{id: 'yr.wk.h.a', wk, k: l/c/p, h, a, hg,
+  ag, st: [shots h, a, on target h, a], ev, nm, rd, et, pen, pk}` (cleared each summer; missing =
+  none); `ev` rows `[minute, kind, side, player, ...]`: g goal (1 = header), c chance
+  (s/p/b/w, h = header; keeper), y/r/r2 cards, i injury (substitute or 0); `pk` shoot-out kicks
+  `[side, player, scored]`. Result messages carry `act: {k: 'cm', id}`.
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

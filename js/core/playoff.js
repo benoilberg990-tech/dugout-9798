@@ -6,7 +6,7 @@
 // A tie is { h: higher-placed club, a: lower, r: [results { h, hg, ag, et, pen, wk }], w }.
 import { cardLines } from './cards.js';
 import { DIV, END, LW, PZ, theDiv } from './data.js';
-import { play, standings } from './match.js';
+import { play, shotLine, standings } from './match.js';
 import { book } from './finance.js';
 import { club, me, msg } from './model.js';
 import { S } from './state.js';
@@ -88,7 +88,8 @@ export function poWeek() {
           et: leg2,
           lv: leg2 ? g[a] - g[h] : 0,
           f: PO.f1,
-          po: true
+          po: true,
+          nm: leg2 ? 'Play-off semi-final, second leg' : 'Play-off semi-final, first leg'
         });
         t.r.push({ h, hg: res.hg, ag: res.ag, et: res.et, pen: res.pen, wk: S.wk });
         if (leg2) {
@@ -108,7 +109,7 @@ export function poWeek() {
     if (S.wk === PO.f && P.f && !P.f.r.length) {
       const t = P.f;
       tieTactics(t.h, t.a, S.wk * 7 + d);
-      const res = play(t.h, t.a, 0, d, { et: true, nu: true, f: PO.fin, po: true });
+      const res = play(t.h, t.a, 0, d, { et: true, nu: true, f: PO.fin, po: true, nm: 'Play-off final' });
       t.r.push({ h: t.h, hg: res.hg, ag: res.ag, et: res.et, pen: res.pen, wk: S.wk });
       t.w = res.hg > res.ag ? t.h : res.ag > res.hg ? t.a : res.pen[0] > res.pen[1] ? t.h : t.a;
       P.w = t.w;
@@ -154,6 +155,7 @@ function report(d, t, res, what, pz) {
   else out = `Out of the play-offs. ${club(t.w).nm} go through.`;
   msg(
     `${what}: ${club(r.h).nm} ${score(r)} ${club(away).nm}`,
-    `${what === 'Play-off final' ? 'Played at a neutral ground' : home ? 'Played at home' : 'Played away'} on ${fmtD(wkDate(S.yr, S.wk))}.${t.r.length === 2 ? ` Aggregate: ${club(t.h).nm} ${g[t.h]}-${g[t.a]} ${club(t.a).nm}.` : ''} ${out}${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz && t.w === S.hc ? `\nPrize money: ${money(pz)}` : ''}`
+    `${what === 'Play-off final' ? 'Played at a neutral ground' : home ? 'Played at home' : 'Played away'} on ${fmtD(wkDate(S.yr, S.wk))}.${t.r.length === 2 ? ` Aggregate: ${club(t.h).nm} ${g[t.h]}-${g[t.a]} ${club(t.a).nm}.` : ''} ${out}${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${shotLine(res.st, side)}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz && t.w === S.hc ? `\nPrize money: ${money(pz)}` : ''}`,
+    res.cid ? { k: 'cm', id: res.cid } : null
   );
 }

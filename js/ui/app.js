@@ -49,6 +49,8 @@ import { vInbox } from './views/inbox.js';
 import { vFix, vTable } from './views/league.js';
 import { vPlayer } from './views/player.js';
 import { vSquad } from './views/squad.js';
+import { SPEED, live, vMatch } from './views/match.js';
+import { cmOf, endOf } from '../core/commentary.js';
 import { TFD, af, afLab, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
 
 export const NAV = [
@@ -61,10 +63,12 @@ export const NAV = [
   ['game', 'Game']
 ];
 export function render() {
-  const ng = S.hc < 0 || S.over;
+  const ng = S.hc < 0 || S.over,
+    lv = !ng && live();
+  // While your match plays out, the menu and Continue are hidden so the result isn't given away.
   $('#hd').hidden = ng;
-  $('#nv').hidden = ng;
-  $('#cb').hidden = ng;
+  $('#nv').hidden = ng || lv;
+  $('#cb').hidden = ng || lv;
   if (S.over) {
     $('#mn').innerHTML = vOver();
     return;
@@ -79,8 +83,8 @@ export function render() {
   $('#cn').textContent = c.nm;
   $('#cs').innerHTML = [
     DIV[c.d],
-    S.wk >= 4 ? ord(pos) : 'Pre-season',
-    'Balance ' + money(c.bal),
+    lv ? S.ui.mq.pos : S.wk >= 4 ? ord(pos) : 'Pre-season',
+    'Balance ' + money(lv ? S.ui.mq.bal : c.bal),
     'Manager: ' + S.mgr
   ]
     .map(x => `<span>${esc(x)}</span>`)
@@ -132,7 +136,8 @@ export function render() {
     finances: vFin,
     table: vTable,
     fixtures: vFix,
-    game: vGame
+    game: vGame,
+    match: vMatch
   };
   $('#mn').innerHTML = (V[S.ui.v] || vInbox)();
 }
@@ -191,7 +196,29 @@ export function doTerms(w, y) {
       : `His agent calls that an insult. He wants about ${money(r.dm)} a week.`
   );
 }
+// The replay clock: ticks while a live match screen is showing.
+let timer = null;
+function stopTick() {
+  clearInterval(timer);
+  timer = null;
+}
+function startTick() {
+  stopTick();
+  timer = setInterval(() => {
+    const q = live() && S.ui.mq,
+      e = q && cmOf(q.ids[q.i]);
+    if (!e) return stopTick();
+    const end = endOf(e),
+      was = Math.floor(q.t);
+    q.t = Math.min(end, q.t + SPEED[S.ui.msp || 'n']);
+    if (q.t >= end) stopTick();
+    if (Math.floor(q.t) !== was || q.t >= end) render();
+  }, 100);
+}
 export function next() {
+  const c0 = me(),
+    pos0 = S.wk >= 4 ? ord(standings(c0.d).findIndex(x => x.id === S.hc) + 1) : 'Pre-season',
+    bal0 = c0.bal;
   const r = advance();
   if (r.why === 'offers') {
     r.m.rd = true;
@@ -208,8 +235,15 @@ export function next() {
     return;
   }
   if (r.ok) {
+    // Your matches this week (a midweek cup tie first) play out on the match screen.
+    const ids = (S.cm || []).filter(e => e.wk === S.wk).map(e => e.id);
+    if (ids.length) {
+      S.ui.mq = { ids, i: 0, t: 0, pos: pos0, bal: bal0 };
+      S.ui.v = 'match';
+    }
     save();
     render();
+    if (ids.length) startTick();
   }
 }
 export function go(v) {
@@ -328,6 +362,37 @@ document.addEventListener('click', e => {
       render();
       break;
     }
+    case 'msp':
+      S.ui.msp = b.dataset.k;
+      render();
+      break;
+    case 'mskip': {
+      const q = S.ui.mq;
+      if (q) q.t = endOf(cmOf(q.ids[q.i]));
+      stopTick();
+      render();
+      break;
+    }
+    case 'mnext': {
+      const q = S.ui.mq;
+      if (q && q.i < q.ids.length - 1) {
+        q.i++;
+        q.t = 0;
+        render();
+        startTick();
+      } else {
+        S.ui.mq = null;
+        save();
+        go('inbox');
+      }
+      break;
+    }
+    case 'cmv':
+      S.ui.mq = null;
+      S.ui.mv = b.dataset.c;
+      S.ui.prev = S.ui.v;
+      go('match');
+      break;
     case 'tlist':
     case 'tref': {
       const m = S.msg.find(x => x.id === id),
@@ -714,6 +779,7 @@ export function start() {
   if (S.ui) S.ui.sw = null;
   clearKC();
   render();
+  if (live()) startTick();
 }
 window.dugout = {
   get S() {

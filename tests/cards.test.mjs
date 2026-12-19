@@ -97,7 +97,7 @@ test('AI clubs leave suspended players out too', () => {
 });
 
 test('in a match every red card leaves a place empty, and nobody sent off is booked again', () => {
-  CARD.r = 1;
+  Object.assign(CARD, { r: 1, y: 0 }); // every card moment a straight red, whatever the temper
   S.wk = 4;
   planWeek();
   play(cid, opp, 0, 2);

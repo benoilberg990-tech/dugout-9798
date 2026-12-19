@@ -35,8 +35,16 @@ change the golden test on purpose (see CLAUDE.md).
    the Wednesday before a league match, 45% of the gate to each club, prize money per round, board
    and reputation effects. Left for later: a neutral venue for finals, the Cup final after the last
    league match (it is played in the last league week), cup-tied players, and a separate cup team.
-7. **Match commentary.** CM-style text commentary minute by minute, built from match events
-   (chances, goals, cards, injuries) rather than invented after the result.
+7. ~~**Match commentary.**~~ Done: after Continue your match plays out on a match screen (clock,
+   score, one line at a time; Normal about 30 seconds, Quick, or Skip to result), cup tie first
+   in a cup week, and can be read again from the result message or the fixtures this season.
+   Built from the match: goals, cards, injuries and substitutions as before, plus missed chances
+   (about 12 shots a side, 5-6 on target, a goal in about one shot in nine; a better keeper saves
+   more) and the shoot-out kick by kick. Shots are in every result message. Honest limit: the
+   missed chances follow the same strengths as the goals but never change the score, because
+   the goal model the balance is tuned on is unchanged. Left for later: a chance-by-chance
+   engine where every shot is rolled against the keeper, changes at half-time, other scores
+   coming in, and possession (the engine has none, so it would be invented).
 
 ## Smaller improvements
 
