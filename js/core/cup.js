@@ -1,11 +1,13 @@
 // Cups: the Cup (a draw means a replay at the other ground) and the League Cup (extra time and
-// penalties on the night). All 40 clubs enter both. The 16 lowest-ranked Division One clubs play
-// a preliminary round for eight places in the last 32. Ties are played midweek, on the Wednesday
-// before the week's league match, so a player hurt in the cup misses Saturday.
+// penalties on the night). All 60 clubs enter both, in seven rounds: the 40 Division One and Two
+// clubs play the first round; the 16 lowest-ranked of the 20 winners play the second round, and
+// everyone else left (the Premier clubs among them) joins in the last 32. Ties are played midweek,
+// on the Wednesday before the week's league match, so a player hurt in the cup misses Saturday.
 //
-// S.cup = { yr, c: { rd }, l: { rd } }: rd[i] is round i's ties { h, a, r, w }. r holds the
-// results played so far ({ h home club, hg, ag, et, pen, wk, g each club's gate share }) and w is
-// the winner once decided.
+// S.cup = { yr, n rounds, c: { rd, wt }, l: { rd, wt } }: rd[i] is round i's ties { h, a, r, w }.
+// r holds the results played so far ({ h home club, hg, ag, et, pen, wk, g each club's gate
+// share }) and w is the winner once decided. wt: clubs waiting to join at the next draw.
+// Cups from before Division Two (40 clubs, six rounds) have no n or wt and finish as they began.
 // Missing (older saves) or null: no cups this season; they start the next summer.
 import { DAY } from './data.js';
 import { play } from './match.js';
@@ -26,6 +28,9 @@ export const CUP = {
     rp: false,
     pz: [5e3, 1e4, 15e3, 25e3, 5e4, 125e3],
     att: [0.55, 0.6, 0.65, 0.75, 0.9, 1.3],
+    w7: [3, 6, 10, 15, 19, 24, 31],
+    pz7: [3e3, 5e3, 1e4, 15e3, 25e3, 5e4, 125e3],
+    att7: [0.5, 0.55, 0.6, 0.65, 0.75, 0.9, 1.3],
     rep: 0.15,
     cf: 4
   },
@@ -36,12 +41,25 @@ export const CUP = {
     rp: true,
     pz: [1e4, 15e3, 25e3, 5e4, 1e5, 25e4],
     att: [0.8, 0.85, 0.95, 1.05, 1.15, 1.3],
+    w7: [22, 26, 29, 32, 35, 38, 41],
+    pz7: [5e3, 1e4, 15e3, 25e3, 5e4, 1e5, 25e4],
+    att7: [0.75, 0.8, 0.85, 0.95, 1.05, 1.15, 1.3],
     rep: 0.3,
     cf: 6
   }
 };
-export const RN = ['preliminary round', 'last 32', 'last 16', 'quarter-finals', 'semi-finals', 'final'];
-const RT = ['Preliminary round', 'Last 32', 'Last 16', 'Quarter-final', 'Semi-final', 'Final'];
+const RN6 = ['preliminary round', 'last 32', 'last 16', 'quarter-finals', 'semi-finals', 'final'],
+  RN7 = ['first round', 'second round', ...RN6.slice(1)],
+  RT6 = ['Preliminary round', 'Last 32', 'Last 16', 'Quarter-final', 'Semi-final', 'Final'],
+  RT7 = ['First round', 'Second round', ...RT6.slice(1)];
+// This season's shape: seven rounds, or six for a cup begun before Division Two.
+const n7 = () => !!(S.cup && S.cup.n === 7);
+export const fin = () => (n7() ? 6 : 5); // the final's round
+export const rnOf = i => (n7() ? RN7 : RN6)[i];
+const rtOf = i => (n7() ? RT7 : RT6)[i];
+export const wkOf = (k, i) => (n7() ? CUP[k].w7 : CUP[k].w)[i];
+export const pzOf = (k, i) => (n7() ? CUP[k].pz7 : CUP[k].pz)[i];
+const attOf = (k, i) => (n7() ? CUP[k].att7 : CUP[k].att)[i];
 export const KEYS = ['l', 'c'];
 export const midweek = w => wkDate(S.yr, w) - 3 * DAY; // the Wednesday before that Saturday
 export const on = () => !!(S.cup && S.cup.yr === S.yr);
@@ -52,24 +70,27 @@ const pairs = ids => {
   for (let i = 0; i + 1 < s.length; i += 2) out.push({ h: s[i], a: s[i + 1] });
   return out;
 };
-// Who plays in the preliminary round: the 16 Division One clubs with the lowest reputation.
-export const prelim = () =>
-  S.cl
-    .filter(c => c.d === 1)
-    .sort((x, y) => x.rep - y.rep || x.id - y.id)
-    .slice(0, 16)
+// The m lowest-ranked of these clubs: lowest division first, then lowest reputation.
+export const lowest = (ids, m) =>
+  ids
+    .map(club)
+    .sort((x, y) => y.d - x.d || x.rep - y.rep || x.id - y.id)
+    .slice(0, m)
     .map(c => c.id);
 
-// A new season's draws for the preliminary rounds.
+// A new season's first-round draws: everyone below the Premier Division; Premier clubs wait.
 export function startCups() {
-  const low = prelim();
-  S.cup = { yr: S.yr };
-  for (const k of KEYS) S.cup[k] = { rd: [pairs(low)] };
+  S.cup = { yr: S.yr, n: 7 };
+  for (const k of KEYS)
+    S.cup[k] = {
+      rd: [pairs(S.cl.filter(c => c.d > 0).map(c => c.id))],
+      wt: S.cl.filter(c => c.d === 0).map(c => c.id)
+    };
 }
 // The week a tie's next match is played (first match or replay), or -1 when it's decided.
 export function tieWeek(k, i, t) {
   if (t.w != null) return -1;
-  return t.r && t.r.length ? t.r[t.r.length - 1].wk + 1 : CUP[k].w[i];
+  return t.r && t.r.length ? t.r[t.r.length - 1].wk + 1 : wkOf(k, i);
 }
 const won = (r, h) => {
   const a = r.h === h ? 0 : 1, // which side of this match h was
@@ -101,7 +122,7 @@ export function myNext() {
 }
 // Where a tie's next match is: replays go to the other ground.
 export const venue = t => (t.r && t.r.length ? [t.a, t.h] : [t.h, t.a]);
-const label = (k, i, replay) => `${CUP[k].n} ${RT[i].toLowerCase()}${replay ? ' replay' : ''}`;
+const label = (k, i, replay) => `${CUP[k].n} ${rtOf(i).toLowerCase()}${replay ? ' replay' : ''}`;
 const lowerDiv = (x, y) => club(x).d > club(y).d;
 
 // Play this week's cup matches. Run in advance() before the league round, after planWeek().
@@ -119,7 +140,7 @@ export function cupWeek() {
     const replay = !!(t.r && t.r.length),
       [h, a] = venue(t);
     tieTactics(h, a, S.wk * 7 + i);
-    const res = play(h, a, 0, 0, { et: !CUP[k].rp || replay || i === 5, f: CUP[k].att[i] });
+    const res = play(h, a, 0, 0, { et: !CUP[k].rp || replay || i === fin(), f: attOf(k, i) });
     const r = { h, hg: res.hg, ag: res.ag, wk: S.wk, g: res.gate };
     if (res.et) r.et = 1;
     if (res.pen) r.pen = res.pen;
@@ -127,16 +148,16 @@ export function cupWeek() {
     const w = winnerOf(t, r);
     if (w != null) {
       t.w = w;
-      club(w).bal += CUP[k].pz[i];
-      if (i === 5) club(w).rep = clamp(club(w).rep + CUP[k].rep, 3, 20);
+      club(w).bal += pzOf(k, i);
+      if (i === fin()) club(w).rep = clamp(club(w).rep + CUP[k].rep, 3, 20);
     }
     if (h === S.hc || a === S.hc) mine(k, i, t, r, res);
-    else if (i === 5) final(k, t, r);
+    else if (i === fin()) final(k, t, r);
   }
   for (const k of KEYS) {
     const rd = S.cup[k].rd,
       i = rd.length - 1;
-    if (i < 5 && rd[i].every(t => t.w != null)) draw(k, i + 1);
+    if (i < fin() && rd[i].every(t => t.w != null)) draw(k, i + 1);
   }
   return true;
 }
@@ -156,10 +177,10 @@ function mine(k, i, t, r, res) {
     opp = home ? (r.h === t.h ? t.a : t.h) : r.h,
     w = t.w,
     side = home ? 0 : 1,
-    pz = w === S.hc ? CUP[k].pz[i] : 0;
+    pz = w === S.hc ? pzOf(k, i) : 0;
   if (pz) S.f.cp = (S.f.cp || 0) + pz;
   let cf = 0;
-  if (w === S.hc) cf = 1 + (lowerDiv(S.hc, opp) ? 1 : 0) + (i === 5 ? CUP[k].cf : 0);
+  if (w === S.hc) cf = 1 + (lowerDiv(S.hc, opp) ? 1 : 0) + (i === fin() ? CUP[k].cf : 0);
   else if (w === opp) cf = -0.5 - (lowerDiv(opp, S.hc) ? 1.5 : 0);
   S.conf = clamp(S.conf + cf, 0, 100);
   const sc = res.sc.filter(x => x[2] === side).map(x => `${x[0]} ${x[1]}'`),
@@ -168,26 +189,37 @@ function mine(k, i, t, r, res) {
       w == null
         ? `There will be a replay at ${home ? club(opp).nm : 'your ground'} on ${fmtD(midweek(S.wk + 1))}.`
         : w === S.hc
-          ? i === 5
+          ? i === fin()
             ? `${me().nm} have won the ${CUP[k].sn}!`
-            : `Through to the ${RN[i + 1]}. The draw is made once every tie in this round is settled.`
+            : `Through to the ${rnOf(i + 1)}. The draw is made once every tie in this round is settled.`
           : `Out of the ${CUP[k].sn}.`;
   msg(
     `${label(k, i, t.r.length > 1)}: ${club(r.h).nm} ${score(r)} ${club(r.h === t.h ? t.a : t.h).nm}`,
     `Played on ${fmtD(midweek(S.wk))} ${home ? 'at home' : 'away'}. ${what}${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${res.mom ? `\nPlayer of the match: ${res.mom[0]}${res.mom[2] === S.hc ? '' : ` (${club(opp).nm})`}, rated ${res.mom[1].toFixed(1)}` : ''}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz ? `\nPrize money: ${money(pz)}` : ''}`
   );
 }
-// Draw round i from the winners of the round before (and, for the last 32, the clubs given a bye).
+// Draw round i from the winners of the round before and the clubs waiting to join. While more
+// than 32 are left, only the lowest-ranked play, enough to bring it down to 32; the rest wait.
 export function draw(k, i) {
-  const rd = S.cup[k].rd,
-    win = rd[i - 1].map(t => t.w),
-    byes = i === 1 ? S.cl.map(c => c.id).filter(id => !rd[0].some(t => t.h === id || t.a === id)) : [];
-  rd.push(pairs([...win, ...byes]));
+  const C = S.cup[k],
+    rd = C.rd,
+    win = rd[i - 1].map(t => t.w);
+  if (!C.wt) {
+    // A six-round cup from before Division Two: the clubs given a bye join the last 32.
+    const byes = i === 1 ? S.cl.map(c => c.id).filter(id => !rd[0].some(t => t.h === id || t.a === id)) : [];
+    rd.push(pairs([...win, ...byes]));
+  } else {
+    const pool = [...win, ...C.wt],
+      m = Math.max(0, pool.length - 32) * 2,
+      go = m ? lowest(pool, m) : pool;
+    C.wt = pool.filter(id => !go.includes(id));
+    rd.push(pairs(go));
+  }
   const t = rd[i].find(x => x.h === S.hc || x.a === S.hc);
   if (t)
     msg(
-      `${CUP[k].n} ${RN[i]} draw`,
-      `${i === 5 ? 'In the final' : 'In the ' + RN[i]}, ${me().nm} will play ${club(t.h === S.hc ? t.a : t.h).nm} ${t.h === S.hc ? 'at home' : 'away'} on ${fmtD(midweek(CUP[k].w[i]))}.${CUP[k].rp && i < 5 ? ' A draw means a replay at the other ground.' : ' If it is level after 90 minutes, there will be extra time and penalties.'}\nPrize money for winning: ${money(CUP[k].pz[i])}.`
+      `${CUP[k].n} ${rnOf(i)} draw`,
+      `${i === fin() ? 'In the final' : 'In the ' + rnOf(i)}, ${me().nm} will play ${club(t.h === S.hc ? t.a : t.h).nm} ${t.h === S.hc ? 'at home' : 'away'} on ${fmtD(midweek(wkOf(k, i)))}.${CUP[k].rp && i < fin() ? ' A draw means a replay at the other ground.' : ' If it is level after 90 minutes, there will be extra time and penalties.'}\nPrize money for winning: ${money(pzOf(k, i))}.`
     );
 }
 // The season's opening cup message for you.
@@ -196,8 +228,8 @@ export function cupIntro() {
   const lines = KEYS.map(k => {
     const t = S.cup[k].rd[0].find(x => x.h === S.hc || x.a === S.hc);
     return t
-      ? `${CUP[k].n}: preliminary round, ${t.h === S.hc ? 'at home to' : 'away at'} ${club(t.h === S.hc ? t.a : t.h).nm} on ${fmtD(midweek(CUP[k].w[0]))}.`
-      : `${CUP[k].n}: straight into the last 32, drawn after the preliminary round on ${fmtD(midweek(CUP[k].w[0]))}.`;
+      ? `${CUP[k].n}: ${rnOf(0)}, ${t.h === S.hc ? 'at home to' : 'away at'} ${club(t.h === S.hc ? t.a : t.h).nm} on ${fmtD(midweek(wkOf(k, 0)))}.`
+      : `${CUP[k].n}: straight into the last 32, drawn later in the season.`;
   });
   msg(
     'The cups',
@@ -209,7 +241,7 @@ export function cupLines() {
   if (!on()) return [];
   return KEYS.map(k => {
     const rd = S.cup[k].rd,
-      f = rd[5] && rd[5][0];
+      f = rd[fin()] && rd[fin()][0];
     let i = -1;
     rd.forEach((r, j) => {
       if (r.some(t => t.h === S.hc || t.a === S.hc)) i = j;
@@ -217,11 +249,11 @@ export function cupLines() {
     const t = i >= 0 ? rd[i].find(x => x.h === S.hc || x.a === S.hc) : null,
       you = !t
         ? ''
-        : i === 5
+        : i === fin()
           ? t.w === S.hc
             ? ' You won it.'
             : ' You lost in the final.'
-          : ` You went out in the ${RN[i]}.`;
+          : ` You went out in the ${rnOf(i)}.`;
     return `${CUP[k].n} winners: ${f && f.w != null ? club(f.w).nm : 'not decided'}.${you}`;
   });
 }

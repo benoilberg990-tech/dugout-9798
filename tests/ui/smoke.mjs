@@ -20,8 +20,11 @@ try {
   await page.goto(url);
   await step('new game screen', async () => {
     await page.fill('#mg', 'Ben');
+    assert.equal(await page.locator('.card').count(), 5);
+    assert.match(await page.textContent('#mn'), /Division Two/);
     await page.click('.card >> nth=0');
     assert.match(await page.textContent('#cn'), /\w/);
+    assert.equal(await page.evaluate(() => window.dugout.S.cl[window.dugout.S.hc].d), 2, 'you start in Division Two');
   });
   await step('squad, formations and weakest spot', async () => {
     await page.click('[data-v=squad]');
@@ -225,11 +228,17 @@ try {
   });
   await step('cups: the table tabs, your ties on the fixtures and the cups message', async () => {
     await page.click('[data-v=table]');
+    for (const d of ['0', '1', '2']) {
+      await page.click(`[data-a=tdiv][data-d="${d}"]`);
+      assert.match(await page.textContent('#mn'), [/Premier/, /Division One/, /Division Two/][d]);
+      assert.equal(await page.locator('#mn tbody tr').count(), 20);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'five tabs fit');
     await page.click('[data-a=tdiv][data-d="l"]');
-    assert.match(await page.textContent('#mn'), /Preliminary round/);
+    assert.match(await page.textContent('#mn'), /First round/);
     assert.match(await page.textContent('.hb'), /League Cup/);
     await page.click('[data-a=tdiv][data-d="c"]');
-    assert.match(await page.textContent('#mn'), /Preliminary round/);
+    assert.match(await page.textContent('#mn'), /First round/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
     await page.click('[data-v=fixtures]');
     const mine = await page.evaluate(() => {

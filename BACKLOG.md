@@ -21,7 +21,7 @@ change the golden test on purpose (see CLAUDE.md).
    Influence of the captain. Feeds into match ratings and performance.
 5. **Loans.** Loan players in and out, wage split, recall clause, loan listing.
 6. ~~**Cup competitions.**~~ Done: the League Cup (extra time and penalties on the night) and the
-   Cup (replays), all 40 clubs, a preliminary round for the 16 smallest Division One clubs, ties on
+   Cup (replays), all 60 clubs over seven rounds (Premier clubs join in the second or third), ties on
    the Wednesday before a league match, 45% of the gate to each club, prize money per round, board
    and reputation effects. Left for later: a neutral venue for finals, the Cup final after the last
    league match (it is played in the last league week), cup-tied players, and a separate cup team.
@@ -50,8 +50,13 @@ change the golden test on purpose (see CLAUDE.md).
 - ~~Scouting help.~~ Done: position templates, saved searches, hidden gems (1 in 100) and a
   potential range for young players. Still open: hide other clubs' attributes until scouted
   (currently all visible, as in CM).
-- A third division, so careers can start lower. Ben raised it after yo-yoing between the two
-  divisions; agreed as its own feature after the cups (about the same size of job).
+- ~~A third division.~~ Done: Division Two, 20 clubs, three up and three down between each pair,
+  new careers start there, older saves gain it at their next summer. It doesn't fix yo-yoing:
+  promoted clubs are still well below the division above (best Division One team rating about
+  14.0 against a Premier median of 14.6; 37% of promoted clubs went straight back down when
+  measured before this change). Left for later: play-offs for the last promotion place, and a
+  bigger gap in wages or quality between Division One and Two if Division Two proves too easy.
+  Over 16 worlds x 4 seasons one promoted Premier club finished on 6 points (the test floor is 8).
 
 - Forwards have no side, so 4-2-4's wingers and 4-3-3's wide forwards cost nothing out of
   place. Giving forwards a side would fix it but changes world generation.

@@ -1,4 +1,4 @@
-import { A, AT, DIV, DM, FIXED, GKONLY, PRICE, TV, W } from './data.js';
+import { A, AT, DIV, DM, FIXED, GKONLY, PRICE, PZ, theDiv, TV, W } from './data.js';
 import { aiWeek, bidsForMe, pending } from './market.js';
 import { play, standings } from './match.js';
 import {
@@ -7,6 +7,7 @@ import {
   blankF,
   club,
   demand,
+  divs,
   gemRoll,
   kr,
   locked,
@@ -28,8 +29,8 @@ import { heal, summer } from './injury.js';
 import { cupIntro, cupLines, cupWeek, startCups } from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, xi } from './team.js';
-import { age, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
-import { addYouth, genFree, genFx } from './world.js';
+import { age, andList, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
+import { addYouth, genDiv, genFree, genFx } from './world.js';
 import {
   afford,
   autoSpon,
@@ -73,7 +74,7 @@ export function advance() {
   }
   if (mw) {
     setTactics(rd);
-    for (const d of [0, 1]) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
+    for (let d = 0; d < S.fx.length; d++) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
   }
   endWeek();
   heal();
@@ -137,6 +138,8 @@ export function humanChecks() {
     S.overT = `The board of ${c.nm} have lost confidence in you and you have been relieved of your duties.`;
   }
 }
+// The lowest division (older saves gain it at their next summer, so relegation into it is shown).
+const LAST = DIV.length - 1;
 export function review() {
   const c = me(),
     t = standings(c.d),
@@ -144,7 +147,9 @@ export function review() {
     top = squad(S.hc).sort((a, b) => b.sg - a.sg)[0];
   msg(
     'Season review',
-    `${c.nm} finished ${ord(pos)} in the ${DIV[c.d]}.\nThe board's target was: ${S.tgtT}. ${pos <= S.tgt ? 'They are pleased.' : 'They are disappointed.'}\nThere are no gates or TV money over the summer. If nothing changes, the bank balance will be about ${money(fcast())} when the new season starts (overdraft limit ${money(-od(c))}).${c.d === 1 && pos <= 3 ? '\nPROMOTED to the Premier Division!' : ''}${c.d === 0 && pos >= 18 ? '\nRelegated to Division One.' : ''}\nChampions: ${standings(0)[0].nm} (${DIV[0]}), ${standings(1)[0].nm} (${DIV[1]}).${cupLines()
+    `${c.nm} finished ${ord(pos)} in ${theDiv(c.d)}.\nThe board's target was: ${S.tgtT}. ${pos <= S.tgt ? 'They are pleased.' : 'They are disappointed.'}\nThere are no gates or TV money over the summer. If nothing changes, the bank balance will be about ${money(fcast())} when the new season starts (overdraft limit ${money(-od(c))}).${c.d > 0 && pos <= 3 ? `\nPROMOTED to ${theDiv(c.d - 1)}!` : ''}${c.d < LAST && pos >= 18 ? `\nRelegated to ${DIV[c.d + 1]}.` : ''}\nChampions: ${divs()
+      .map(d => `${standings(d)[0].nm} (${DIV[d]})`)
+      .join(', ')}.${cupLines()
       .map(l => '\n' + l)
       .join(
         ''
@@ -159,7 +164,7 @@ export function setTarget() {
       .sort((a, b) => b.s - a.s),
     pr = rk.findIndex(x => x.id === c.id) + 1;
   const T =
-    c.d === 1
+    c.d > 0
       ? [
           [3, 3, 'Win promotion (top three)'],
           [8, 6, 'Push for promotion (top six)'],
@@ -186,26 +191,35 @@ export function budgets(c) {
   c.tb = c.bal > 0 ? roundFee(c.bal * (c.id === S.hc ? 0.45 : 0.5)) : 0;
 }
 export function rollover() {
+  // Older saves: Division Two is formed now, from 20 new clubs. They haven't played, so they're
+  // ranked by reputation and the three strongest are elected to Division One.
+  const fresh = !S.cl.some(x => x.d === LAST);
+  if (fresh) genDiv(LAST);
   const c = me(),
-    T = [0, 1].map(standings),
+    T = divs().map(d =>
+      fresh && d === LAST ? S.cl.filter(x => x.d === d).sort((a, b) => b.rep - a.rep) : standings(d)
+    ),
     pos = T[c.d].findIndex(x => x.id === S.hc) + 1,
-    pro = c.d === 1 && pos <= 3,
-    rel = c.d === 0 && pos >= 18,
+    pro = c.d > 0 && pos <= 3,
+    rel = c.d < LAST && pos >= 18,
     gap = summerWks(S.yr),
     notes = [],
     qs = {};
   T.forEach((t, d) => t.forEach((x, i) => (qs[x.id] = (19 - i) / 19)));
-  T[0].slice(17).forEach(x => (qs[x.id] = 0.85));
-  T[1].slice(0, 3).forEach(x => (qs[x.id] = 0.15));
+  T.forEach((t, d) => {
+    if (d < LAST) t.slice(17).forEach(x => (qs[x.id] = 0.85));
+    if (d > 0) t.slice(0, 3).forEach(x => (qs[x.id] = 0.15));
+  });
   summer(gap);
-  T.forEach((t, d) =>
+  T.forEach((t, d) => {
+    if (fresh && d === LAST) return;
     t.forEach((x, i) => {
-      const pz = (20 - i) * (d === 0 ? 1e5 : 1e4);
+      const pz = (20 - i) * PZ[d];
       x.bal += pz;
       if (x.id === S.hc) S.f.prize += pz;
-      x.rep = clamp(x.rep + (10.5 - (i + 1)) * 0.05, 3, 20);
-    })
-  );
+      x.rep = clamp(x.rep + (10.5 - (i + 1)) * 0.05, 1, 20);
+    });
+  });
   if (c.sp && c.sp.k === 't' && pos <= S.tgt) {
     c.bal += c.sp.b;
     book('spon', c.sp.b);
@@ -223,25 +237,38 @@ export function rollover() {
   // A relegated manager the board keep gets a fresh start (they decide below whether to keep you).
   if (rel && S.conf > 0) S.conf = Math.max(S.conf, 30);
   for (const x of S.cl) if (x.pc && !--x.pc) delete x.pc;
-  // Relegation clauses: every contract at a relegated club pays 25% less.
-  T[0].slice(17).forEach(x => {
-    const b0 = bill(x.id);
-    for (const p of squad(x.id)) p.w = r50(p.w * 0.75);
-    if (x.id === S.hc)
-      notes.push(
-        `Relegation clauses: every contract pays 25% less in Division One, so the wage bill falls from ${money(b0)} to ${money(bill(x.id))} a week.`
-      );
-    x.pc = 2;
-    x.d = 1;
-    x.rep = Math.max(3, x.rep - 1);
-    x.tp = Math.min(x.tp, PRICE[1] + 4);
-  });
-  T[1].slice(0, 3).forEach(x => {
-    delete x.pc;
-    x.d = 0;
-    x.rep = Math.min(20, x.rep + 1.2);
-    x.tp = Math.max(x.tp, PRICE[0] - 4);
-  });
+  // Three down and three up between each pair of divisions. Relegation clauses: every contract at
+  // a relegated club pays 25% less. Only clubs leaving the Premier Division get parachute payments.
+  const down = T.map((t, d) => (d < LAST ? t.slice(17) : [])),
+    up = T.map((t, d) => (d > 0 ? t.slice(0, 3) : []));
+  down.forEach((l, d) =>
+    l.forEach(x => {
+      const b0 = bill(x.id);
+      for (const p of squad(x.id)) p.w = r50(p.w * 0.75);
+      if (x.id === S.hc)
+        notes.push(
+          `Relegation clauses: every contract pays 25% less in ${DIV[d + 1]}, so the wage bill falls from ${money(b0)} to ${money(bill(x.id))} a week.`
+        );
+      if (d === 0) x.pc = 2;
+      else delete x.pc;
+      x.d = d + 1;
+      x.rep = Math.max(1, x.rep - 1);
+      x.tp = Math.min(x.tp, PRICE[d + 1] + 4);
+    })
+  );
+  up.forEach((l, d) =>
+    l.forEach(x => {
+      delete x.pc;
+      x.d = d - 1;
+      x.rep = Math.min(20, x.rep + 1.2);
+      x.tp = Math.max(x.tp, PRICE[d - 1] - 4);
+    })
+  );
+  if (fresh)
+    msg(
+      `${DIV[LAST]} is formed`,
+      `The league has grown to three divisions. Twenty clubs make up the new ${DIV[LAST]}; ${andList(up[LAST].map(x => x.nm))} have been elected to ${DIV[LAST - 1]} in place of ${andList(down[LAST - 1].map(x => x.nm))}. Three clubs now go up and three come down between each division, and both cups take in all 60 clubs.`
+    );
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'The bid lapsed over the summer.';
   for (const p of S.pl)
@@ -357,7 +384,7 @@ export function rollover() {
     ok = afford(c, att, PRICE[c.d]),
     bl = bill(S.hc),
     money2 = [];
-  if (rel)
+  if (rel && c.pc === 2)
     money2.push(
       `Relegation brings a parachute payment of ${money(TV[0] / 2)} for each league match this season and ${money(TV[0] / 4)} next season. The overdraft limit starts at ${money(-od(c))} and steps down evenly to ${money(-(1.5e5 + c.rep * 3e4))} by the end of the season, so there's time to bring the wage bill down.`
     );
@@ -368,7 +395,7 @@ export function rollover() {
   if (newSp) money2.push('Three sponsorship offers are waiting on the Finances screen.');
   msg(
     `Welcome to the ${S.yr}/${String(S.yr + 1).slice(2)} season`,
-    `${pro ? `${c.nm} are now a Premier Division club.\n` : ''}${rel ? `${c.nm} have been relegated to Division One.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
+    `${pro ? `${c.nm} have been promoted to ${theDiv(c.d)}.\n` : ''}${rel ? `${c.nm} have been relegated to ${DIV[c.d]}.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
   );
   const wid = S.mid;
   cupIntro();
@@ -427,6 +454,7 @@ export function startCareer(cid, name) {
     `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Three sponsorship offers are waiting on the Finances screen.`
   );
   S.hv = 1;
+  S.ui.td = c.d;
   const wid = S.mid;
   cupIntro();
   S.ui.v = 'inbox';

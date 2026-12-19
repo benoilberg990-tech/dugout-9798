@@ -1,5 +1,5 @@
 import { A, CN, DM, FOREIGN, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, W } from './data.js';
-import { bill, blankF, ev, gemRoll, kr, rate, wageFor } from './model.js';
+import { bill, blankF, divs, ev, gemRoll, kr, rate, wageFor } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
 import { clearKC, pickFm } from './team.js';
@@ -44,7 +44,7 @@ export function pname(n) {
   return [f, l];
 }
 export function pickNat(d, youth) {
-  if (rnd() < (youth ? 0.04 : d === 0 ? 0.26 : 0.12)) return pick(FOREIGN);
+  if (rnd() < (youth ? 0.04 : [0.26, 0.12, 0.05][d])) return pick(FOREIGN);
   const r = rnd();
   return r < 0.74 ? 'ENG' : r < 0.84 ? 'SCO' : r < 0.93 ? 'IRL' : 'WAL';
 }
@@ -101,7 +101,10 @@ export function genSquad(c) {
 export function genFree() {
   const pos = pick(['G', 'D', 'D', 'D', 'M', 'M', 'M', 'F', 'F']),
     ag = rnd() < 0.25 ? ri(18, 22) : ri(23, 34);
-  return genPlayer(pos, 8.5 + gauss() * 1.6 + (ag > 29 ? 0.8 : 0), ag, pickNat(1, false));
+  // Free agents come from all three levels, most of them Division Two standard.
+  const u = rnd(),
+    q = u < 0.45 ? 6.6 : u < 0.85 ? 8.3 : 9.8;
+  return genPlayer(pos, q + gauss() * 1.3 + (ag > 29 ? 0.8 : 0), ag, pickNat(u < 0.45 ? 2 : 1, false));
 }
 export function addYouth(c) {
   const pos = pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
@@ -113,7 +116,7 @@ export function addYouth(c) {
   return p;
 }
 export function genFx() {
-  for (const d of [0, 1]) {
+  for (const d of divs()) {
     const arr = shuf(S.cl.filter(c => c.d === d).map(c => c.id)),
       n = arr.length,
       R = [];
@@ -132,6 +135,47 @@ export function genFx() {
     S.res[d] = S.fx[d].map(() => []);
   }
 }
+// A division's 20 clubs with their squads, strongest first. Reputation bands: Premier 18-12,
+// Division One 12-6, Division Two 6.5-1.
+export function genDiv(d, names = shuf(CN[d].slice())) {
+  for (let i = 0; i < 20; i++) {
+    const rep = +([18, 12, 6.5][d] - i * [0.3, 0.3, 0.27][d] + gauss() * 0.3).toFixed(1),
+      id = S.cl.length;
+    const c = {
+      id,
+      nm: names[i],
+      d,
+      rep: Math.max(1, rep),
+      bal: 0,
+      tb: 0,
+      wb: 0,
+      cap: 0,
+      tp: PRICE[d],
+      kit: KITS[id % KITS.length],
+      t: [0, 0, 0, 0, 0, 0, 0]
+    };
+    const g = gauss(),
+      u = rnd();
+    c.cap =
+      d === 0
+        ? Math.round((26000 + c.rep * 1000 + g * 5000) / 500) * 500
+        : d === 1
+          ? Math.max(5500, Math.round((5500 + c.rep * 800 + g * 2000) / 500) * 500)
+          : Math.max(3500, Math.round((4000 + c.rep * 600 + g * 1200) / 500) * 500);
+    c.bal = Math.round(
+      d === 0
+        ? c.rep * c.rep * 15000 * (0.6 + u * 0.8)
+        : d === 1
+          ? c.rep * c.rep * 4000 * (0.5 + u)
+          : 25000 + c.rep * c.rep * 3000 * (0.5 + u)
+    );
+    S.cl.push(c);
+    genSquad(c);
+    c.tb = c.bal > 0 ? roundFee(c.bal * 0.5) : 0;
+    c.wb = r50(bill(c.id) * (1.03 + rnd() * 0.06));
+    pickFm(c);
+  }
+}
 export function genWorld(seed) {
   setUsed(new Set());
   clearKC();
@@ -147,8 +191,8 @@ export function genWorld(seed) {
     nid: 0,
     hc: -1,
     mgr: '',
-    fx: [[], []],
-    res: [[], []],
+    fx: [],
+    res: [],
     my: [],
     f: blankF(),
     lf: null,
@@ -168,39 +212,8 @@ export function genWorld(seed) {
       open: 0
     }
   });
-  for (let d = 0; d < 2; d++) {
-    const names = shuf(CN[d].slice());
-    for (let i = 0; i < 20; i++) {
-      const rep = +((d === 0 ? 18 : 12) - i * 0.3 + gauss() * 0.3).toFixed(1),
-        id = S.cl.length;
-      const c = {
-        id,
-        nm: names[i],
-        d,
-        rep,
-        bal: 0,
-        tb: 0,
-        wb: 0,
-        cap: 0,
-        tp: PRICE[d],
-        kit: KITS[id % KITS.length],
-        t: [0, 0, 0, 0, 0, 0, 0]
-      };
-      c.cap =
-        d === 0
-          ? Math.round((26000 + rep * 1000 + gauss() * 5000) / 500) * 500
-          : Math.max(5500, Math.round((5500 + rep * 800 + gauss() * 2000) / 500) * 500);
-      c.bal = Math.round(
-        d === 0 ? rep * rep * 15000 * (0.6 + rnd() * 0.8) : rep * rep * 4000 * (0.5 + rnd())
-      );
-      S.cl.push(c);
-      genSquad(c);
-      c.tb = c.bal > 0 ? roundFee(c.bal * 0.5) : 0;
-      c.wb = r50(bill(c.id) * (1.03 + rnd() * 0.06));
-    }
-  }
+  for (let d = 0; d < CN.length; d++) genDiv(d);
   for (let i = 0; i < 70; i++) genFree();
   genFx();
   startCups();
-  for (const c of S.cl) pickFm(c);
 }

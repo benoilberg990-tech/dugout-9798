@@ -100,16 +100,23 @@ export const blankF = () => ({
   buy: 0,
   pay: 0
 });
-export const comm = c => Math.round(c.d === 0 ? 14 * c.rep ** 3 : 200 * c.rep ** 2);
-export const runC = c => Math.round(c.d === 0 ? 15000 + c.rep * 3500 : 10000 + c.rep * 1000);
-// Overdraft limit. In its first season after relegation (pc 2) a club's limit steps down evenly
-// from the Premier Division's to Division One's, so the drop isn't overnight.
+// The divisions in this world, top first (older saves have two until their next summer).
+export const divs = () => [...new Set(S.cl.map(c => c.d))].sort((a, b) => a - b);
+// Money by division: Premier, Division One, Division Two.
+export const comm = c =>
+  Math.round(c.d === 0 ? 14 * c.rep ** 3 : c.d === 1 ? 200 * c.rep ** 2 : 1500 + 80 * c.rep ** 2);
+export const runC = c =>
+  Math.round(c.d === 0 ? 15000 + c.rep * 3500 : c.d === 1 ? 10000 + c.rep * 1000 : 3000 + c.rep * 500);
+// Overdraft limit. In its first season after relegation from the Premier Division (pc 2) a club's
+// limit steps down evenly to Division One's, so the drop isn't overnight.
 export const od = c => {
   const d0 = 2e6 + c.rep * 2e5,
     d1 = 1.5e5 + c.rep * 3e4;
+  if (c.d === 2) return Math.round(5e4 + c.rep * 1e4);
   return Math.round(c.d === 0 ? d0 : c.pc >= 2 ? d0 - ((d0 - d1) * clamp(S.wk, 0, 41)) / 41 : d1);
 };
-export const base = c => (c.d === 0 ? 9000 + c.rep * 1200 : 2500 + c.rep * 700);
+export const base = c =>
+  c.d === 0 ? 9000 + c.rep * 1200 : c.d === 1 ? 2500 + c.rep * 700 : 1500 + c.rep * 500;
 export const posS = p => (p.p === 'G' ? 'GK' : p.p + (p.s ? ' (' + p.s + ')' : ''));
 export const preOpen = () => now() >= Date.UTC(S.yr + 1, 0, 1);
 // The six-month rule: a player who joins a club can't move to another for six months (every club;

@@ -1,3 +1,4 @@
+import { DIV } from '../../core/data.js';
 import { oldSave } from '../../core/save.js';
 import { S } from '../../core/state.js';
 import { xi } from '../../core/team.js';
@@ -24,11 +25,11 @@ export const POSTER = `<svg class="pst" viewBox="0 0 800 380" preserveAspectRati
 <rect x="10" y="338" width="250" height="8" fill="#1d40bf"/><g fill="#141933"><circle cx="70" cy="324" r="11"/><path d="M54 338q16-22 32 0z"/><circle cx="150" cy="320" r="11"/><path d="M134 338q16-24 32 0z"/></g></svg>`;
 export function vNew() {
   const cands = S.cl
-    .filter(c => c.d === 1)
+    .filter(c => c.d === DIV.length - 1)
     .sort((a, b) => a.rep - b.rep)
     .slice(0, 5);
   return `<section class="hero">${POSTER}<div class="ht"><h1>Dugout 97/98</h1><p>Take over a small club with no money and build it into something. A fictional league with real 90s rules: Bosman frees, no transfer windows and a board watching every penny.</p></div></section>
-<section class="pad ng"><label for="mg">Your name</label><input id="mg" maxlength="24" autocomplete="off" placeholder="The Gaffer"><p class="mut small">Leave it blank to be The Gaffer. You can change it later on the Game screen.</p><h2>Choose your club</h2><p class="mut">The five smallest clubs in Division One. All of them are expected to struggle.</p>${oldSave() ? '<p class="note">Version 0.2 adds the full attribute set, so careers from version 0.1 start afresh.</p>' : ''}<div class="cards">${cands.map(c => `<button class="card" data-a="startc" data-id="${c.id}"><span class="kit" style="--k1:${c.kit[0]};--k2:${c.kit[1]}"></span><b>${esc(c.nm)}</b><span>Ground capacity ${c.cap.toLocaleString('en-GB')}</span><span>Transfer budget ${money(roundFee(c.rep * 38000))}</span><span>Squad rating ${xi(c.id).str.toFixed(1)}</span></button>`).join('')}</div><p class="mut small">All clubs and players are fictional and randomly generated. Any resemblance to real people is coincidental.</p></section>`;
+<section class="pad ng"><label for="mg">Your name</label><input id="mg" maxlength="24" autocomplete="off" placeholder="The Gaffer"><p class="mut small">Leave it blank to be The Gaffer. You can change it later on the Game screen.</p><h2>Choose your club</h2><p class="mut">The five smallest clubs in Division Two, the lowest of the three divisions. All of them are expected to struggle.</p>${oldSave() ? '<p class="note">Version 0.2 adds the full attribute set, so careers from version 0.1 start afresh.</p>' : ''}<div class="cards">${cands.map(c => `<button class="card" data-a="startc" data-id="${c.id}"><span class="kit" style="--k1:${c.kit[0]};--k2:${c.kit[1]}"></span><b>${esc(c.nm)}</b><span>Ground capacity ${c.cap.toLocaleString('en-GB')}</span><span>Transfer budget ${money(roundFee(c.rep * 38000))}</span><span>Squad rating ${xi(c.id).str.toFixed(1)}</span></button>`).join('')}</div><p class="mut small">All clubs and players are fictional and randomly generated. Any resemblance to real people is coincidental.</p></section>`;
 }
 export function vOver() {
   return `<section class="hero">${POSTER}<div class="ht"><h1>Sacked</h1><p>${esc(S.overT || '')}</p></div></section><div class="pad"><div class="row"><button class="bt go" data-a="newgame">Start a new career</button></div></div>`;

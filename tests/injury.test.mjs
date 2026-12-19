@@ -148,9 +148,10 @@ test("a side's rating during a match follows the players on the pitch", () => {
 });
 
 test('when everyone gets hurt: three substitutes, ten men, and goals only by players on the pitch', () => {
-  INJ.base = 100; // every fit starter is injured in every match
+  // Every fit starter is injured in every match: from week 3, after the first cup round.
   while (S.wk < 4) {
     clearBids();
+    if (S.wk === 3) INJ.base = 100;
     assert.equal(advance().ok, true);
   }
   const r = S.my[0],

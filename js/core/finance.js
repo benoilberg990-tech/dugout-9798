@@ -1,7 +1,7 @@
 // Club money beyond gates and TV: sponsorship deals, parachute payments, ground improvements and
 // the summer forecast. Every club has a sponsor and gets parachute payments when relegated;
 // ground improvements are yours alone.
-import { DAY, TV } from './data.js';
+import { DAY, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
 import { bill, comm, me, msg, od, runC } from './model.js';
 import { clamp, hsh } from './rng.js';
@@ -15,13 +15,15 @@ export const book = (k, v) => {
 };
 
 // ---- Sponsorship ----
-// q runs from 1 (champions) to 0 (bottom). Promoted clubs count as near the bottom of the Premier
-// Division, relegated clubs as near the top of Division One.
+// q runs from 1 (champions) to 0 (bottom). Promoted clubs count as near the bottom of their new
+// division, relegated clubs as near the top of theirs.
 export function sponV(c, q) {
   return r250(
     c.d === 0
       ? 6000 + 12000 * q + 250 * clamp(c.rep - 12, 0, 8)
-      : 1500 + 3500 * q + 100 * clamp(c.rep - 6, 0, 8)
+      : c.d === 1
+        ? 1500 + 3500 * q + 100 * clamp(c.rep - 6, 0, 8)
+        : 600 + 1400 * q + 50 * clamp(c.rep - 2, 0, 6)
   );
 }
 export const SK = {
@@ -126,7 +128,7 @@ export const PJ = {
 };
 export const SEATS = 2000;
 const gr = () => S.gr || { bx: 0, ct: 0, st: 0, up: 0 };
-const boxW = c => (c.d === 0 ? 8000 : 2500);
+const boxW = c => [8000, 2500, 1000][c.d];
 export const boxes = c => (c.id === S.hc ? gr().bx * boxW(c) : 0); // a week
 export const head = c => (c.id === S.hc ? gr().ct * 1.5 : 0); // a spectator
 export const upkeep = c => (c.id === S.hc ? gr().up : 0); // a week, for finished work
@@ -255,7 +257,7 @@ export function fcast() {
       mw = rd >= 0 && rd < 38;
     wk(mw, mw && S.fx[c.d][rd].some(([h]) => h === c.id));
   }
-  b += (21 - pos) * (c.d === 0 ? 1e5 : 1e4);
+  b += (21 - pos) * PZ[c.d];
   if (c.sp && c.sp.k === 't' && pos <= S.tgt) b += c.sp.b;
   for (let i = summerWks(S.yr); i > 0; i--) wk(false, false);
   return Math.round(b);
