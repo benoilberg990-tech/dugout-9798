@@ -13,7 +13,13 @@ export const club = id => S.cl[id],
   byId = id => S.pl.find(p => p.id === id),
   nm = p => p.f + ' ' + p.l;
 export const squad = cid => S.pl.filter(p => p.c === cid);
-export const bill = cid => S.pl.reduce((s, p) => (p.c === cid ? s + p.w : s), 0);
+// A club's weekly wage bill. On loan: the borrowing club pays its share, his own club the rest.
+export const loanW = p => Math.round(p.w * p.lo.ws);
+export const bill = cid =>
+  S.pl.reduce(
+    (s, p) => (p.c === cid ? s + (p.lo ? loanW(p) : p.w) : p.lo && p.lo.f === cid ? s + p.w - loanW(p) : s),
+    0
+  );
 export const rateAs = (p, pos) => {
   const w = W[pos];
   let s = 0;
@@ -73,12 +79,14 @@ export function joined(p) {
   const e = (p.h || [])
     .slice()
     .reverse()
-    .find(x => x.to === c && c);
+    .find(x => x.to === c && c && !x.ln);
   return e || null;
 }
 export function evText(e) {
   const fee = e.fee ? money(e.fee) : '';
   if (e.w === 'youth') return `Came through the youth team at ${e.to}`;
+  if (e.ln === 1) return `Joined ${e.to} on loan from ${e.f}`;
+  if (e.ln === 2) return `Returned to ${e.to} after a loan at ${e.f}`;
   if (!e.to) return e.w === 'end' ? `Contract with ${e.f} ended` : `Released by ${e.f}`;
   if (!e.f) return `Signed for ${e.to} as a free agent`;
   if (e.b) return `Joined ${e.to} from ${e.f} on a Bosman free transfer`;
@@ -135,7 +143,7 @@ export function freeFrom(p) {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 6, d.getUTCDate());
 }
 export const locked = p => now() < freeFrom(p);
-export const canPre = p => p.c >= 0 && p.c !== S.hc && lastYear(p) && p.pre == null && preOpen();
+export const canPre = p => p.c >= 0 && p.c !== S.hc && !p.lo && lastYear(p) && p.pre == null && preOpen();
 export function msg(t, b, act) {
   S.msg.unshift({ id: ++S.mid, d: fmtD(now()), t, b, act: act || null, rd: false });
   if (S.msg.length > 150) S.msg.length = 150;

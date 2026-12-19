@@ -259,6 +259,32 @@ try {
     await page.click('#f-mgr [type=submit]');
     assert.match(await page.textContent('header'), /Manager: Sam Holt/);
   });
+  await step('loans: borrow a player, see him on the squad, make one of yours available', async () => {
+    await page.evaluate(() => {
+      const S = window.dugout.S;
+      S.cl[S.hc].wb += 20000; // room in the wage budget
+      S.wk = Math.min(S.wk, 30);
+    });
+    await page.click('[data-v=transfers]');
+    await page.click('[data-a=tfreset]').catch(() => {});
+    await page.selectOption('#tf-ty', 'loan');
+    assert.match(await page.textContent('#mn'), /Loan/);
+    await page.locator('.trt [data-a=pl]').first().click();
+    await page.click('[data-a=loan]');
+    await page.selectOption('#lw', '1');
+    await page.click('#f-loan [type=submit]');
+    const id = await page.evaluate(() => window.dugout.S.ui.pid);
+    assert.ok(await page.evaluate(i => !!window.dugout.S.pl.find(p => p.id === i).lo, id), 'he is on loan');
+    assert.match(await page.textContent('#mn'), /On loan/);
+    await page.click('[data-v=squad]');
+    assert.ok(await page.locator('.tag', { hasText: 'Loan' }).count() >= 1);
+    await page.locator('#mn [data-a=pl]').first().click();
+    if (await page.locator('[data-a=la]').count()) {
+      await page.click('[data-a=la]');
+      assert.match(await page.textContent('#mn'), /Available For Loan|Not available for loan/);
+    }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('career survives a reload', async () => {
     const wk = await page.evaluate(() => window.dugout.S.wk);
     await page.reload();

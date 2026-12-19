@@ -44,6 +44,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
     each pair of divisions; relegation clauses: 25% off every contract at a relegated club;
     forms Division Two for older saves, electing its three strongest clubs), development,
     `startCareer`.
+  - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
+    loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
+    `loanSummer`. A player on loan has `p.c` = the club he plays for; `bill()` splits his wage.
+    Anything that buys, sells or releases players must skip `p.lo`.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
@@ -85,10 +89,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his phone and Ma
   `iw` matches still to miss through injury (missing = fit), `in` the injury's name,
   `jd` date he joined his club (no move for six months after; missing = free to move),
   `lp` your asking price while he's on your transfer list (missing = his value),
-  `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
+  `lo` loan `{f: his own club, s: start week, e: end week, ws: wage share the borrower pays}`
+  (missing = not on loan; every loan ends by the summer), `la` you've made him available for
+  loan, `g` hidden gem: the football world under-rates him by this much (1.25; missing = none). Prices,
   wage demands and AI clubs use `kr(p)` (`r - g`); his stars show `r`. About 1 in 100 players,
   rolled with `gemRoll`; the discount ends after a season of 15+ league games. The player screen
-  shows a potential range (`potRange`) up to age 23.
+  shows a potential range (`potRange`) up to age 23. Development (`develop`): players 23 or
+  under with 15+ league games (`DEV`) develop 15% faster.
 - Divisions: 0 Premier, 1 Division One, 2 Division Two, 20 clubs each (`DIV`; `theDiv(d)` in a
   sentence). Loop with `divs()` or `S.fx.length`, never `[0, 1]`. Money steps down by division:
   `TV`, `DM` (wages), `PRICE`, `PZ` (prize money a place), `runC`, `comm`, crowds. New careers

@@ -19,7 +19,13 @@ change the golden test on purpose (see CLAUDE.md).
    several players are out.
 4. **Morale.** Driven by results, playing time, being transfer listed, contract talks and
    Influence of the captain. Feeds into match ratings and performance.
-5. **Loans.** Loan players in and out, wage split, recall clause, loan listing.
+5. ~~**Loans.**~~ Done: borrow players outside their club's best eleven (three months or to the
+   end of the season, 50-100% of the wage, up to four at once, no fee); make your own players
+   available and accept offers; recalls after four weeks (AI clubs recall when short in his
+   position); every loan ends by the summer. Young players with 15+ league games develop 15%
+   faster. Left for later: AI clubs lending to each other, loan fees, an option to buy, and a
+   rule that a loan player can't play against his own club (cut: it needs the opponent threaded
+   through every team selection).
 6. ~~**Cup competitions.**~~ Done: the League Cup (extra time and penalties on the night) and the
    Cup (replays), all 60 clubs over seven rounds (Premier clubs join in the second or third), ties on
    the Wednesday before a league match, 45% of the gate to each club, prize money per round, board
