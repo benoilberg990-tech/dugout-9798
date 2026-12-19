@@ -104,6 +104,11 @@ export const GKONLY = [A.han, A.ref],
 export const PN = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward' },
   SN = { L: 'Left', C: 'Centre', R: 'Right' };
 export const DIV = ['Premier Division', 'Division One', 'Division Two'];
+// Starting a career. classic: one of the n smallest clubs in the lowest division, with a
+// transfer budget of tbRep x reputation and at least balX x that in the bank (the original start).
+// club: any English club, keeping the budget and balance it was generated with. Either way the
+// wage budget is wbX x the wage bill.
+export const START = { classic: { n: 5, tbRep: 38000, balX: 1.5 }, wbX: 1.08 };
 // For a sentence: 'the Premier Division', but plain 'Division One'.
 export const theDiv = d => (d === 0 ? 'the ' : '') + DIV[d];
 // a and c multiply the goals a side scores and concedes. Shape is chosen mainly for how the

@@ -293,7 +293,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'startc':
-      startCareer(id, $('#mg')?.value);
+      startCareer(id, $('#mg')?.value, b.dataset.m === 'club' ? 'club' : 'classic');
       save();
       render();
       break;
@@ -656,6 +656,10 @@ document.addEventListener('click', e => {
       } catch (err) {
         $('#ipr').textContent = "That doesn't look like a Dugout save code.";
       }
+      break;
+    case 'ngd':
+      S.ui.ngd = +b.dataset.d;
+      render();
       break;
     case 'newq':
       modal(

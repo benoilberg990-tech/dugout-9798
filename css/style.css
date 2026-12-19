@@ -391,6 +391,18 @@ label {
 .card span {
   color: var(--mut);
 }
+/* Any club: the division list on the new game screen. */
+.pick .lk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kit.sm {
+  width: 22px;
+  height: 19px;
+  margin: 0;
+  flex: none;
+}
 .kit {
   width: 36px;
   height: 30px;

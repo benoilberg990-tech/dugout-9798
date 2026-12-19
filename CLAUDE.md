@@ -154,7 +154,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 - Divisions: 0 Premier, 1 Division One, 2 Division Two, 20 clubs each (`DIV`; `theDiv(d)` in a
   sentence). Loop with `divs()` or `S.fx.length`, never `[0, 1]`. Money steps down by division:
   `TV`, `DM` (wages), `PRICE`, `PZ` (prize money a place), `runC`, `comm`, crowds. New careers
-  start at one of the five smallest Division Two clubs. Parachute payments are for Division One
+  start at any club (`startCareer(cid, name, 'club')`, on the club's own budget and balance) or
+  with the classic start (`'classic'`, the default: one of the five smallest Division Two clubs,
+  transfer budget from reputation; `START` in data.js). Parachute payments are for Division One
   only. Free agents come from all three levels (`genFree`).
 - Club: `d` division, `rep` reputation (1-20), `bal` bank balance,
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,

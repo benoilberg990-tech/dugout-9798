@@ -30,6 +30,13 @@ try {
     await page.fill('#mg', 'Ben');
     assert.equal(await page.locator('.card').count(), 5);
     assert.match(await page.textContent('#mn'), /Division Two/);
+    // Any club: twenty a division, with reputation and budget.
+    assert.equal(await page.locator('.pick tbody tr').count(), 20);
+    await page.click('[data-a=ngd][data-d="1"]');
+    assert.equal(await page.locator('.pick tbody tr').count(), 20);
+    assert.match(await page.textContent('.pick thead'), /Reputation[\s\S]*Budget/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+    await page.click('[data-a=ngd][data-d="0"]');
     await page.click('.card >> nth=0');
     assert.match(await page.textContent('#cn'), /\w/);
     assert.equal(await page.evaluate(() => window.dugout.S.cl[window.dugout.S.hc].d), 2, 'you start in Division Two');
