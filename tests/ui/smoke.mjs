@@ -316,7 +316,21 @@ try {
       .waitForFunction(n => document.querySelectorAll('.cm li').length > n, n0, { timeout: 10000 })
       .then(() => true, () => false);
     assert.ok(moved, 'the commentary moves on');
-    await page.click('[data-a=mskip]');
+    // Press and release like a person (150ms apart) while it plays at Quick speed: the replay
+    // must not redraw the buttons between the two, or the click is lost.
+    const press = async sel => {
+      const bx = await page.locator(sel).boundingBox();
+      await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(150);
+      await page.mouse.up();
+    };
+    await press('[data-a=msp][data-k=n]');
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.msp), 'n', 'a slow press changes the speed');
+    await press('[data-a=msp][data-k=q]');
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.msp), 'q');
+    await page.waitForTimeout(300);
+    await press('[data-a=mskip]');
     assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
     while (await page.locator('[data-a=mnext]').textContent() !== 'Done') {
       await page.click('[data-a=mnext]');
