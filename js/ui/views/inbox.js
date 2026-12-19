@@ -1,6 +1,6 @@
 import { pending } from '../../core/market.js';
 import { cmOf } from '../../core/commentary.js';
-import { byId, fmtR, formOf, joined } from '../../core/model.js';
+import { byId, fmtR, formOf, joined, nm } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { money } from '../../core/util.js';
 import { esc } from '../dom.js';
@@ -21,6 +21,12 @@ export function acts(m) {
     return byId(a.pid)
       ? `<div class="row"><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`
       : '';
+  if (a.k === 'pls') {
+    const ps = (a.ids || []).map(byId).filter(Boolean);
+    return ps.length
+      ? `<div class="row">${ps.map(p => `<button class="bt" data-a="pl" data-id="${p.id}">${esc(nm(p))}</button>`).join('')}</div>`
+      : '';
+  }
   if (a.k === 'loan') {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;
     return `<div class="row"><button class="bt go" data-a="lacc" data-id="${m.id}">Accept</button><button class="bt" data-a="lrej" data-id="${m.id}">Turn down</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;

@@ -1,5 +1,6 @@
 import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
 import { poWeek, poWinner, startPo } from './playoff.js';
+import { scoutWeek } from './scout.js';
 import { initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
 import { play, standings } from './match.js';
@@ -99,6 +100,7 @@ export function advance() {
     clearKC();
   }
   staffWeek();
+  scoutWeek();
   for (const c of S.cl) weekly(c, mw);
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';

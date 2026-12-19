@@ -1,0 +1,170 @@
+// Scouts at work (hiring them is in staff.js; the numbers are SC in data.js). Each scout has one
+// assignment, s.as:
+//   {k: 'd', d, i}  a division: perWk of its clubs a week, in turn (i = the next one)
+//   {k: 'f', i}     free agents, a tenth at a time
+//   {k: 'p', id, due, back}  one player: a report in week due (wkAbs), then back to 'back'
+// What a scout sees goes into your knowledge (knowledge.js learn) with his judging, so a poor
+// judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
+// only what you know (estR), never a player's true ability.
+import { DIV, SC, theDiv } from './data.js';
+import { estR, kOf, learn, mine, scoutLine } from './knowledge.js';
+import { noDeal } from './market.js';
+import { askOf, bill, byId, club, demand, divs, me, msg, nm, posS, wkAbs } from './model.js';
+import { snm } from './staff.js';
+import { S } from './state.js';
+import { xi } from './team.js';
+import { age, money } from './util.js';
+
+// Weeks a report on one player takes, by judging.
+export const repWks = q => (q >= SC.wk[0] ? 1 : q >= SC.wk[1] ? 2 : 3);
+// The weekly cost of an assignment away from home (England is free; overseas comes later).
+export const travel = () => (S.sc || []).reduce((t, s) => t + (s.as ? SC.travel.ENG || 0 : 0), 0);
+export const own = () => ({ k: 'd', d: me().d, i: 0 });
+
+export function asText(a) {
+  if (!a) return 'Nothing';
+  if (a.k === 'd') return `Watching ${theDiv(a.d)}`;
+  if (a.k === 'f') return 'Watching free agents';
+  const p = byId(a.id),
+    n = Math.max(0, a.due - wkAbs());
+  return `Watching ${p ? nm(p) : 'a player'}: report ${n ? `in ${n} week${n > 1 ? 's' : ''}` : 'this week'}`;
+}
+// The scout watching this player for you, if any.
+export const scouting = p => (S.sc || []).find(s => s.as && s.as.k === 'p' && s.as.id === p.id) || null;
+// Give scout i a division ('d0'-'d2') or free agents ('f'). A player assignment it replaces is dropped.
+export function assign(i, v) {
+  const s = (S.sc || [])[i];
+  if (!s) return 'No such scout.';
+  if (v === 'f') s.as = { k: 'f', i: 0 };
+  else {
+    const d = +String(v).slice(1);
+    if (!divs().includes(d)) return 'No such division.';
+    s.as = { k: 'd', d, i: 0 };
+  }
+  return '';
+}
+// Send scout i to watch player p. He goes back to his league work after the report.
+export function sendTo(i, p) {
+  const s = (S.sc || [])[i];
+  if (!s) return 'No such scout.';
+  if (!p || mine(p)) return 'He is your player: you know all about him.';
+  const was = scouting(p);
+  if (was) return `${snm(was)} is already watching ${nm(p)}.`;
+  s.as = {
+    k: 'p',
+    id: p.id,
+    due: wkAbs() + repWks(s.q),
+    back: s.as && s.as.k !== 'p' ? s.as : s.as?.back || own()
+  };
+  return '';
+}
+
+// Your weakest starter's ability in each position (your own players, so known exactly).
+export function weakest() {
+  const m = {};
+  for (const s of xi(S.hc).xi) if (s.p && (m[s.pos] == null || s.p.r < m[s.pos])) m[s.pos] = s.p.r;
+  return m;
+}
+export const VT = { imp: 'Would improve your first team', sq: 'Squad player', no: 'Not good enough' };
+// The verdict on a player from what you know of him (null when you know too little).
+export function verdict(p, W = weakest()) {
+  const e = estR(p);
+  if (e == null) return null;
+  const w = W[p.p];
+  if (w == null) return 'imp';
+  const d = e - w;
+  return d >= SC.imp ? 'imp' : d >= -SC.sq ? 'sq' : 'no';
+}
+// Could you sign him now: he'd talk, his club would sell, the fee and wage fit.
+export function gettable(p) {
+  const c = me();
+  if (mine(p) || noDeal(p)) return false;
+  if (p.c >= 0 && askOf(p) > c.tb) return false;
+  return demand(p, c) <= c.wb - bill(S.hc);
+}
+const who = p =>
+  `${nm(p)} (${posS(p)}, ${age(p)}, ${p.c < 0 ? 'free agent' : club(p.c).nm}${p.c >= 0 ? `, about ${money(askOf(p))}` : ''}, wants about ${money(demand(p, me()))} a week)`;
+
+// The players a league assignment covers this week (and moves it on).
+function watch(a) {
+  if (a.k === 'f') {
+    const fa = S.pl.filter(p => p.c < 0).sort((x, y) => x.id - y.id),
+      n = Math.ceil(fa.length / SC.faShare);
+    if (a.i >= fa.length) a.i = 0;
+    const out = fa.slice(a.i, a.i + n);
+    a.i += n;
+    return out;
+  }
+  const cs = S.cl.filter(c => c.d === a.d && c.id !== S.hc).sort((x, y) => x.id - y.id);
+  if (!cs.length) return [];
+  const pick = [];
+  for (let k = 0; k < Math.min(SC.perWk, cs.length); k++) pick.push(cs[(a.i + k) % cs.length]);
+  a.i = (a.i + SC.perWk) % cs.length;
+  const ids = new Set(pick.map(c => c.id));
+  return S.pl.filter(p => ids.has(p.c) && !mine(p));
+}
+
+function report(s, p, W) {
+  const v = verdict(p, W);
+  msg(
+    `Scout report: ${nm(p)}`,
+    `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${scoutLine(p)}\nWe now know about ${kOf(p)}% of his game.`,
+    { k: 'pl', pid: p.id }
+  );
+}
+
+// The week's scouting: reports, league work, travel and, every SC.rec weeks, the recommendations.
+// League work writes nothing itself: what it learns reaches you through the recommendations.
+export function scoutWeek() {
+  if (S.hc < 0 || !S.sc) return;
+  const W = weakest();
+  for (const s of S.sc) {
+    const a = s.as;
+    if (!a) continue;
+    if (a.k === 'p') {
+      const p = byId(a.id);
+      if (!p || mine(p)) {
+        s.as = a.back || own();
+        continue;
+      }
+      if (wkAbs() < a.due) continue;
+      learn(p, 100, Math.min(SC.plMax, SC.plCap + SC.plJ * s.q), s.q);
+      report(s, p, W);
+      s.as = a.back || own();
+      continue;
+    }
+    const cap = Math.min(SC.lgMax, SC.lgCap + SC.lgJ * s.q);
+    for (const p of watch(a)) learn(p, SC.lgGain, cap, s.q);
+  }
+  const t = travel();
+  if (t) {
+    me().bal -= t;
+    S.f.sco = (S.f.sco || 0) + t;
+  }
+  if (S.sc.length && S.wk % SC.rec === 0) recommend(W);
+}
+// Up to SC.recN players you know well enough who'd improve the squad and are within reach,
+// best first by what you know of them.
+export function recs(W = weakest()) {
+  return S.pl
+    .filter(p => !mine(p) && kOf(p) >= SC.recK)
+    .map(p => ({ p, v: verdict(p, W) }))
+    .filter(x => (x.v === 'imp' || x.v === 'sq') && gettable(x.p))
+    .sort((x, y) => estR(y.p) - (W[y.p.p] ?? 0) - (estR(x.p) - (W[x.p.p] ?? 0)) || x.p.id - y.p.id)
+    .slice(0, SC.recN);
+}
+// Players not in the last list (S.scf) are marked new.
+function recommend(W) {
+  const r = recs(W),
+    last = new Set(S.scf || []);
+  S.scf = r.map(x => x.p.id);
+  msg(
+    'Scouting recommendations',
+    r.length
+      ? `Your scouts recommend ${r.length === 1 ? 'one player' : `these ${r.length} players`}, all within reach of your budgets:\n${r.map(x => `${last.has(x.p.id) ? '' : 'New: '}${who(x.p)} - ${VT[x.v]}`).join('\n')}`
+      : `None of the players your scouts know well enough would improve the squad and are within reach of your budgets right now. Send them to watch another division, or more players, to widen the search.`,
+    r.length ? { k: 'pls', ids: r.map(x => x.p.id) } : null
+  );
+}
+// For the Staff screen's assignment list.
+export const asOpts = () => [...divs().map(d => [`d${d}`, DIV[d]]), ['f', 'Free agents']];

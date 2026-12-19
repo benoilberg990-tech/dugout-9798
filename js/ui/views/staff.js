@@ -1,12 +1,39 @@
-// The Staff screen: your coach, physio and youth coach, and the candidates for each post.
-import { ROLES, STF, bill, me } from '../../core/model.js';
-import { RN, effText, reach, finalYear, payOff, snm } from '../../core/staff.js';
+// The Staff screen: your coach, physio and youth coach, your scouts and their assignments, and
+// the candidates for each post.
+import { SC } from '../../core/data.js';
+import { ROLES, STF, bill, me, scoutW } from '../../core/model.js';
+import { asOpts, asText } from '../../core/scout.js';
+import { RN, effText, reach, finalYear, payOff, scSlots, snm } from '../../core/staff.js';
 import { S } from '../../core/state.js';
 import { money } from '../../core/util.js';
 import { esc, stars } from '../dom.js';
 
 export const sStars = q => stars(5 + q * 0.75);
 const to = y => `30.6.${String(y).slice(2)}`;
+const cands = (k, full) =>
+  `<div class="scroll"><table class="cand"><thead><tr><th>Candidate</th><th>${k === 'sc' ? 'Judging' : 'Quality'}</th><th class="n">Age</th><th class="n">Wage</th><th></th></tr></thead><tbody>${(
+    S.sm?.[k] || []
+  )
+    .map(
+      x =>
+        `<tr><td>${esc(snm(x))}</td><td>${sStars(x.q)}</td><td class="n">${x.ag}</td><td class="n">${money(x.w)}</td><td class="n">${x.q > reach(me()) ? '<span class="small mut">Won\'t come</span>' : full ? '<span class="small mut">No post free</span>' : `<button class="bt" data-a="shire" data-k="${k}" data-id="${x.id}">Hire</button>`}</td></tr>`
+    )
+    .join('')}</tbody></table></div>`;
+// Your scouts: who they are, what each is watching (a list to change it) and the candidates.
+function scouts() {
+  const sc = S.sc || [],
+    n = scSlots(),
+    full = sc.length >= n;
+  const rows = sc
+    .map((s, i) => {
+      const a = s.as,
+        opts = asOpts();
+      const sel = `<label class="small" for="sca${i}">Assignment</label><select id="sca${i}" class="sca" data-i="${i}">${a && a.k === 'p' ? `<option value="" selected>${esc(asText(a))}</option>` : ''}${opts.map(([v, t]) => `<option value="${v}"${a && ((a.k === 'd' && v === `d${a.d}`) || (a.k === 'f' && v === 'f')) ? ' selected' : ''}>Watch ${esc(t)}</option>`).join('')}</select>`;
+      return `<div class="scout"><p class="snm">${esc(snm(s))} ${sStars(s.q)}</p><p class="small">Age ${s.ag} · ${money(s.w)} a week · contract to ${to(s.ce)}${finalYear(s) ? ' <span class="tag">Final year</span>' : ''}</p><p class="small mut">${esc(effText('sc', s.q))}</p>${sel}<div class="row">${finalYear(s) ? `<button class="bt" data-a="sren" data-k="sc" data-i="${i}">Renew</button>` : ''}<button class="bt" data-a="ssack" data-k="sc" data-i="${i}">Sack${payOff(s) ? ` (${money(payOff(s))})` : ''}</button></div></div>`;
+    })
+    .join('');
+  return `<section class="stf"><h3>Scouts <small>${sc.length} of ${n}</small></h3>${rows || '<p class="snm bad">No scouts</p><p class="small mut">Without a scout you only learn about other players by playing against them.</p>'}<p class="small mut">A scout watching a division covers ${SC.perWk} clubs a week; one watching a player reports in one to three weeks, then goes back to his division. Use Scout this player on a player's screen.</p>${cands('sc', full)}</section>`;
+}
 export function vStaff() {
   const c = me(),
     st = S.st || {},
@@ -17,14 +44,7 @@ export function vStaff() {
       s
         ? `<p class="snm">${esc(snm(s))} ${sStars(s.q)}</p><p class="small">Age ${s.ag} · ${money(s.w)} a week · contract to ${to(s.ce)}${finalYear(s) ? ' <span class="tag">Final year</span>' : ''}</p><p class="small mut">${esc(effText(k, s.q))}</p><div class="row">${finalYear(s) ? `<button class="bt" data-a="sren" data-k="${k}">Renew</button>` : ''}<button class="bt" data-a="ssack" data-k="${k}">Sack${payOff(s) ? ` (${money(payOff(s))})` : ''}</button></div>`
         : `<p class="snm bad">Vacant</p><p class="small mut">With nobody in post: ${esc(effText(k, STF.vac).toLowerCase())}</p>`
-    }<div class="scroll"><table class="cand"><thead><tr><th>Candidate</th><th>Quality</th><th class="n">Age</th><th class="n">Wage</th><th></th></tr></thead><tbody>${(
-      S.sm?.[k] || []
-    )
-      .map(
-        x =>
-          `<tr><td>${esc(snm(x))}</td><td>${sStars(x.q)}</td><td class="n">${x.ag}</td><td class="n">${money(x.w)}</td><td class="n">${x.q > reach(c) ? '<span class="small mut">Won\'t come</span>' : `<button class="bt" data-a="shire" data-k="${k}" data-id="${x.id}">Hire</button>`}</td></tr>`
-      )
-      .join('')}</tbody></table></div></section>`;
+    }${cands(k, false)}</section>`;
   }).join('');
-  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${posts}</div>`;
+  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${posts}${scouts()}</div>`;
 }

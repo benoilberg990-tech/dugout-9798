@@ -266,6 +266,29 @@ try {
     assert.match(await page.textContent('body'), /Vacant/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
   });
+  await step('scouts: change an assignment, scout a player, see it on the shortlist', async () => {
+    assert.equal(await page.locator('.scout').count(), 1, 'one scout');
+    await page.selectOption('#sca0', 'd0');
+    assert.deepEqual(await page.evaluate(() => window.dugout.S.sc[0].as), { k: 'd', d: 0, i: 0 });
+    assert.match(await page.locator('#sca0 option:checked').textContent(), /Premier Division/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+    const id = await page.evaluate(() => {
+      const S = window.dugout.S;
+      return S.pl.find(p => p.c >= 0 && S.cl[p.c].d === 0).id;
+    });
+    await page.evaluate(i => { const d = window.dugout; d.S.ui.pid = i; d.S.ui.v = 'player'; d.render(); }, id);
+    await page.click('[data-a=scp]');
+    assert.match(await page.textContent('#mn'), /is watching him: report in \d weeks?/);
+    assert.equal(await page.evaluate(() => window.dugout.S.sc[0].as.k), 'p');
+    await page.click('[data-a=star]');
+    await page.click('[data-v=transfers]');
+    await page.selectOption('#tf-ty', 'short');
+    assert.match(await page.textContent('#trs'), /known 15%/);
+    await page.selectOption('#tf-ty', 'all');
+    await page.evaluate(() => { window.dugout.S.sl = []; });
+    await page.click('[data-v=staff]');
+    assert.match(await page.locator('#sca0 option:checked').textContent(), /report in/);
+  });
   await step('ten weeks, answering any offers', async () => {
     for (let i = 0; i < 10; i++) {
       await cont();

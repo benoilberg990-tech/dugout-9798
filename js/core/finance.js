@@ -3,7 +3,7 @@
 // ground improvements are yours alone.
 import { DAY, END, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
-import { bill, comm, me, msg, od, runC, staffW } from './model.js';
+import { bill, comm, me, msg, od, runC, scoutW, staffW } from './model.js';
 import { clamp, hsh } from './rng.js';
 import { S } from './state.js';
 import { money, roundFee, seasonStart, wkDate } from './util.js';
@@ -214,9 +214,11 @@ export function weekly(c, mw) {
   book('spon', sp);
   book('tv', tv);
   book('para', pa);
-  const sw = staffW();
-  book('wages', w - sw);
+  const sw = staffW(),
+    scw = scoutW();
+  book('wages', w - sw - scw);
   book('stf', sw);
+  book('sco', scw);
   book('run', rn);
   if (S.bld) buildWeek(c);
 }

@@ -1,39 +1,39 @@
 {
-  "hash": "e85270bcbdb9d7ce0046382918f05840569312200e29bac7357c9ce2277c1f45",
+  "hash": "d5971a18902b054b1153a204f058a0f6334711f8dfc2a52b3462c0c7e74c290d",
   "summary": {
     "season": 1999,
     "week": 0,
-    "players": 1444,
+    "players": 1482,
     "messages": 150,
     "myClub": "Tarnwick Town",
-    "myBalance": 628623,
+    "myBalance": 456131,
     "lastSeason": {
-      "gate": 446380,
+      "gate": 458524,
       "tv": 152000,
       "para": 0,
-      "com": 172264,
+      "com": 171328,
       "spon": 98000,
-      "prize": 45000,
-      "cg": 33477,
+      "prize": 36000,
+      "cg": 32065,
       "cp": 0,
       "sale": 0,
       "wages": 777400,
-      "run": 227772,
+      "run": 206372,
       "bld": 0,
       "buy": 0,
       "pay": 0,
       "stf": 52000,
-      "po": 28403
+      "sco": 26000
     },
     "premierTop3": [
       "Aldermere Athletic 0",
-      "Ambleton United 0",
-      "Brackwater Rovers 0"
+      "Brackwater Rovers 0",
+      "Castlebridge City 0"
     ],
     "divisionOneTop3": [
+      "Ambleton United 0",
       "Ashcombe United 0",
-      "Bellhurst Rovers 0",
-      "Dunmore Athletic 0"
+      "Bellhurst Rovers 0"
     ]
   }
 }
