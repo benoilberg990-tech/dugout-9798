@@ -412,3 +412,15 @@ export const standings = d =>
       (a, b) =>
         b.t[6] - a.t[6] || b.t[4] - b.t[5] - (a.t[4] - a.t[5]) || b.t[4] - a.t[4] || a.nm.localeCompare(b.nm)
     );
+// A club's last n league results, oldest first: 'W', 'D' or 'L'.
+export function formLine(cid, n = 5) {
+  const c = club(cid),
+    out = [];
+  for (const rd of (S.res && S.res[c.d]) || [])
+    for (const [h, a, hg, ag] of rd || []) {
+      if (h !== cid && a !== cid) continue;
+      const f = h === cid ? hg - ag : ag - hg;
+      out.push(f > 0 ? 'W' : f < 0 ? 'L' : 'D');
+    }
+  return out.slice(-n);
+}

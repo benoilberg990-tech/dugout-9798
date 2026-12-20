@@ -37,7 +37,8 @@ import {
 import { clamp, r50 } from '../core/rng.js';
 import { SV, clearSave, loadSave, migrate, save } from '../core/save.js';
 import { LOAN, endLoan, loanAccept, loanResp, need, pct, startLoan } from '../core/loan.js';
-import { advance, setMgr, startCareer } from '../core/season.js';
+import { advance, oppOf, setMgr, startCareer, upNext } from '../core/season.js';
+import { vPre } from './views/pre.js';
 import { S, setS } from '../core/state.js';
 import { clearKC, pickForMe, setAuto, setFm, swap } from '../core/team.js';
 import { andList, fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
@@ -123,14 +124,20 @@ export function render() {
     const [h, a] = venue(cn.t);
     nx = `Next: <b>${esc(club(h === S.hc ? a : h).nm)} (${h === S.hc ? 'H' : 'A'})</b> · ${CUP[cn.k].sn} · ${fmtD(midweek(cn.wk))}${nx.startsWith('Next: ') ? `<br>Then ${nx.slice(6)}` : ''}`;
   }
+  // Between a midweek cup tie and Saturday (S.hw): Saturday's match.
+  const up = S.hw && upNext();
+  if (up)
+    nx = `Next: <b>${esc(club(oppOf(up)).nm)} (${up.h == null ? 'neutral' : up.h === S.hc ? 'H' : 'A'})</b> · ${esc(up.lab)} · ${fmtD(up.t)}`;
   $('#nx').innerHTML = nx;
   {
     const n = pending().length;
     $('#go').textContent = n
       ? `Reply to ${n} offer${n > 1 ? 's' : ''}`
-      : S.wk >= END
-        ? 'Start next season'
-        : 'Continue';
+      : S.ui.v === 'pre'
+        ? 'Kick off'
+        : S.wk >= END && !S.hw
+          ? 'Start next season'
+          : 'Continue';
   }
   const V = {
     inbox: vInbox,
@@ -142,6 +149,7 @@ export function render() {
     fixtures: vFix,
     game: vGame,
     match: vMatch,
+    pre: vPre,
     staff: vStaff
   };
   $('#mn').innerHTML = saveWarn() + (V[S.ui.v] || vInbox)();
@@ -248,10 +256,17 @@ function paintLive() {
   if (a.innerHTML !== b.innerHTML) a.replaceWith(b);
 }
 export function next() {
+  // Match day first: your next match, with time to change the team (unless switched off).
+  if (S.ui.v !== 'pre' && !S.pmo && !pending().length && upNext()) {
+    go('pre');
+    return;
+  }
   const c0 = me(),
     pos0 = S.wk >= 4 ? ord(standings(c0.d).findIndex(x => x.id === S.hc) + 1) : 'Pre-season',
-    bal0 = c0.bal;
-  const r = advance();
+    bal0 = c0.bal,
+    seen = new Set((S.cm || []).map(e => e.id));
+  if (S.ui.v === 'pre') S.ui.v = 'inbox';
+  const r = advance({ half: !S.pmo });
   if (r.why === 'offers') {
     r.m.rd = true;
     S.ui.open = r.m.id;
@@ -268,7 +283,7 @@ export function next() {
   }
   if (r.ok) {
     // Your matches this week (a midweek cup tie first) play out on the match screen.
-    const ids = (S.cm || []).filter(e => e.wk === S.wk).map(e => e.id);
+    const ids = (S.cm || []).filter(e => !seen.has(e.id)).map(e => e.id);
     if (ids.length) {
       S.ui.mq = { ids, i: 0, t: 0, pos: pos0, bal: bal0 };
       S.ui.v = 'match';
@@ -576,6 +591,15 @@ document.addEventListener('click', e => {
         save();
         render();
       }
+      break;
+    case 'ko':
+      next();
+      break;
+    case 'pmo':
+      if (b.dataset.o === '1') S.pmo = 1;
+      else delete S.pmo;
+      save();
+      render();
       break;
     case 'fm':
       setFm(b.dataset.f);

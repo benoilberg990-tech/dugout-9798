@@ -1,0 +1,62 @@
+// Match day: your next match before it is played (upNext in season.js). Change the formation or
+// mentality here, or the team on the Squad screen, then kick off. On the Game screen it can be
+// switched off (S.pmo).
+import { DIV, FM, MT } from '../../core/data.js';
+import { clubEst } from '../../core/knowledge.js';
+import { formLine, standings } from '../../core/match.js';
+import { club, fmOf, me, nm } from '../../core/model.js';
+import { oppOf, upNext } from '../../core/season.js';
+import { S } from '../../core/state.js';
+import { mtOf } from '../../core/tactics.js';
+import { fitOf, lineup, mySel, resolve, xi } from '../../core/team.js';
+import { fmtD, ord } from '../../core/util.js';
+import { esc } from '../dom.js';
+
+const FC = { W: 'ok', D: 'v', L: 'bad' };
+const form = cid => {
+  const f = formLine(cid);
+  return f.length
+    ? f.map(x => `<b class="${FC[x]}">${x}</b>`).join(' ')
+    : '<span class="mut">none yet</span>';
+};
+const place = c => {
+  if (S.wk < 4 && !S.hw) return '<span class="mut">pre-season</span>';
+  return `${ord(standings(c.d).findIndex(x => x.id === c.id) + 1)} <small class="mut">${DIV[c.d]}</small>`;
+};
+export function vPre() {
+  const up = upNext();
+  if (!up) return '<h2 class="hb">Match day</h2><div class="pad"><p>No match for you this week.</p></div>';
+  const c = me(),
+    o = club(oppOf(up)),
+    fm = fmOf(c),
+    mt = mtOf(c),
+    X = lineup(S.hc),
+    est = clubEst(o.id),
+    away = up.a === S.hc,
+    where = up.h == null ? 'At a neutral ground' : away ? `Away, at ${esc(o.nm)}` : 'At home',
+    marks = { a: 0, r: 0 };
+  for (const s of X.xi) if (s.p) marks[fitOf(s.p, s)] = (marks[fitOf(s.p, s)] || 0) + 1;
+  const sel = mySel(),
+    fills = sel ? resolve(sel, fm).fills : [],
+    mk = [
+      marks.r ? `<b class="bad">${marks.r} red !</b>` : '',
+      marks.a ? `<b class="amb">${marks.a} amber !</b>` : ''
+    ]
+      .filter(Boolean)
+      .join(' and ');
+  return `<h2 class="hb">Match day</h2><div class="pad pre"><p class="pmc">${esc(up.lab)} · ${fmtD(up.t)}</p><h3 class="pmv">${esc((away ? o : c).nm)} <span class="mut">v</span> ${esc((away ? c : o).nm)}</h3><p class="pmc mut">${where}</p><div class="scroll"><table class="pmt"><thead><tr><th></th><th>${esc(c.nm)}</th><th>${esc(o.nm)}</th></tr></thead><tbody><tr><td>Rating</td><td class="v">${X.str.toFixed(1)}</td><td class="v">${est == null ? '?' : est.toFixed(1)}</td></tr><tr><td>Position</td><td>${place(c)}</td><td>${place(o)}</td></tr><tr><td>Form</td><td>${form(c.id)}</td><td>${form(o.id)}</td></tr></tbody></table></div><p class="small mut">Their rating is as far as you know their players${est == null ? ': you know too little about them. A scout watching their division would help' : ''}.</p><p>Your team: <b>${fm}</b>, ${MT[mt].n.toLowerCase()}. ${mk ? `${mk} in your eleven.` : 'Everyone in a position he knows.'}${fills.length ? ` The coach will fill gaps in your chosen team: ${fills.map(([lab, p]) => `${esc(nm(p))} at ${esc(lab)}`).join(', ')}.` : ''}</p><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
+    FM
+  )
+    .map(
+      k =>
+        `<button class="bt${k === fm ? ' on' : ''}" data-a="fm" data-f="${k}" aria-pressed="${k === fm}">${k}<small>${xi(S.hc, k).str.toFixed(1)}</small></button>`
+    )
+    .join('')}</div><div class="fmp" role="group" aria-label="Mentality">${Object.keys(MT)
+    .map(
+      k =>
+        `<button class="bt${k === mt ? ' on' : ''}" data-a="mt" data-m="${k}" aria-pressed="${k === mt}">${MT[k].n}</button>`
+    )
+    .join(
+      ''
+    )}</div><p class="small mut">${MT[mt].d}</p><div class="row pmb"><button class="bt" data-a="view" data-v="squad">Change team</button><button class="bt go" data-a="ko">Kick off</button></div><p class="small mut">You can turn this screen off on the Game screen.</p></div>`;
+}
