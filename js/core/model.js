@@ -18,9 +18,40 @@ export const fmOf = c => (FM[c.fm] ? c.fm : '4-4-2');
 // English clubs are S.cl[id]; background clubs (bg.js) S.bg[id - BG.base].
 export const club = id => (id >= BG.base ? S.bg[id - BG.base] : S.cl[id]),
   me = () => S.cl[S.hc],
-  byId = id => S.pl.find(p => p.id === id),
+  byId = id => ix().id.get(id),
   nm = p => p.f + ' ' + p.l;
-export const squad = cid => S.pl.filter(p => p.c === cid);
+// Who plays for whom, so squad(), bill() and byId() needn't scan every player. Built from S.pl
+// when first wanted, in S.pl's order, and built again after a player changes club or loan
+// (setC, or moved() after any other change) or the list itself changes (a new S or S.pl, or
+// another length). Anything that sets p.c or p.lo, or adds or removes players, must use setC or
+// call moved(); `tests/index.test.mjs` checks the lists against a full scan.
+let IX = null;
+export const moved = () => {
+  IX = null;
+};
+export function setC(p, to) {
+  p.c = to;
+  IX = null;
+}
+function ix() {
+  if (IX && IX.pl === S.pl && IX.n === S.pl.length) return IX;
+  const by = new Map(),
+    lo = new Map(),
+    id = new Map(),
+    add = (m, k, p) => {
+      const a = m.get(k);
+      if (a) a.push(p);
+      else m.set(k, [p]);
+    };
+  for (const p of S.pl) {
+    id.set(p.id, p);
+    add(by, p.c, p);
+    if (p.lo) add(lo, p.lo.f, p);
+  }
+  return (IX = { pl: S.pl, n: S.pl.length, by, lo, id });
+}
+// A copy: callers sort and change it.
+export const squad = cid => (ix().by.get(cid) || []).slice();
 // A background club (bg.js): in a league you can't play in.
 export const isBg = c => !!c && !!c.lg;
 // The English division a club's money and standing compare with: its own for English clubs; for
@@ -30,11 +61,14 @@ export const tier = c => (c.lg ? (BG.lg[c.lg].tier ?? (c.rep >= 12 ? 0 : c.rep >
 // A club's weekly wage bill. On loan: the borrowing club pays its share, his own club the rest.
 export const loanW = p => Math.round(p.w * p.lo.ws);
 // Weekly wage bill: players (a loan splits his wage) and, for your club, your backroom staff.
-export const bill = cid =>
-  S.pl.reduce(
-    (s, p) => (p.c === cid ? s + (p.lo ? loanW(p) : p.w) : p.lo && p.lo.f === cid ? s + p.w - loanW(p) : s),
-    cid === S.hc ? staffW() + scoutW() : 0
-  );
+export function bill(cid) {
+  const I = ix();
+  let s = cid === S.hc ? staffW() + scoutW() : 0;
+  for (const p of I.by.get(cid) || []) s += p.lo ? loanW(p) : p.w;
+  for (const p of I.lo.get(cid) || []) if (p.c !== cid) s += p.w - loanW(p);
+  return s;
+}
+
 // Backroom staff (hiring is in staff.js): co coach, ph physio, yo youth coach, quality 1-20.
 // Your staff are S.st[role] {id, f, l, q, ag, w, ce}; an empty post works at STF.vac. AI clubs
 // have no staff objects: their level comes from reputation (aiQ), and so does the typical
@@ -103,7 +137,7 @@ export function ev(p, e) {
 export function toFree(p, w) {
   if (p.c === S.hc && S.hc >= 0) wasMine(p);
   if (p.c >= 0) ev(p, { f: club(p.c).nm, to: '', fee: 0, w });
-  p.c = -1;
+  setC(p, -1);
   p.w = 0;
   p.ce = 0;
   p.ls = false;

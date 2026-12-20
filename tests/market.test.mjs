@@ -5,7 +5,7 @@ import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer, advance } from '../js/core/season.js';
 import { negotiate, offerResp, topUp, topDown, tbFree, bidCounter, release, pending } from '../js/core/market.js';
-import { me, bill, squad, willing, msg, demand, yrsPref, askOf } from '../js/core/model.js';
+import { me, bill, squad, willing, msg, demand, yrsPref, askOf, setC } from '../js/core/model.js';
 
 let cid;
 beforeEach(() => {
@@ -126,6 +126,6 @@ test('releasing a player pays off half his contract', () => {
 });
 
 test('a squad below 13 cannot play', () => {
-  for (const p of squad(cid).slice(12)) p.c = -1;
+  for (const p of squad(cid).slice(12)) setC(p, -1);
   assert.equal(advance().why, 'squad');
 });

@@ -514,6 +514,26 @@ try {
     assert.equal(await page.evaluate(() => window.dugout.S.wk), wk);
     assert.equal(await page.evaluate(() => window.dugout.S.mgr), 'Sam Holt', 'the new name was saved');
   });
+  await step('a save the browser refuses: a warning on every screen until saving works again', async () => {
+    await page.evaluate(() => {
+      window.__set = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      };
+    });
+    await page.click('[data-v=game]');
+    await page.fill('#mgn', 'Sam Holt');
+    await page.click('#f-mgr [type=submit]');
+    assert.match(await page.textContent('.savew'), /isn't being saved.*storage for this site is full/);
+    await page.click('[data-v=squad]');
+    assert.equal(await page.locator('.savew').count(), 1, 'still shown on another screen');
+    await page.evaluate(() => {
+      Storage.prototype.setItem = window.__set;
+    });
+    await page.click('[data-v=game]');
+    await page.click('#f-mgr [type=submit]');
+    assert.equal(await page.locator('.savew').count(), 0, 'gone once a save works');
+  });
   assert.deepEqual(errors, [], 'no page errors');
   console.log('UI smoke test passed');
 } catch (e) {

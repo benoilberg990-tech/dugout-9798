@@ -26,7 +26,8 @@ import {
   tier,
   wageFor,
   wasMine,
-  wkAbs
+  wkAbs,
+  setC
 } from './model.js';
 import { clamp, gauss, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -65,7 +66,7 @@ export function complete(p, to, fee, w, y) {
   tc.bal -= fee;
   tc.tb = Math.max(0, tc.tb - fee);
   if (to === S.hc) S.f.buy += fee;
-  p.c = to;
+  setC(p, to);
   p.w = w;
   p.ce = S.yr + y;
   p.ls = false;

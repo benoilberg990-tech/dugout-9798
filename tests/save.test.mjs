@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, setMgr, startCareer } from '../js/core/season.js';
-import { save, loadSave, migrate } from '../js/core/save.js';
+import { SV, save, loadSave, migrate } from '../js/core/save.js';
+import { fmtD, wkDate } from '../js/core/util.js';
 import { msg, squad } from '../js/core/model.js';
 import { lineup, pickForMe, swap } from '../js/core/team.js';
 
@@ -89,4 +90,34 @@ test('you can change your name mid-career, but not to nothing', () => {
   assert.equal(S.mgr, 'Sam Holt');
   setMgr('x'.repeat(40));
   assert.equal(S.mgr.length, 24);
+});
+
+// Never lose a career silently: a save the browser refuses is reported (app.js warns on every
+// screen) and the old save stays as it was.
+test('a save the browser refuses is reported, and the last good one is kept', () => {
+  const st = fakeStorage();
+  globalThis.localStorage = st;
+  genWorld(3);
+  startCareer(S.cl.find(c => c.d === 1).id, 'Ben');
+  assert.equal(save(), true);
+  assert.equal(SV.err, '');
+  const at = SV.at,
+    was = st.getItem('dugout9798.save.v2');
+  advance();
+  st.setItem = () => {
+    const e = new Error('full');
+    e.name = 'QuotaExceededError';
+    throw e;
+  };
+  assert.equal(save(), false);
+  assert.equal(SV.err, 'full');
+  assert.equal(SV.at, at, 'still the date of the last save that worked');
+  assert.equal(fmtD(SV.at), fmtD(wkDate(S.yr, 0)));
+  assert.equal(st.getItem('dugout9798.save.v2'), was);
+  st.setItem = () => {
+    throw new Error('SecurityError');
+  };
+  save();
+  assert.equal(SV.err, 'off');
+  delete globalThis.localStorage;
 });

@@ -35,7 +35,7 @@ import {
   yrsPref
 } from '../core/model.js';
 import { clamp, r50 } from '../core/rng.js';
-import { clearSave, loadSave, migrate, save } from '../core/save.js';
+import { SV, clearSave, loadSave, migrate, save } from '../core/save.js';
 import { LOAN, endLoan, loanAccept, loanResp, need, pct, startLoan } from '../core/loan.js';
 import { advance, setMgr, startCareer } from '../core/season.js';
 import { S, setS } from '../core/state.js';
@@ -144,7 +144,15 @@ export function render() {
     match: vMatch,
     staff: vStaff
   };
-  $('#mn').innerHTML = (V[S.ui.v] || vInbox)();
+  $('#mn').innerHTML = saveWarn() + (V[S.ui.v] || vInbox)();
+}
+// While saving fails, every screen says so (save.js SV).
+function saveWarn() {
+  if (!SV.err) return '';
+  const last = SV.at
+    ? `The last save is from ${fmtD(SV.at)}.`
+    : 'Nothing from this career has been saved yet.';
+  return `<p class="savew" role="alert"><b>Your game isn't being saved.</b> ${SV.err === 'full' ? "The browser's storage for this site is full." : "The browser won't store it (a private window can do this)."} ${last} Keep this tab open: closing it loses everything since then.</p>`;
 }
 export function openOffer(pid) {
   const p = byId(pid),
