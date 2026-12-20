@@ -553,6 +553,39 @@ try {
     assert.equal(await page.evaluate(() => window.dugout.S.wk), wk);
     assert.equal(await page.evaluate(() => window.dugout.S.mgr), 'Sam Holt', 'the new name was saved');
   });
+  await step('save file: download it, start another career, load it back', async () => {
+    await page.click('[data-v=game]');
+    const S0 = await page.evaluate(() => ({ wk: window.dugout.S.wk, hc: window.dugout.S.hc, n: window.dugout.S.pl.length }));
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-a=dl]')]);
+    assert.match(dl.suggestedFilename(), /^dugout-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.json$/);
+    const file = await dl.path();
+    assert.match(await page.textContent('.dlr'), /Downloaded dugout-/);
+    // On the new game screen a save file loads straight in (there is no career to lose).
+    await page.click('[data-a=newq]');
+    await page.click('[data-a=newgame]');
+    await page.setInputFiles('#upf', file);
+    await page.waitForFunction(hc => window.dugout.S.hc === hc, S0.hc);
+    assert.equal(await page.evaluate(() => window.dugout.S.wk), S0.wk);
+    // Another career in this browser (a son's, say), from the Game screen.
+    await page.click('[data-v=game]');
+    await page.click('[data-a=newq]');
+    await page.click('[data-a=newgame]');
+    await page.click('.card >> nth=0');
+    assert.equal(await page.evaluate(() => window.dugout.S.wk), 0);
+    // Not a save file: refused, nothing changes.
+    await page.click('[data-v=game]');
+    await page.setInputFiles('#upf', { name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
+    await page.waitForFunction(() => /isn't a Dugout save file/.test(document.querySelector('#upr').textContent));
+    // The real one: asks first, names both careers, then loads.
+    await page.setInputFiles('#upf', file);
+    await page.waitForSelector('[data-a=uplgo]');
+    assert.match(await page.textContent('#mdl'), /It replaces the career in this browser/);
+    await page.click('[data-a=uplgo]');
+    assert.deepEqual(await page.evaluate(() => ({ wk: window.dugout.S.wk, hc: window.dugout.S.hc, n: window.dugout.S.pl.length })), S0);
+    await page.reload();
+    await page.waitForFunction(() => window.dugout && window.dugout.S && window.dugout.S.hc >= 0);
+    assert.equal(await page.evaluate(() => window.dugout.S.wk), S0.wk, 'the loaded career is saved in this browser');
+  });
   await step('a save the browser refuses: a warning on every screen until saving works again', async () => {
     await page.evaluate(() => {
       window.__set = Storage.prototype.setItem;

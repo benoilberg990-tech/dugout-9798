@@ -129,3 +129,29 @@ export function clearSave() {
     localStorage.removeItem(KEY);
   } catch (e) {}
 }
+// A career as a file (the Game screen's Download and Load). readSave checks a file or pasted code
+// is a Dugout career (null if not); saveInfo is what it holds; saveName the file's name, from the
+// club and the game date, so two careers or two dates never share a name.
+export function readSave(t) {
+  let s = null;
+  try {
+    s = JSON.parse(t);
+  } catch (e) {
+    return null;
+  }
+  return s && s.v === 2 && Array.isArray(s.pl) && Array.isArray(s.cl) && s.hc >= 0 ? s : null;
+}
+export function saveInfo(s) {
+  const c = s.cl.find(x => x.id === s.hc);
+  return { club: c ? c.nm : 'Unknown club', mgr: s.mgr || 'The Gaffer', at: wkDate(s.yr, s.wk) };
+}
+export function saveName(s) {
+  const i = saveInfo(s),
+    d = new Date(i.at),
+    two = n => String(n).padStart(2, '0'),
+    club = i.club
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+  return `dugout-${club}-${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}.json`;
+}
