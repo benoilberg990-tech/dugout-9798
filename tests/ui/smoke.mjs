@@ -16,8 +16,10 @@ page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource
 await page.route(/fonts\.g/, r => r.abort());
 const step = async (name, fn) => { try { await fn(); console.log(`ok - ${name}`); } catch (e) { console.log(`not ok - ${name}`); throw e; } };
 // Continue, then let any match replay finish (skip it and close it).
+// A Match day screen can come first: Kick off (the same button) plays the week.
 const cont = async () => {
   await page.click('#go');
+  if (await page.locator('.pre').count()) await page.click('#go');
   while (await page.locator('[data-a=mnext]:visible, [data-a=mskip]:visible').count()) {
     if (await page.locator('[data-a=mskip]').count()) await page.click('[data-a=mskip]');
     await page.click('[data-a=mnext]');
@@ -289,6 +291,43 @@ try {
     await page.click('[data-v=staff]');
     assert.match(await page.locator('#sca0 option:checked').textContent(), /report in/);
   });
+  await step('match day: before the match, change formation and mentality, then kick off; can be turned off', async () => {
+    const before = await page.evaluate(() => (window.dugout.S.cm || []).length);
+    for (let i = 0; i < 6 && !(await page.locator('.pre').count()); i++) {
+      await page.click('#go');
+      while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
+    }
+    await page.waitForSelector('.pre');
+    assert.equal(await page.textContent('#go'), 'Kick off');
+    assert.equal(await page.evaluate(() => (window.dugout.S.cm || []).length), before, 'nothing played yet');
+    assert.match(await page.textContent('.pre'), /Rating[\s\S]*Position[\s\S]*Form/);
+    const fm = await page.evaluate(() => window.dugout.S.cl.find(c => c.id === window.dugout.S.hc).fm);
+    await page.locator(`.pre [data-a=fm]:not([data-f="${fm}"])`).first().click();
+    assert.notEqual(await page.evaluate(() => window.dugout.S.cl.find(c => c.id === window.dugout.S.hc).fm), fm, 'formation changed');
+    await page.click('.pre [data-a=mt][data-m=A]');
+    assert.equal(await page.evaluate(() => window.dugout.S.cl.find(c => c.id === window.dugout.S.hc).mt), 'A');
+    assert.ok(await page.locator('.pre').count(), 'still on Match day after a change');
+    await page.click('.pre [data-a=view][data-v=squad]');
+    await page.click('#go');
+    assert.ok(await page.locator('.pre').count(), 'Continue from the squad comes back to Match day');
+    await page.click('[data-a=ko]');
+    while (await page.locator('[data-a=mnext]:visible, [data-a=mskip]:visible').count()) {
+      if (await page.locator('[data-a=mskip]').count()) await page.click('[data-a=mskip]');
+      await page.click('[data-a=mnext]');
+    }
+    assert.ok(await page.evaluate(() => (window.dugout.S.cm || []).length) > before, 'the match was played');
+    // League results say how you played; a cup tie has no such message, so check the setting held.
+    if ((await page.evaluate(() => window.dugout.S.cm.at(-1).k)) === 'l') assert.match(await page.evaluate(() => window.dugout.S.msg.map(m => m.b).find(b => /You played/.test(b))), /\(attacking\)/);
+    assert.equal(await page.evaluate(() => window.dugout.S.cl.find(c => c.id === window.dugout.S.hc).mt), 'A');
+    await page.click('[data-v=game]');
+    await page.click('[data-a=pmo][data-o="1"]');
+    assert.equal(await page.evaluate(() => window.dugout.S.pmo), 1);
+    await cont();
+    assert.equal(await page.locator('.pre').count(), 0, 'turned off: no Match day');
+    await page.click('[data-v=game]');
+    await page.click('[data-a=pmo][data-o="0"]');
+    await page.evaluate(() => { const S = window.dugout.S; S.cl.find(c => c.id === S.hc).mt = 'D'; });
+  });
   await step('ten weeks, answering any offers', async () => {
     for (let i = 0; i < 10; i++) {
       await cont();
@@ -302,7 +341,7 @@ try {
   });
   await step('match screen: the replay, speed, skip, then read it again from the inbox and fixtures', async () => {
     // Continue until a match plays (an offer to answer can come first).
-    for (let i = 0; i < 3 && !(await page.locator('.msb').count()); i++) {
+    for (let i = 0; i < 6 && !(await page.locator('.msb').count()); i++) {
       await page.click('#go');
       while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
     }

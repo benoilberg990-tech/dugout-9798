@@ -75,7 +75,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   - `season.js` the week (`advance`), board, summer rollover (three up and three down between
     each pair of divisions; relegation clauses: 25% off every contract at a relegated club;
     forms Division Two for older saves, electing its three strongest clubs), development,
-    `startCareer`.
+    `startCareer`. `upNext()` is your next match (`{k: l/c/p, h, a, t, lab}`; `oppOf(m)` the
+    opponent) for the Match day screen (`views/pre.js`, before every match unless `S.pmo`).
+    `advance({half: true})` stops after your midweek cup tie when you also play on Saturday
+    (`S.hw` = half-way through the week; the next `advance()` plays the rest). Without `half`
+    the week plays whole, as the tests do; `tests/matchday.test.mjs` checks both end the same.
+    `formLine(cid)` (match.js) is a club's last five league results.
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. A player on loan has `p.c` = the club he plays for; `bill()` splits his wage.
@@ -250,6 +255,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   save, `migrate` adds one), `S.scf` ids in the last recommendations (missing = none).
   `S.bg` background clubs and `S.bgf` their fixtures (missing = older save, until its summer;
   see bg.js).
+  `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
+  (missing = no).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

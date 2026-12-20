@@ -1,6 +1,6 @@
 import { A, AT, BG, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
-import { poWeek, poWinner, startPo } from './playoff.js';
+import { poOf, poWeek, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
 import { initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
@@ -41,7 +41,7 @@ import { cardSummer } from './cards.js';
 import { moWeek } from './morale.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
-import { cupIntro, cupLines, cupWeek, startCups } from './cup.js';
+import { CUP, cupIntro, cupLines, cupWeek, fin, midweek, myNext, rnOf, startCups, venue } from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, key, xi } from './team.js';
 import { age, andList, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
@@ -59,8 +59,55 @@ import {
   wkIncome
 } from './finance.js';
 
-export function advance() {
+// Your next match, the one the next advance() plays: a midweek cup tie, a league match or a
+// play-off. { k: c/l/p, h, a (h null for a neutral ground: a play-off final), t date, lab }, or
+// null when the next step has no match of yours.
+export function upNext() {
+  if (S.over || S.hc < 0 || (S.wk >= END && !S.hw)) return null;
+  const w = S.hw ? S.wk : S.wk + 1;
+  if (!S.hw) {
+    const cn = myNext();
+    if (cn && cn.wk === w) {
+      const [h, a] = venue(cn.t);
+      return { k: 'c', h, a, t: midweek(w), lab: `${CUP[cn.k].n}, ${cn.i === fin() ? 'final' : rnOf(cn.i)}` };
+    }
+  }
+  const rd = w - 4,
+    d = me().d;
+  if (rd >= 0 && w <= LW) {
+    const f = S.fx[d][rd].find(m => m.includes(S.hc));
+    return f ? { k: 'l', h: f[0], a: f[1], t: wkDate(S.yr, w), lab: DIV[d] } : null;
+  }
+  const po = poOf(S.hc);
+  if (po && w > LW) {
+    const { t, k } = po,
+      leg = t.r.length;
+    if (w !== (k === 'f' ? END : LW + 1 + leg)) return null;
+    return {
+      k: 'p',
+      h: k === 'f' ? null : leg ? t.a : t.h,
+      a: k === 'f' ? null : leg ? t.h : t.a,
+      o: t.h === S.hc ? t.a : t.h,
+      t: wkDate(S.yr, w),
+      lab: k === 'f' ? 'Play-off final' : `Play-off semi-final, ${leg ? 'second' : 'first'} leg`
+    };
+  }
+  return null;
+}
+// The opponent in upNext's match.
+export const oppOf = m => m.o ?? (m.h === S.hc ? m.a : m.h);
+// The week. With { half: true } (the game, when you want to see each match coming), a week with
+// your midweek cup tie and another match of yours on Saturday stops after the cup tie (S.hw)
+// and the next call plays the rest; tests and the golden run play the week in one go, with the
+// same results.
+export function advance(o = {}) {
   if (S.over || S.hc < 0) return { ok: false, why: 'over' };
+  if (S.hw) {
+    delete S.hw;
+    planWeek();
+    fixSel();
+    return restOfWeek();
+  }
   const pd = pending();
   if (pd.length) return { ok: false, why: 'offers', m: pd[pd.length - 1] };
   clearKC();
@@ -79,14 +126,22 @@ export function advance() {
   fixSel();
   S.wk++;
   if (S.wk === 4) autoSpon();
-  const rd = S.wk - 4,
-    mw = rd >= 0 && rd < 38;
   // Midweek cup ties first; anyone hurt in them misses Saturday.
   if (cupWeek()) {
     endWeek();
     planWeek();
     fixSel();
+    if (o.half && (S.cm || []).some(e => e.wk === S.wk && e.k === 'c')) {
+      S.hw = 1;
+      if (upNext()) return { ok: true, half: true };
+      delete S.hw;
+    }
   }
+  return restOfWeek();
+}
+function restOfWeek() {
+  const rd = S.wk - 4,
+    mw = rd >= 0 && rd < 38;
   // Weeks 42-44: the play-offs (after any cup tie that week).
   poWeek();
   if (mw) {

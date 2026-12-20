@@ -1158,3 +1158,25 @@ tr.nxt td {
   background: #3a1616;
   color: #fff;
 }
+
+/* Match day (views/pre.js). */
+.pre .pmc {
+  margin: 0;
+  text-align: center;
+}
+.pre .pmv {
+  margin: 6px 0 2px;
+  text-align: center;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 22px;
+}
+.pmt {
+  margin: 12px auto;
+}
+.pmt td:first-child {
+  color: var(--mut, #9aa);
+}
+.pmb {
+  justify-content: center;
+  margin: 14px 0 6px;
+}
