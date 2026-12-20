@@ -1,29 +1,29 @@
 {
-  "hash": "84c619a0ace9ca7cf88ed3ce2b7dbe0db4ce1aac207ae1f3f7bad6cc3b96b7c7",
+  "hash": "fc2a42c9ce79791ddbfadc63d5f6b08090a5181c122b32015521554f79744d4f",
   "summary": {
     "season": 1999,
     "week": 0,
-    "players": 2497,
+    "players": 3279,
     "messages": 150,
-    "myClub": "Tarnwick Town",
-    "myBalance": 581648,
+    "myClub": "Kestrelmoor Rovers",
+    "myBalance": 322395,
     "lastSeason": {
-      "gate": 453486,
+      "gate": 461340,
       "tv": 152000,
       "para": 0,
       "com": 171952,
       "spon": 98000,
       "prize": 42000,
-      "cg": 23017,
-      "cp": 5000,
+      "cg": 39783,
+      "cp": 0,
       "sale": 0,
-      "wages": 785200,
-      "run": 206772,
+      "wages": 798200,
+      "run": 204172,
       "bld": 0,
       "buy": 0,
       "pay": 0,
-      "stf": 52000,
-      "sco": 26000
+      "stf": 59800,
+      "sco": 20800
     },
     "premierTop3": [
       "Aldermere Athletic 0",
@@ -32,8 +32,8 @@
     ],
     "divisionOneTop3": [
       "Ashcombe United 0",
-      "Cullerton City 0",
-      "Eastwick Harriers 0"
+      "Bellhurst Rovers 0",
+      "Cullerton City 0"
     ]
   }
 }

@@ -1,5 +1,5 @@
-import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
-import { bgRenew, bgSummer, bgWeek, genBg } from './bg.js';
+import { A, AT, BG, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
+import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poWeek, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
 import { initStaff, staffSummer, staffWeek } from './staff.js';
@@ -431,11 +431,18 @@ export function rollover() {
   }
   // Background leagues: their summer, or (older saves) they start now.
   if (S.bg) bgSummer();
-  else {
-    genBg();
-    notes.push(
-      'Scottish football: the four Scottish divisions are now followed too. Their players can be scouted and signed, but little is known about them in England. Send a scout to find out more.'
-    );
+  const add = missing();
+  if (add.length) {
+    genBg(add);
+    if (add.includes('SCO'))
+      notes.push(
+        'Scottish football: the four Scottish divisions are now followed too. Their players can be scouted and signed, but little is known about them in England. Send a scout to find out more.'
+      );
+    const sc = add.filter(lg => lg !== 'SCO').map(lg => BG.lg[lg].nm);
+    if (sc.length)
+      notes.push(
+        `${andList(sc)}: their leagues are now followed too, 14 clubs each with no promotion or relegation. Their players are cheap and you know a little about them; a scout there costs more and takes a week longer.`
+      );
   }
   const fr = S.pl.filter(p => p.c < 0).sort((a, b) => b.r - a.r);
   if (fr.length > 110) {

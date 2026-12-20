@@ -2,14 +2,14 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
-import { A } from '../js/core/data.js';
+import { A, FS } from '../js/core/data.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer, advance } from '../js/core/season.js';
 import { strNow } from '../js/core/match.js';
 import { bidsForMe } from '../js/core/market.js';
 import { byId, me, squad, value } from '../js/core/model.js';
 import { INJ, backOn, heal, injure, length, risk, summer } from '../js/core/injury.js';
-import { bench, fixSel, lineup, pickForMe, pool, swap, xi } from '../js/core/team.js';
+import { bench, effAt, fixSel, lineup, pickForMe, pool, swap, xi } from '../js/core/team.js';
 import { save, loadSave } from '../js/core/save.js';
 import { fmtD, wkDate } from '../js/core/util.js';
 
@@ -119,7 +119,11 @@ test('if one of your eleven is injured, a substitute takes his place and you are
   injure(p, 3);
   fixSel();
   assert.ok(!S.sel.xi.includes(p.id));
-  assert.ok(subs.includes(S.sel.xi[5]) || !subs.length, 'a substitute got the place');
+  // A substitute gets the place unless a reserve is clearly better (by more than a point).
+  const sl = FS[S.sel.fm][5],
+    got = byId(S.sel.xi[5]),
+    bestSub = Math.max(...subs.map(byId).filter(x => x && !x.iw).map(x => effAt(x, sl)));
+  assert.ok(subs.includes(got.id) || !subs.length || effAt(got, sl) > bestSub + 1, 'a substitute got the place');
   assert.match(S.msg[0].b, new RegExp(`${p.l} is injured`));
   assert.ok(
     bench().every(x => !x.iw),

@@ -87,7 +87,8 @@ change the golden test on purpose (see CLAUDE.md).
   potential range for young players. Knowledge (step 2 of the club choice and scouting brief)
   now hides other clubs' attributes behind ranges, and scouts (step 3) narrow them, with reports,
   verdicts and monthly recommendations. Step 4a: Scotland as a background league
-  (four divisions, results by strength, scout travel, cheaper gems). Next, 4b: Sweden and Norway.
+  (four divisions, results by strength, scout travel, cheaper gems). Step 4b: Sweden and
+  Norway (one division of 14 each, cheap, a quarter known, a winter break).
 - ~~A third division.~~ Done: Division Two, 20 clubs, three up and three down between each pair,
   new careers start there, older saves gain it at their next summer. It doesn't fix yo-yoing:
   promoted clubs are still well below the division above (best Division One team rating about
