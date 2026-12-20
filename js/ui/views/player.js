@@ -33,8 +33,8 @@ import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
 import { age, andList, fmtD, money } from '../../core/util.js';
 import { RC, abil, esc, stars } from '../dom.js';
-import { attrR, isKey, kOf, mine, potEst, pvAt, scoutLine } from '../../core/knowledge.js';
-import { asText, scouting } from '../../core/scout.js';
+import { attrR, isKey, kOf, mine, potEst, pvAt } from '../../core/knowledge.js';
+import { asText, scouting, scoutView } from '../../core/scout.js';
 import { snm } from '../../core/staff.js';
 
 // Scout this player: who is watching him, or a button for each of your scouts.
@@ -198,6 +198,6 @@ export function vPlayer() {
             ''
           )}</div><p class="mut small aky"><b>Bold:</b> what counts most for a ${PN[p.p].toLowerCase()}${mine(p) ? '' : ', and the easiest to judge without scouting him'}.</p></div>`
   }
-<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutLine(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>${own || lin || lout ? '' : scoutBox(p)}
+<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutView(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>${own || lin || lout ? '' : scoutBox(p)}
 ${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
 }

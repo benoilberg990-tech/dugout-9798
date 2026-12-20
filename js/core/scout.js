@@ -6,9 +6,9 @@
 // What a scout sees goes into your knowledge (knowledge.js learn) with his judging, so a poor
 // judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
 // only what you know (estR), never a player's true ability.
-import { BG, DIV, SC, theDiv } from './data.js';
+import { BG, DIV, PN, SC, theDiv } from './data.js';
 import { bgClubs, LGS } from './bg.js';
-import { estR, kOf, learn, mine, scoutLine } from './knowledge.js';
+import { estR, kOf, learn, mine, potEst, scoutLine } from './knowledge.js';
 import { noDeal } from './market.js';
 import { askOf, bill, byId, club, demand, divs, me, msg, nm, posS, wkAbs } from './model.js';
 import { snm } from './staff.js';
@@ -82,10 +82,15 @@ export function sendTo(i, p) {
   return '';
 }
 
-// Your weakest starter's ability in each position (your own players, so known exactly).
+// Your weakest starter in each line (your own players, so known exactly), and his ability.
+export function weakXI() {
+  const m = {};
+  for (const s of xi(S.hc).xi) if (s.p && (!m[s.pos] || s.p.r < m[s.pos].r)) m[s.pos] = s.p;
+  return m;
+}
 export function weakest() {
   const m = {};
-  for (const s of xi(S.hc).xi) if (s.p && (m[s.pos] == null || s.p.r < m[s.pos])) m[s.pos] = s.p.r;
+  for (const [k, p] of Object.entries(weakXI())) m[k] = p.r;
   return m;
 }
 export const VT = { imp: 'Would improve your first team', sq: 'Squad player', no: 'Not good enough' };
@@ -97,6 +102,53 @@ export function verdict(p, W = weakest()) {
   if (w == null) return 'imp';
   const d = e - w;
   return d >= SC.imp ? 'imp' : d >= -SC.sq ? 'sq' : 'no';
+}
+// The scout's view of another club's player, judged against your own team rather than the
+// whole football world: how he compares with your weakest starter in his line (who he would
+// replace), then what his age or potential means for you. Only what you know (estR, potEst).
+// Your own players, and anyone you know too little about, get scoutLine as before.
+export function scoutView(p, wk = weakXI()) {
+  const e = mine(p) ? null : estR(p);
+  if (e == null) return scoutLine(p);
+  const w = wk[p.p],
+    v = verdict(p, { [p.p]: w ? w.r : null }),
+    ln = PN[p.p].toLowerCase(),
+    ag = age(p),
+    fit = !w
+      ? `You have no ${ln} in your first team: he would walk in.`
+      : v === 'imp'
+        ? `Better than ${nm(w)}, your weakest ${ln} in the first team.`
+        : v === 'sq'
+          ? `About the level of ${nm(w)}, your weakest ${ln}: a squad player for you.`
+          : `Not good enough for your first team.`;
+  let out;
+  if (ag >= 30)
+    out =
+      v === 'imp'
+        ? `At ${ag} he is past his peak, but should be worth his place for a season or two.`
+        : `At ${ag} he is past his best.`;
+  else if (ag >= 24) out = 'At his peak: what you see is what you get.';
+  else {
+    const pr = potEst(p),
+      m = pr && (pr[0] + pr[1]) / 2,
+      wr = w ? w.r : 0;
+    out = !pr
+      ? 'Young, but we have not seen enough of him to judge his potential.'
+      : m >= 17
+        ? 'A rare talent who could become a superstar.'
+        : m >= 15
+          ? 'Has the potential to become a top player.'
+          : v === 'imp'
+            ? m >= e + 1
+              ? 'Young, and should get better still.'
+              : 'Young, but unlikely to improve much more.'
+            : m >= wr + SC.imp
+              ? 'Could grow into a first-team player for you.'
+              : m >= wr - SC.sq
+                ? 'Could grow into a squad player for you.'
+                : 'Unlikely to become good enough for your first team.';
+  }
+  return `${fit} ${out}`;
 }
 // Could you sign him now: he'd talk, his club would sell, the fee and wage fit.
 export function gettable(p) {
@@ -133,7 +185,7 @@ function report(s, p, W) {
   const v = verdict(p, W);
   msg(
     `Scout report: ${nm(p)}`,
-    `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${scoutLine(p)}\nWe now know about ${kOf(p)}% of his game.`,
+    `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${scoutView(p)}\nWe now know about ${kOf(p)}% of his game.`,
     { k: 'pl', pid: p.id }
   );
 }
