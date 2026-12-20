@@ -1,29 +1,30 @@
 {
-  "hash": "fc2a42c9ce79791ddbfadc63d5f6b08090a5181c122b32015521554f79744d4f",
+  "hash": "0653ba2d5bd995a35db45f273f484c36ee40b72da1c9e260e3171f7ab25bb941",
   "summary": {
     "season": 1999,
     "week": 0,
-    "players": 3279,
+    "players": 3282,
     "messages": 150,
     "myClub": "Kestrelmoor Rovers",
-    "myBalance": 322395,
+    "myBalance": 484909,
     "lastSeason": {
-      "gate": 461340,
+      "gate": 457688,
       "tv": 152000,
       "para": 0,
-      "com": 171952,
+      "com": 176248,
       "spon": 98000,
-      "prize": 42000,
-      "cg": 39783,
+      "prize": 45000,
+      "cg": 13940,
       "cp": 0,
       "sale": 0,
-      "wages": 798200,
-      "run": 204172,
+      "wages": 772200,
+      "run": 206972,
       "bld": 0,
       "buy": 0,
       "pay": 0,
       "stf": 59800,
-      "sco": 20800
+      "sco": 20800,
+      "po": 60605
     },
     "premierTop3": [
       "Aldermere Athletic 0",
@@ -33,7 +34,7 @@
     "divisionOneTop3": [
       "Ashcombe United 0",
       "Bellhurst Rovers 0",
-      "Cullerton City 0"
+      "Durnford Rovers 0"
     ]
   }
 }

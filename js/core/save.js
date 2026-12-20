@@ -1,5 +1,6 @@
 import { startFin } from './finance.js';
-import { byId, me, msg, scoutW, staffW } from './model.js';
+import { byId, me, msg, scoutW, secondPos, staffW } from './model.js';
+import { clearKC } from './team.js';
 import { initScouts, initStaff, market } from './staff.js';
 import { money, now, wkDate } from './util.js';
 import { S } from './state.js';
@@ -63,6 +64,16 @@ export function migrate() {
     );
   }
   // Careers from before sponsorship: every AI club signs a deal and you get three offers.
+  // Second positions (POS in data.js): every player gets his at once, the same each time.
+  if (!S.xv) {
+    S.xv = 1;
+    for (const p of S.pl) secondPos(p);
+    clearKC();
+    msg(
+      'New: second positions',
+      "Most players can now play a second position, and some two: a right back who can play centre back, say, shown as DR/DC. There they lose a little (0.2), far less than out of position. On the Squad screen an amber ! means a player can do a job where he is, a red one that he's out of position. Wing-backs suit full-backs and wide midfielders alike."
+    );
+  }
   if (!S.fv) {
     S.fv = 1;
     startFin();

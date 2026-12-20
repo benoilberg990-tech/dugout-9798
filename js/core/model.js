@@ -1,4 +1,4 @@
-import { A, AT, BG, DM, FM, GKONLY, HOME, REP, SC, W } from './data.js';
+import { A, AT, BG, DM, FM, GKONLY, HOME, POS, REP, SC, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -222,7 +222,32 @@ export const od = c => {
 };
 export const base = c =>
   c.d === 0 ? 9000 + c.rep * 1200 : c.d === 1 ? 2500 + c.rep * 700 : 1500 + c.rep * 500;
-export const posS = p => (p.p === 'G' ? 'GK' : p.p + (p.s ? ' (' + p.s + ')' : ''));
+// Positions as codes: GK, DL/DC/DR, ML/MC/MR, F. pc is one position; posS his main one and then
+// his second positions (DR/DC).
+export const pc = p => (p.p === 'G' ? 'GK' : p.p + (p.s || ''));
+export const posS = p => [pc(p), ...(p.x || [])].join('/');
+// A position code's words, for sentences: 'right back', 'centre midfield', 'forward'.
+const PW = { G: 'goalkeeper', D: 'back', M: 'midfield', F: 'forward' },
+  SW = { L: 'left', C: 'centre', R: 'right' };
+export const posW = c => (c === 'GK' ? 'goalkeeper' : c === 'F' ? 'forward' : `${SW[c[1]]} ${PW[c[0]]}`);
+// His second positions (see POS in data.js), fixed per player through hsh and his attributes at
+// the time. A position on another line needs his rating there within POS.near of his ability.
+export function secondPos(p) {
+  if (p.p === 'G') return;
+  const u = hsh(p.id * 7919 + 4243),
+    want = u < POS.none ? 0 : u < POS.none + POS.one ? 1 : 2,
+    opts = Object.entries(POS.nb[pc(p)]).filter(([c]) => c[0] === p.p || rateAs(p, c[0]) >= p.r - POS.near),
+    out = [];
+  for (let i = 0; i < want && opts.length; i++) {
+    const tot = opts.reduce((t, o) => t + o[1], 0);
+    let v = hsh(p.id * 104729 + i * 613 + 17) * tot,
+      j = 0;
+    while (j < opts.length - 1 && (v -= opts[j][1]) >= 0) j++;
+    out.push(opts.splice(j, 1)[0][0]);
+  }
+  if (out.length) p.x = out;
+  else delete p.x;
+}
 export const preOpen = () => now() >= Date.UTC(S.yr + 1, 0, 1);
 // The six-month rule: a player who joins a club can't move to another for six months (every club;
 // transfer listing doesn't lift it). jd is the date he joined; missing means free to move.

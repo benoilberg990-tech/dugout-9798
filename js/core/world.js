@@ -1,5 +1,20 @@
 import { A, CN, DM, FOREIGN, NOGO, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
-import { bill, blankF, divs, ev, gemRoll, kr, rate, sQ, wageFor, yoP, yoQ, moved, setC } from './model.js';
+import {
+  bill,
+  blankF,
+  divs,
+  ev,
+  gemRoll,
+  kr,
+  rate,
+  sQ,
+  wageFor,
+  yoP,
+  yoQ,
+  moved,
+  setC,
+  secondPos
+} from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
 import { clearKC, pickFm } from './team.js';
@@ -77,6 +92,7 @@ export function genPlayer(pos, q, ag, nat) {
   p.pa = genPA(p.r, ag);
   // His reputation starts at his ability; a hidden gem starts under-rated (see kr()).
   p.pr = gemRoll(p, 0) ? p.r - REP.gem : p.r;
+  secondPos(p);
   S.pl.push(p);
   moved();
   return p;
@@ -186,6 +202,7 @@ export function genWorld(seed) {
   clearKC();
   setS({
     v: 2,
+    xv: 1,
     rs: seed | 0,
     yr: 1997,
     wk: 0,

@@ -18,6 +18,7 @@ import {
   me,
   nm,
   preOpen,
+  posW,
   priceWhy,
   settle,
   showA,
@@ -180,7 +181,7 @@ export function vPlayer() {
           .join('')}</ul>`
       : '<p class="mut small">No moves since July 1997.</p>'
   }</div>`;
-  return `<div class="pw"><h2 class="pn">${esc(nm(p))}${tag ? ` <span>(${tag})</span>` : ''}</h2></div><div class="ptabs" role="tablist"><button class="bt${tb === 'skills' ? ' on' : ''}" role="tab" aria-selected="${tb === 'skills'}" data-a="ptab" data-t="skills">Playing skills</button><button class="bt${tb === 'hist' ? ' on' : ''}" role="tab" aria-selected="${tb === 'hist'}" data-a="ptab" data-t="hist">History and form</button></div><div class="hb">${PN[p.p]}${p.s ? ` (${SN[p.s]})` : ''}</div><p class="born">Born ${p.bd}.${p.bm}.${String(p.by).slice(2)} (Age ${age(p)}). ${NAT[p.n][0]}.</p>
+  return `<div class="pw"><h2 class="pn">${esc(nm(p))}${tag ? ` <span>(${tag})</span>` : ''}</h2></div><div class="ptabs" role="tablist"><button class="bt${tb === 'skills' ? ' on' : ''}" role="tab" aria-selected="${tb === 'skills'}" data-a="ptab" data-t="skills">Playing skills</button><button class="bt${tb === 'hist' ? ' on' : ''}" role="tab" aria-selected="${tb === 'hist'}" data-a="ptab" data-t="hist">History and form</button></div><div class="hb">${PN[p.p]}${p.s ? ` (${SN[p.s]})` : ''}</div><p class="born">Born ${p.bd}.${p.bm}.${String(p.by).slice(2)} (Age ${age(p)}). ${NAT[p.n][0]}.</p>${p.x ? `<p class="born">Can also play ${andList(p.x.map(posW))}.</p>` : ''}
 <div class="pg">${
     tb === 'hist'
       ? hist

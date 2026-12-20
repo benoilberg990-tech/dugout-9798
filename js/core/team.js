@@ -1,4 +1,4 @@
-import { A, BENCH, FS, LINE, SIDEP } from './data.js';
+import { A, BENCH, FS, LINE, POS, SIDEP } from './data.js';
 import { byId, club, fmOf, moEff, msg, nm, rateAs, settle, squad } from './model.js';
 import { S } from './state.js';
 
@@ -24,12 +24,34 @@ export function sideCost(p, sl) {
   if (b === 'C') return SIDEP.WC;
   return SIDEP.LR;
 }
-// A player's rating in a slot: a tenth off for the wrong line, less for the wrong side,
-// less again while he settles in.
-export const effAt = (p, sl) =>
-  (p.p === sl.pos ? p.r : rateAs(p, sl.pos) * 0.9) - settle(p) - sideCost(p, sl) + moEff(p);
+// Natural in a slot: his own position, or a wing-back slot for a full-back or wide midfielder of
+// that side.
+const natIn = (p, sl) =>
+  (p.p === sl.pos && (!sl.s || !p.s || p.s === sl.s)) ||
+  (sl.wb && p.s === sl.s && (p.p === 'D' || p.p === 'M'));
+// One of his second positions (p.x).
+const secIn = (p, sl) => !!p.x && p.x.includes(sl.pos + sl.s);
+// His rating in a slot before settling in and morale: his ability where he is natural; in a second
+// position POS.x off (rated on that line's attributes if it is another line); anywhere else a
+// tenth off for the wrong line and less for the wrong side.
+function rawAt(p, sl) {
+  if (natIn(p, sl)) return p.r;
+  const v = (p.p === sl.pos ? p.r : rateAs(p, sl.pos) * 0.9) - sideCost(p, sl);
+  return secIn(p, sl) ? Math.max(v, (p.p === sl.pos ? p.r : rateAs(p, sl.pos)) - POS.x) : v;
+}
+// A player's rating in a slot, less while he settles in, with his morale.
+export const effAt = (p, sl) => rawAt(p, sl) - settle(p) + moEff(p);
 // What playing him there costs against his natural position (0 when he is in position).
-export const outOf = (p, sl) => p.r - settle(p) + moEff(p) - effAt(p, sl);
+export const outOf = (p, sl) => p.r - rawAt(p, sl);
+// How well he fits a slot, for the squad screen: n natural, x a second position, a (amber) a
+// small cost up to POS.amber, r (red) more.
+export const fitOf = (p, sl) =>
+  natIn(p, sl) ? 'n' : secIn(p, sl) ? 'x' : outOf(p, sl) <= POS.amber ? 'a' : 'r';
+// Can he play this line without a big cost: his own, a second position on it, or a wing-back.
+const onLine = (x, sl) =>
+  x.p === sl[0].pos ||
+  (x.x && x.x.some(c => c[0] === sl[0].pos)) ||
+  sl.some(s => s.wb && x.s === s.s && (x.p === 'D' || x.p === 'M'));
 
 function finish(out) {
   const ps = out.map(s => s.p).filter(Boolean),
@@ -54,11 +76,11 @@ const dp = new Float64Array(1 << 10),
 function fillLine(sl, pool, used) {
   const n = sl.length,
     pos = sl[0].pos,
-    nat = pool.filter(x => !used.has(x.id) && x.p === pos),
+    nat = pool.filter(x => !used.has(x.id) && onLine(x, sl)),
     cand = [];
   if (sl[0].s)
     for (const s of sl) {
-      const p = nat.find(x => x.s === s.s && !cand.includes(x));
+      const p = nat.find(x => (natIn(x, s) || secIn(x, s)) && !cand.includes(x));
       if (p) cand.push(p);
     }
   for (const p of nat) {
@@ -67,7 +89,7 @@ function fillLine(sl, pool, used) {
   }
   if (nat.length < n)
     pool
-      .filter(x => !used.has(x.id) && x.p !== pos)
+      .filter(x => !used.has(x.id) && !onLine(x, sl))
       .map(x => [x, rateAs(x, pos)])
       .sort((a, b) => b[1] - a[1])
       .slice(0, n - nat.length + 1)
