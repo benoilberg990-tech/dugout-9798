@@ -32,7 +32,8 @@ import {
   toFree,
   wageFor,
   willing,
-  yrsPref
+  yrsPref,
+  setC
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
@@ -369,7 +370,7 @@ export function rollover() {
         fee: 0,
         b: 1
       });
-      p.c = to;
+      setC(p, to);
       p.w = w;
       p.ce = S.yr + 1 + y;
       p.js = S.yr + 1;

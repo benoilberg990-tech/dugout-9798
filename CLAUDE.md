@@ -6,7 +6,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 ## Commands
 
 - `npm start` - play locally at http://localhost:8080 (modules don't load from `file://`)
-- `npm test` - lint, then unit, balance and golden tests (about 5 seconds). Run after every change.
+- `npm test` - lint, then unit, balance and golden tests (about 45 seconds; the balance test alone
+  plays eight seasons). Run after every change.
 - `npm run test:ui` - browser smoke test through every screen. Run before pushing UI changes.
   First time: `npx playwright install chromium`.
 - `npm run golden` - rewrite `tests/golden.json` (only when a behaviour change is intended).
@@ -47,6 +48,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     release one with a pay-off (`aiWages`). Free agents sign for at least `FREECUT` of their
     demand and only if the wages fit. Anything that lists an AI player uses `listAt`, so the
     weeks on the list (`p.lw`) are counted.
+  - `model.js` the player lookup (`ix`): `squad`, `bill` and `byId` read per-club lists, not a
+    scan of every player. **Anything that sets `p.c` uses `setC(p, to)`**; anything else that
+    changes `p.lo` or adds or removes players without a new `S.pl` calls `moved()`.
+    `tests/index.test.mjs` checks the lists against a full scan every week of a season.
   - `model.js` prices: `LIST` discounts for an AI player unsold on the list (15%, 30% after 8
     weeks; with the debt discount capped at 35%, `offAsk`). `wkAbs` counts weeks across seasons.
     `rich(c)` is how flush a Premier AI club is (0-0.4 from £10m); it pays signings that much
@@ -134,7 +139,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     week 29), then breaks until the summer. Older saves gain whichever leagues they lack at
     their next summer (`missing()`, `genBg(lgs)` in `rollover`). `NOGO` (data.js) lists real
     footballers' names that `pname` never puts together.
-  - `save.js` save, load, upgrades for older saves (`migrate`).
+  - `save.js` save, load, upgrades for older saves (`migrate`). A save the browser refuses (full
+    storage, a private window) sets `SV.err` and every screen warns (`saveWarn` in app.js) with
+    the date of the last good save (`SV.at`). The golden test fails if a two-season save passes
+    2 million characters (browsers keep about 5 million a site).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.
 - `css/style.css` the retro look. `index.html` the page shell.

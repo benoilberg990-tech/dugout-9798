@@ -5,7 +5,7 @@
 // renew their players' contracts automatically and top up thin squads with local youngsters;
 // a fee for one of their players goes nowhere. S.bgf[lg][d] are each division's rounds.
 import { A, BG, BGN, DM, FOREIGN, KITS, REP } from './data.js';
-import { club, ev, kr, squad, tier, wageFor } from './model.js';
+import { club, ev, kr, squad, tier, wageFor, moved, setC } from './model.js';
 import { clamp, gauss, hsh, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S } from './state.js';
 import { pickFm, xi } from './team.js';
@@ -34,7 +34,7 @@ function bgPlayer(c, pos, q, ag) {
   const L = BG.lg[c.lg],
     p = genPlayer(pos, q, ag, nat(L));
   underRate(p, L);
-  p.c = c.id;
+  setC(p, c.id);
   p.w = wageAt(p, c);
   p.ce = S.yr + 1 + ri(1, 3);
   return p;
@@ -240,6 +240,7 @@ export function bgSummer() {
     // A crowded squad loses its weakest: they retire, rather than join the English free agents.
     const sq = squad(c.id).sort((a, b) => a.r - b.r);
     while (sq.length > BG.max - 2) S.pl.splice(S.pl.indexOf(sq.shift()), 1);
+    moved();
     for (let i = 0; i < 2 + (rnd() < 0.5 ? 1 : 0); i++) bgYouth(c);
     pickFm(c);
   }

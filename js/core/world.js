@@ -1,5 +1,5 @@
 import { A, CN, DM, FOREIGN, NOGO, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
-import { bill, blankF, divs, ev, gemRoll, kr, rate, sQ, wageFor, yoP, yoQ } from './model.js';
+import { bill, blankF, divs, ev, gemRoll, kr, rate, sQ, wageFor, yoP, yoQ, moved, setC } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
 import { clearKC, pickFm } from './team.js';
@@ -78,6 +78,7 @@ export function genPlayer(pos, q, ag, nat) {
   // His reputation starts at his ability; a hidden gem starts under-rated (see kr()).
   p.pr = gemRoll(p, 0) ? p.r - REP.gem : p.r;
   S.pl.push(p);
+  moved();
   return p;
 }
 export const TPL = 'GGGDDDDDDDDMMMMMMMMFFFFF',
@@ -95,7 +96,7 @@ export function genSquad(c) {
       pq -= 1;
     }
     const p = genPlayer(pos, pq, ag, pickNat(c.d, false));
-    p.c = c.id;
+    setC(p, c.id);
     p.w = r50(wageFor(kr(p)) * DM[c.d] * (0.8 + rnd() * 0.4));
     p.ce = S.yr + 1 + (rnd() < 0.2 ? 0 : ri(1, 3));
   }
@@ -113,7 +114,7 @@ export function addYouth(c) {
     pos = pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
     p = genPlayer(pos, 5 + c.rep * 0.58 - 3.5 + yoQ(q) + gauss() * 1.2, ri(16, 17), pickNat(c.d, true));
   p.pa = clamp(p.pa + yoP(q), p.r, 20);
-  p.c = c.id;
+  setC(p, c.id);
   p.w = r50(Math.max(150, wageFor(kr(p)) * 0.5));
   p.ce = S.yr + 3;
   ev(p, { f: '', to: c.nm, fee: 0, w: 'youth' });

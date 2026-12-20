@@ -1146,3 +1146,12 @@ tr.nxt td {
 .cand {
   margin-top: 8px;
 }
+
+/* The warning while saving fails (app.js saveWarn). */
+.savew {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 2px solid var(--bad);
+  background: #3a1616;
+  color: #fff;
+}

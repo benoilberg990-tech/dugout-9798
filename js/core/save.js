@@ -1,16 +1,26 @@
 import { startFin } from './finance.js';
 import { byId, me, msg, scoutW, staffW } from './model.js';
 import { initScouts, initStaff, market } from './staff.js';
-import { money } from './util.js';
+import { money, now, wkDate } from './util.js';
 import { S } from './state.js';
 
 export const KEY = 'dugout9798.save.v2',
   OLDKEY = 'dugout9798.save.v1';
+// Why the last save failed ('' = it worked; 'full' = the browser's storage is full; 'off' = the
+// browser won't store anything, as in some private windows), and the game date of the last one
+// that worked. The screens warn while it fails: never lose a career silently.
+export const SV = { err: '', at: 0 };
 export function save() {
-  if (!S || S.hc < 0) return;
+  if (!S || S.hc < 0) return true;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
-  } catch (e) {}
+    SV.err = '';
+    SV.at = now();
+    return true;
+  } catch (e) {
+    SV.err = e && (e.name === 'QuotaExceededError' || e.code === 22) ? 'full' : 'off';
+    return false;
+  }
 }
 export function oldSave() {
   try {
@@ -99,7 +109,9 @@ export function loadSave() {
     const t = localStorage.getItem(KEY);
     if (t) s = JSON.parse(t);
   } catch (e) {}
-  return s && s.v === 2 && Array.isArray(s.pl) ? s : null;
+  if (!(s && s.v === 2 && Array.isArray(s.pl))) return null;
+  SV.at = wkDate(s.yr, s.wk);
+  return s;
 }
 export function clearSave() {
   try {
