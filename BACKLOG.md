@@ -107,6 +107,24 @@ change the golden test on purpose (see CLAUDE.md).
 - 4-3-3's goal multipliers (x1.1 scored, x1.08 conceded) make it slightly better than 4-4-2 at
   almost every strength gap. Worth evening out in a balance pass.
 
+## Engine and upkeep (to review in a future version)
+
+Left from the efficiency pass (December 2026). Failed saves now warn on every screen, and a per-club
+player lookup halved the time a season takes.
+- **Cache each club's eleven only when it's asked about.** `key()` in team.js works out the best
+  eleven of all 128 clubs whenever any club's is needed: about a quarter of a season's time.
+  Working them out one club at a time would be faster, but it changes results: today's cache
+  takes every club's eleven at the same moment, before later injuries or bans in the week. So it
+  is a behaviour change (golden test, balance sweep), not a free speed-up.
+- **Download and upload a save.** The only safeguard if the browser's storage ever fills is the
+  warning, which can only say "keep this tab open". A file you can download, and load again,
+  would protect a long career and move it between the Mac and the iPad. Today's save is about
+  1.3 million characters after two seasons, against about 5 million a browser keeps (Chromium
+  measured; Safari not checked). Each new league adds about 20%.
+- **A quicker test suite.** `npm test` takes about 45 seconds, mostly tests that play several
+  full seasons (the balance test plays eight). Shorter runs, or splitting the slow files so they
+  run side by side, would cut it, at some cost in what the tests cover.
+
 ## Ideas to think about
 
 - **Bring your own database.** Load a player file from your own device (for example
