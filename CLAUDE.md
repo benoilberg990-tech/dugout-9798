@@ -22,6 +22,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   - `data.js` constants: attributes and weights (`AT`, `A`, `W`), formations (`FM`), names, clubs.
   - `model.js` player and club helpers, valuations, wage demands, willingness, history.
   - `team.js` best XI for a formation (`xi`), your own team selection, division averages.
+    How a player fits a slot (`effAt`, `outOf`, `fitOf`): natural in his own position, or at a
+    wing-back slot if a full-back or wide midfielder of that side; `POS.x` (0.2) off in one of his
+    second positions (`p.x`, rated on that line's attributes if it is another line); otherwise a
+    tenth off for the wrong line and `SIDEP` for the wrong side. The squad screen marks amber up
+    to `POS.amber` of cost, red beyond, nothing for natural or second positions.
   - `tactics.js` mentality, AI tactics for each match, and the week's cached elevens.
   - `injury.js` injury risk and length, weekly recovery, physio messages.
   - `cards.js` bookings and red cards in a match (`CARD`, two card moments a player, scaled by
@@ -179,6 +184,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `END` (44) posts the review, and the next `advance()` runs the summer (`rollover`). Use `LW`
   and `END` from data.js, never 41 or 44. `S.yr` is the year the season starts.
 - Player: `a` attributes (index with `A.pac` etc., 1-20), `r` ability, `pa` hidden potential,
+  `x` second positions as codes (`['DC', 'MR']`; `pc`/`posS` in model.js, shown DR/DC/MR; missing =
+  none; `secondPos` sets them from `hsh` and his attributes; `S.xv` = older saves have had theirs),
   `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,

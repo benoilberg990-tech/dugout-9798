@@ -101,6 +101,9 @@ h3 {
 .bad {
   color: var(--bad);
 }
+.amb {
+  color: #e8a317;
+}
 .small {
   font-size: 14px;
 }

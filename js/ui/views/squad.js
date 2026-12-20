@@ -19,7 +19,7 @@ import { clubEst } from '../../core/knowledge.js';
 import { endDate, loansOut, pct } from '../../core/loan.js';
 import { backOn } from '../../core/injury.js';
 import { mtOf } from '../../core/tactics.js';
-import { ab, bench, divAvg, lineup, mySel, outOf, rowsOf, xi } from '../../core/team.js';
+import { ab, bench, divAvg, fitOf, lineup, mySel, outOf, rowsOf, xi } from '../../core/team.js';
 import { age, money, ord } from '../../core/util.js';
 import { RC, band, esc, stars } from '../dom.js';
 
@@ -31,8 +31,10 @@ export function pitch(X, avg, fm) {
     tok = (s, x, y) => {
       const b = band(s.eff - avg[s.pos]),
         on = sw && sw.k === 'x' && sw.i === s.i,
-        off = s.p && outOf(s.p, s) > 0.05;
-      return `<g transform="translate(${x} ${y})" class="sh${on ? ' on' : ''}" data-a="sw" data-k="x" data-i="${s.i}" role="button" tabindex="0" aria-pressed="${!!on}" aria-label="${esc(s.lab)}: ${esc(s.p ? nm(s.p) : 'nobody')}, ${s.eff.toFixed(1)}${off ? ', out of position' : ''}"><rect x="-24" y="-18" width="48" height="52" fill="transparent"/>${on ? '<circle r="23" fill="#0b2a12" fill-opacity=".45" stroke="#74e2e9" stroke-width="3" stroke-dasharray="5 3"/>' : ''}<path d="M-13-11L-5-15H5L13-11L17-3L10 0V14H-10V0L-17-3Z" fill="${RC[b]}" stroke="#0b2a12" stroke-width="1.5"/>${off ? '<circle cx="14" cy="-12" r="6" fill="#c9261e" stroke="#fff" stroke-width="1.2"/><text x="14" y="-8.5" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">!</text>' : ''}<text y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111">${s.eff.toFixed(1)}</text><text y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="#0b2a12" stroke-width="3" paint-order="stroke">${esc(s.p ? (s.p.l.length > 11 ? s.p.l.slice(0, 10) + '.' : s.p.l) : '(none)')}</text></g>`;
+        // Amber: he can do a job there at a small cost; red: a real mismatch (POS in data.js).
+        fit = s.p ? fitOf(s.p, s) : 'n',
+        off = fit === 'a' || fit === 'r';
+      return `<g transform="translate(${x} ${y})" class="sh${on ? ' on' : ''}" data-a="sw" data-k="x" data-i="${s.i}" role="button" tabindex="0" aria-pressed="${!!on}" aria-label="${esc(s.lab)}: ${esc(s.p ? nm(s.p) : 'nobody')}, ${s.eff.toFixed(1)}${fit === 'r' ? ', out of position' : fit === 'a' ? ', can do a job there' : fit === 'x' ? ', a second position' : ''}"><rect x="-24" y="-18" width="48" height="52" fill="transparent"/>${on ? '<circle r="23" fill="#0b2a12" fill-opacity=".45" stroke="#74e2e9" stroke-width="3" stroke-dasharray="5 3"/>' : ''}<path d="M-13-11L-5-15H5L13-11L17-3L10 0V14H-10V0L-17-3Z" fill="${RC[b]}" stroke="#0b2a12" stroke-width="1.5"/>${off ? `<circle cx="14" cy="-12" r="6" fill="${fit === 'r' ? '#c9261e' : '#e8a317'}" stroke="#fff" stroke-width="1.2"/><text x="14" y="-8.5" text-anchor="middle" font-size="10" font-weight="700" fill="${fit === 'r' ? '#fff' : '#111'}">!</text>` : ''}<text y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111">${s.eff.toFixed(1)}</text><text y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="#0b2a12" stroke-width="3" paint-order="stroke">${esc(s.p ? (s.p.l.length > 11 ? s.p.l.slice(0, 10) + '.' : s.p.l) : '(none)')}</text></g>`;
     };
   let g = '';
   for (const k of ['G', 'D', 'M', 'F']) {
@@ -58,6 +60,7 @@ export function vSquad() {
     slots = X.xi.filter(s => s.p).map(s => ({ ...s, gap: s.eff - avg[s.pos] })),
     weak = slots.slice().sort((a, b) => a.gap - b.gap)[0],
     off = X.xi.filter(s => s.p && outOf(s.p, s) > 0.05),
+    gr = { x: 'mut', a: 'amb', r: 'bad' },
     lines = ['G', 'D', 'M', 'F'].map(k => {
       const r = rows[k],
         m = r.reduce((t, s) => t + s.eff, 0) / (r.length || 1);
@@ -96,9 +99,9 @@ export function vSquad() {
     )
     .join(
       ''
-    )}</div><p class="small mut" style="text-align:center;margin:6px 0 0">${MT[mt].d} Defending usually pays when you are clearly weaker, attacking when you are clearly stronger. Home advantage is worth about ${HOMEADV.toFixed(1)}.</p>${nx ? `<p class="sum small nxo"><span>Next: <b>${esc(nx.o.nm)}</b> (${nx.h ? 'home' : 'away'})</span><span>Their rating <b class="v">${nx.s == null ? '?' : nx.s.toFixed(1)}</b></span><span>Yours <b class="v">${X.str.toFixed(1)}</b></span></p>` : ''}${pitch(X, avg, fm)}<p class="small mut" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below. A red ! means out of position.</p>
+    )}</div><p class="small mut" style="text-align:center;margin:6px 0 0">${MT[mt].d} Defending usually pays when you are clearly weaker, attacking when you are clearly stronger. Home advantage is worth about ${HOMEADV.toFixed(1)}.</p>${nx ? `<p class="sum small nxo"><span>Next: <b>${esc(nx.o.nm)}</b> (${nx.h ? 'home' : 'away'})</span><span>Their rating <b class="v">${nx.s == null ? '?' : nx.s.toFixed(1)}</b></span><span>Yours <b class="v">${X.str.toFixed(1)}</b></span></p>` : ''}${pitch(X, avg, fm)}<p class="small mut" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below. An amber ! means he can do a job there at a small cost, a red one that he's out of position; none in his own or a second position (DR/DC: right back, also centre back).</p>
 <p class="hint${sw ? ' on' : ''}" role="status">${sw ? 'Now tap where he should go, or tap him again to cancel.' : `Tap a shirt, then another shirt, a substitute or a player in the list to swap them.${man ? '' : ' The coach will stop picking for you.'}`}</p>
-${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:4px 0 0">The coach's best eleven would rate ${best.str.toFixed(1)}.</p>` : ''}${off.length ? `<ul class="oop">${off.map(s => `<li><b>${esc(nm(s.p))}</b> (${posS(s.p)}) at ${esc(s.lab)}: <b class="bad">-${outOf(s.p, s).toFixed(1)}</b></li>`).join('')}</ul>` : ''}
+${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:4px 0 0">The coach's best eleven would rate ${best.str.toFixed(1)}.</p>` : ''}${off.length ? `<ul class="oop">${off.map(s => `<li><b>${esc(nm(s.p))}</b> (${posS(s.p)}) at ${esc(s.lab)}${fitOf(s.p, s) === 'x' ? ' (a second position)' : ''}: <b class="${gr[fitOf(s.p, s)] || 'mut'}">-${outOf(s.p, s).toFixed(1)}</b></li>`).join('')}</ul>` : ''}
 <h3 class="sub">Substitutes</h3><div class="bench">${Array.from({ length: BENCH }, (_, i) => {
     const p = subs[i];
     return `<button class="bt${ON(sw, { k: 'b', i })}" data-a="sw" data-k="b" data-i="${i}" aria-pressed="${!!ON(sw, { k: 'b', i })}"><small>S${i + 1}</small>${p ? `${esc(p.l)} <small>${posS(p)}</small>` : '<small>empty</small>'}</button>`;

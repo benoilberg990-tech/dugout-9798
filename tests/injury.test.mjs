@@ -196,8 +196,11 @@ test('goals come only from players on the pitch at the time', () => {
       }
     }
   }
+  // Enough substitute goals for the checks above to mean something. With second positions an
+  // injured starter is more often covered from the bench by a defender or midfielder, so there
+  // are fewer than before (3-15 a season over eight worlds, was 6-16).
   assert.ok(
-    subGoals >= 5 && lateOn >= 5,
+    subGoals >= 3 && lateOn >= 5,
     `the check saw ${subGoals} substitute goals (${late} by players on after 30 minutes) and ${lateOn} late substitutes`
   );
 });

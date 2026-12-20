@@ -321,6 +321,8 @@ export const FS = Object.fromEntries(
           return {
             pos,
             s: pos === 'F' ? '' : /^left/.test(lab) ? 'L' : /^right/.test(lab) ? 'R' : 'C',
+            // A wing-back slot is natural for a full-back or a wide midfielder of that side.
+            wb: /wing-back/.test(lab),
             lab
           };
         })
@@ -340,6 +342,27 @@ export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;
 // Playing a player on the wrong side: a centre player out wide, a wide player in the centre,
 // or a wide player on the other flank. Subtracted from his rating in that slot.
 export const SIDEP = { CW: 0.6, WC: 0.3, LR: 1 };
+// Second positions (p.x, model.js secondPos): where else a player is comfortable. Goalkeepers have
+// none; of the rest, `none` have none, `one` one, the others two, fixed per player. They come from
+// his position's neighbours (`nb`, weights); one on another line only if his attributes rate him
+// within `near` of his ability there. In one he loses `x` (team.js effAt). The squad screen marks a
+// slot amber up to `amber` of cost and red beyond; second positions are not marked.
+export const POS = {
+  none: 0.15,
+  one: 0.6,
+  near: 1,
+  x: 0.2,
+  amber: 0.6,
+  nb: {
+    DR: { DC: 4, MR: 4, DL: 2 },
+    DL: { DC: 4, ML: 4, DR: 2 },
+    DC: { DR: 3, DL: 3, MC: 4 },
+    MR: { ML: 3, DR: 3, MC: 2, F: 2 },
+    ML: { MR: 3, DL: 3, MC: 2, F: 2 },
+    MC: { MR: 2, ML: 2, DC: 3, F: 3 },
+    F: { MC: 4, MR: 3, ML: 3 }
+  }
+};
 export const BENCH = 5;
 // Background clubs' names by league (all invented).
 export const BGN = {
