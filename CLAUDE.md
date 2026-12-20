@@ -118,7 +118,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     background division is assignment `{k: 'b', lg, d, i}` ('b:SCO:0' in the list); `typ` includes `SC.slots` typical scouts so AI
     clubs pay them in running costs and yours are left out, as with staff.
   - `bg.js` background leagues (`BG` in data.js; Scotland: four divisions of ten, 36 rounds,
-    one up and one down): leagues you can't play in but can scout and buy from. Their clubs are
+    one up and one down; Sweden and Norway, below): leagues you can't play in but can scout and buy from. Their clubs are
     `S.bg` (ids from `BG.base` 1000; `club()` finds them, `isBg(c)`, `c.lg` the league, `c.d` the
     division within it), fixtures `S.bgf[lg][d]`, players in `S.pl` as usual. Results come from
     the elevens' strength (`bgPlay`, `BG.g/k/home`): apps, goals and ratings, no injuries, cards
@@ -127,8 +127,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     No loans. Players start under-rated (`under`) with `gem` times as many gems, and knowledge by
     division (`kn`: top division 15, the rest 0). Anything that reads a player's club division
     for money or standing uses `tier(c)` (model.js: a background club's English equivalent by
-    reputation), never `c.d`; loops over `S.cl` are English only. Older saves gain the leagues
-    at their next summer (`genBg` in `rollover`).
+    reputation, or the league's own `tier`), never `c.d`; loops over `S.cl` are English only.
+    Sweden and Norway: one division of 14 each, no promotion or relegation (`up: 0`), Division
+    Two money (`tier: 2`), knowledge 25, travel £750 and reports a week slower (`slow`). A league
+    with `off: []` plays its rounds in one block from the first English round (26 rounds, to
+    week 29), then breaks until the summer. Older saves gain whichever leagues they lack at
+    their next summer (`missing()`, `genBg(lgs)` in `rollover`). `NOGO` (data.js) lists real
+    footballers' names that `pname` never puts together.
   - `save.js` save, load, upgrades for older saves (`migrate`).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.

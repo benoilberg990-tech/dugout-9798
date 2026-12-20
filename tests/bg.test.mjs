@@ -11,7 +11,7 @@ import { askOf, club, demand, me, priceWhy, scoutW, squad, tier, value, wkAbs } 
 import { attrT, kOf } from '../js/core/knowledge.js';
 import { bgTable, bgDiv } from '../js/core/bg.js';
 import { noLoan } from '../js/core/loan.js';
-import { assign, travel } from '../js/core/scout.js';
+import { assign, sendTo, travel } from '../js/core/scout.js';
 import { complete } from '../js/core/market.js';
 import { xi } from '../js/core/team.js';
 import { TFD, trRes } from '../js/ui/views/transfers.js';
@@ -25,7 +25,9 @@ beforeEach(() => {
   startCareer(cid, 'Test', 'club');
 });
 const L = BG.lg.SCO;
-const scots = d => S.bg.filter(c => d == null || c.d === d);
+const scots = d => S.bg.filter(c => c.lg === 'SCO' && (d == null || c.d === d));
+const ofLg = lg => S.bg.filter(c => c.lg === lg);
+const NS = ['SWE', 'NOR'];
 const avg = a => a.reduce((t, x) => t + x, 0) / a.length;
 const str = cs => avg(cs.map(c => xi(c.id).str));
 const week = () => {
@@ -37,9 +39,9 @@ const week = () => {
 };
 
 test('four Scottish divisions of ten, found by club(), strongest at the top', () => {
-  assert.equal(S.bg.length, 40);
+  assert.equal(scots().length, 40);
   for (let d = 0; d < 4; d++) assert.equal(scots(d).length, L.n);
-  for (const c of S.bg) {
+  for (const c of scots()) {
     assert.equal(club(c.id), c);
     assert.ok(c.id >= BG.base);
     assert.equal(squad(c.id).length, 24);
@@ -56,7 +58,7 @@ test('four Scottish divisions of ten, found by club(), strongest at the top', ()
 });
 
 test('players are less known about: lower reputation, a few more gems, and little or no knowledge', () => {
-  const ps = S.pl.filter(p => p.c >= BG.base);
+  const ps = S.pl.filter(p => p.c >= BG.base && club(p.c).lg === 'SCO');
   assert.ok(avg(ps.map(p => p.r - p.pr)) > L.under - 0.05, 'under-rated');
   const gems = ps.filter(p => p.r - p.pr > L.under + 1).length;
   assert.ok(gems >= 10 && gems <= 60, `gems ${gems}`);
@@ -98,7 +100,7 @@ test('the transfer search can show Scotland only, and the tables have a Scotland
   S.ui.tf = { ...TFD, af: [], n: 2000, wj: '0', lg: 'SCO' };
   const h = trRes();
   const n = +h.match(/of (\d+)/)[1];
-  assert.equal(n, S.pl.filter(p => p.c >= BG.base).length);
+  assert.equal(n, S.pl.filter(p => p.c >= BG.base && club(p.c).lg === 'SCO').length);
   S.ui.td = 'b:SCO:1';
   const t = vTable();
   assert.match(t, /Scottish Division One/);
@@ -118,7 +120,7 @@ test('a season: 36 games each, a fair number of goals, then one up and one down'
     }
   const gpg = (2 * g) / n;
   assert.ok(gpg > 2.2 && gpg < 3.2, `goals a game ${gpg}`);
-  const apps = S.pl.filter(p => p.c >= BG.base && p.sa >= 30).length;
+  const apps = S.pl.filter(p => p.c >= BG.base && club(p.c).lg === 'SCO' && p.sa >= 30).length;
   assert.ok(apps > 200, 'regulars play');
   const top = [0, 1, 2, 3].map(d => bgTable('SCO', d)),
     up = top.slice(1).map(t => t[0].id),
@@ -154,9 +156,10 @@ test('older saves gain the Scottish leagues at their next summer', () => {
   S.wk = 44;
   S.conf = 100;
   rollover();
-  assert.equal(S.bg.length, 40);
+  assert.equal(S.bg.length, 68);
   assert.ok(S.msg.some(m => /Scottish football/.test(m.b)));
-  assert.equal(S.pl.filter(p => p.c >= BG.base).length, 40 * 24);
+  assert.ok(S.msg.some(m => /Sweden and Norway: their leagues are now followed too/.test(m.b)));
+  assert.equal(S.pl.filter(p => p.c >= BG.base).length, 68 * 24);
   assert.ok(wkAbs() > 0);
 });
 
@@ -201,4 +204,88 @@ test('no leaks: scrambling unknown Scottish players changes nothing on screen', 
     p.pa = Math.max(p.r, 1 + r() * 19);
   }
   assert.deepEqual(shot(), before);
+});
+
+// Sweden and Norway (step 4b): one division of fourteen each, no promotion or relegation, a block
+// of rounds from the first English round to week 29, then a break until the summer.
+test('Sweden and Norway: fourteen clubs each, one division, Division Two money, a quarter known', () => {
+  assert.equal(S.bg.length, 68);
+  for (const lg of NS) {
+    const L2 = BG.lg[lg],
+      cs = ofLg(lg);
+    assert.equal(cs.length, 14);
+    for (const c of cs) {
+      assert.equal(c.d, 0);
+      assert.equal(tier(c), 2, 'Division Two money');
+      assert.equal(squad(c.id).length, 24);
+      assert.equal(bgDiv(c), L2.div[0]);
+    }
+    const ps = S.pl.filter(p => p.c >= BG.base && club(p.c).lg === lg);
+    for (const p of ps) assert.equal(kOf(p), 25);
+    assert.ok(avg(ps.map(p => p.r - p.pr)) > L2.under - 0.05, `${lg} under-rated`);
+    assert.ok(ps.filter(p => p.n === lg).length > ps.length * 0.7, `${lg} mostly local`);
+    // Cheaper than English Division One: wages about Division Two's.
+    const eng1 = avg(S.pl.filter(p => p.c >= 0 && p.c < BG.base && S.cl[p.c].d === 1).map(p => p.w));
+    assert.ok(avg(ps.map(p => p.w)) < eng1, `${lg} wages`);
+  }
+});
+
+test('a scout in Sweden costs more travel and reports a week later', () => {
+  assert.equal(assign(0, 'b:SWE:0'), '');
+  assert.equal(travel(), BG.lg.SWE.travel);
+  assert.equal(assign(0, 'b:SWE:1'), 'No such division.');
+  const p = S.pl.find(x => x.c >= BG.base && club(x.c).lg === 'NOR'),
+    q = S.pl.find(x => x.c >= BG.base && club(x.c).lg === 'SCO');
+  sendTo(0, p);
+  const slow = S.sc[0].as.due;
+  sendTo(0, q);
+  assert.equal(slow - S.sc[0].as.due, BG.lg.NOR.slow - BG.lg.SCO.slow, 'a week slower than Scotland');
+});
+
+test('Sweden and Norway play 26 rounds by week 29, then stop; nobody goes up or down', () => {
+  const t29 = {};
+  while (S.wk < 44) {
+    week();
+    if (S.wk === 30) for (const lg of NS) t29[lg] = ofLg(lg).map(c => c.t.join());
+  }
+  for (const lg of NS) {
+    assert.equal(S.bgf[lg][0].length, 26);
+    for (const c of ofLg(lg)) assert.equal(c.t[0], 26);
+    assert.deepEqual(
+      ofLg(lg).map(c => c.t.join()),
+      t29[lg],
+      `${lg}: no games after week 29`
+    );
+  }
+  const ids = NS.map(lg =>
+    ofLg(lg)
+      .map(c => c.id)
+      .join()
+  );
+  week(); // the summer
+  NS.forEach((lg, i) => {
+    assert.equal(
+      ofLg(lg)
+        .map(c => c.id)
+        .join(),
+      ids[i]
+    );
+    for (const c of ofLg(lg)) assert.equal(c.d, 0);
+  });
+});
+
+test('a save that already has Scotland gains only Sweden and Norway at the summer', () => {
+  const sco = new Set(scots().map(c => c.id));
+  for (const p of S.pl.filter(x => x.c >= BG.base && !sco.has(x.c))) S.pl.splice(S.pl.indexOf(p), 1);
+  S.bg = S.bg.filter(c => c.lg === 'SCO');
+  for (const lg of NS) delete S.bgf[lg];
+  setS(JSON.parse(JSON.stringify(S)));
+  S.wk = 44;
+  S.conf = 100;
+  rollover();
+  assert.equal(scots().length, 40);
+  for (const lg of NS) assert.equal(ofLg(lg).length, 14);
+  assert.ok(!S.msg.some(m => /Scottish football/.test(m.b)), 'no second Scotland note');
+  assert.ok(S.msg.some(m => /Sweden and Norway/.test(m.b)));
+  assert.equal(new Set(S.bg.map(c => c.id)).size, 68, 'ids unique');
 });

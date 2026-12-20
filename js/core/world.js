@@ -1,4 +1,4 @@
-import { A, CN, DM, FOREIGN, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
+import { A, CN, DM, FOREIGN, NOGO, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
 import { bill, blankF, divs, ev, gemRoll, kr, rate, sQ, wageFor, yoP, yoQ } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
@@ -35,7 +35,7 @@ export function pname(n) {
   for (let k = 0; k < 8; k++) {
     const f = pick(F),
       l = pick(L);
-    if (f !== l && !USED.has(f + l)) {
+    if (f !== l && !USED.has(f + l) && !NOGO.has(`${f} ${l}`)) {
       USED.add(f + l);
       return [f, l];
     }

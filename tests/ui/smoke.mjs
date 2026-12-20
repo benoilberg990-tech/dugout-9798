@@ -416,6 +416,19 @@ try {
     assert.ok(names.some(n => club.includes(n)), 'a Scottish club');
     await page.selectOption('#tf-lg', '');
   });
+  await step('Sweden and Norway: one division each, no promotion, a break in the calendar', async () => {
+    await page.click('[data-v=table]');
+    for (const [lg, nm] of [['SWE', /Swedish League/], ['NOR', /Norwegian League/]]) {
+      await page.click(`[data-a=tdiv][data-d="b:${lg}:0"]`);
+      const t = await page.textContent('main');
+      assert.match(t, nm);
+      assert.match(t, /No promotion or relegation/);
+      assert.match(t, /then it breaks until the summer/);
+      assert.equal(await page.locator('main tbody tr').count(), 14);
+      assert.equal(await page.locator('tr.zp, tr.zr').count(), 0, 'nobody goes up or down');
+      assert.equal(await page.locator(`[data-a=tdiv][data-d="b:${lg}:1"]`).count(), 0, 'no division row');
+    }
+  });
   await step('table, fixtures, inbox and game screens', async () => {
     await page.click('[data-v=table]');
     await page.click('[data-a=tdiv][data-d="1"]');

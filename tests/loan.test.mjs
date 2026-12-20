@@ -116,8 +116,9 @@ test('every loan ends by the summer; the season record keeps where he played', (
 test('clubs offer to take a player you make available; you can recall him after four weeks', () => {
   LOAN.offer = 1;
   toWeek(4);
+  // An outfield player: a reserve keeper rarely beats another club's first choice.
   const p = squad(S.hc)
-    .filter(x => !x.iw)
+    .filter(x => !x.iw && x.p !== 'G')
     .sort((a, b) => b.r - a.r)[3];
   p.la = true;
   let m = null;

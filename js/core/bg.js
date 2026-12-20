@@ -19,7 +19,7 @@ export const bgDivs = lg => BG.lg[lg].div.map((n, d) => d);
 
 function nat(L) {
   const u = rnd();
-  if (u < L.nat) return L.home || 'SCO';
+  if (u < L.nat) return L.home;
   const v = (u - L.nat) / (1 - L.nat);
   return v < 0.45 ? 'ENG' : v < 0.7 ? 'IRL' : pick(FOREIGN);
 }
@@ -61,10 +61,12 @@ export function bgYouth(c) {
   ev(p, { f: '', to: c.nm, fee: 0, w: 'youth' });
   return p;
 }
-// Each league's clubs and squads (new games, and older saves at their next summer).
-export function genBg() {
-  S.bg = [];
-  for (const lg of LGS) {
+// Leagues' clubs and squads: all of them in a new game; in an older save, at its next summer,
+// the ones it doesn't have yet (missing()).
+export const missing = () => LGS.filter(lg => !(S.bg || []).some(c => c.lg === lg));
+export function genBg(lgs = LGS) {
+  if (!S.bg) S.bg = [];
+  for (const lg of lgs) {
     const L = BG.lg[lg],
       names = shuf(BGN[lg].slice());
     let k = 0;
@@ -218,10 +220,11 @@ export function bgSummer() {
     const L = BG.lg[lg],
       T = bgDivs(lg).map(d => bgTable(lg, d)),
       last = T.length - 1;
-    T.forEach((t, d) => {
-      if (d < last) for (const c of t.slice(-L.up)) c.nd = d + 1;
-      if (d > 0) for (const c of t.slice(0, L.up)) c.nd = d - 1;
-    });
+    if (L.up)
+      T.forEach((t, d) => {
+        if (d < last) for (const c of t.slice(-L.up)) c.nd = d + 1;
+        if (d > 0) for (const c of t.slice(0, L.up)) c.nd = d - 1;
+      });
     for (const c of bgClubs(lg)) {
       if (c.nd != null) {
         // A club moving takes the standing of the division it joins, within its bounds.

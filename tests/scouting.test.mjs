@@ -7,7 +7,7 @@ import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { aiBuy } from '../js/core/market.js';
 import { demand, gemRoll, kr, me, repStep, value } from '../js/core/model.js';
-import { KN, REP } from '../js/core/data.js';
+import { BG, KN, REP } from '../js/core/data.js';
 import { potEst, pvAt } from '../js/core/knowledge.js';
 import { W } from '../js/core/data.js';
 import { TFD, TPLS, curSearch, saved, tplAttrs, trRes, useTpl } from '../js/ui/views/transfers.js';
@@ -70,7 +70,8 @@ test('about 1 player in 100 of the right level is a gem', () => {
   }
   assert.ok(g / n > 0.007 && g / n < 0.013, `${g} of ${n}`);
   assert.equal(gemRoll({ id: 1, r: 17 }, 0) || gemRoll({ id: 1, r: 7 }, 0), false, 'not the very best or worst');
-  const gems = S.pl.filter(p => kr(p) < p.r - 1);
+  // English players only: background leagues seed their own (bg.test.mjs).
+  const gems = S.pl.filter(p => p.c < BG.base && kr(p) < p.r - 1);
   assert.ok(gems.length >= 2 && gems.length <= 25, `${gems.length} in a new world`);
 });
 

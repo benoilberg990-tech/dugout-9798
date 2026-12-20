@@ -24,8 +24,9 @@ export const squad = cid => S.pl.filter(p => p.c === cid);
 // A background club (bg.js): in a league you can't play in.
 export const isBg = c => !!c && !!c.lg;
 // The English division a club's money and standing compare with: its own for English clubs; for
-// a background club, by reputation (Premier from 12, Division One from 6.5).
-export const tier = c => (c.lg ? (c.rep >= 12 ? 0 : c.rep >= 6.5 ? 1 : 2) : c.d);
+// a background club, its league's fixed tier, or else by reputation (Premier from 12, Division
+// One from 6.5).
+export const tier = c => (c.lg ? (BG.lg[c.lg].tier ?? (c.rep >= 12 ? 0 : c.rep >= 6.5 ? 1 : 2)) : c.d);
 // A club's weekly wage bill. On loan: the borrowing club pays its share, his own club the rest.
 export const loanW = p => Math.round(p.w * p.lo.ws);
 // Weekly wage bill: players (a loan splits his wage) and, for your club, your backroom staff.
