@@ -35,7 +35,7 @@ import {
   yrsPref
 } from '../core/model.js';
 import { clamp, r50 } from '../core/rng.js';
-import { SV, clearSave, loadSave, migrate, save } from '../core/save.js';
+import { SV, clearSave, loadSave, migrate, readSave, save, saveInfo, saveName } from '../core/save.js';
 import { LOAN, endLoan, loanAccept, loanResp, need, pct, startLoan } from '../core/loan.js';
 import { advance, oppOf, setMgr, startCareer, upNext } from '../core/season.js';
 import { vPre } from './views/pre.js';
@@ -160,7 +160,7 @@ function saveWarn() {
   const last = SV.at
     ? `The last save is from ${fmtD(SV.at)}.`
     : 'Nothing from this career has been saved yet.';
-  return `<p class="savew" role="alert"><b>Your game isn't being saved.</b> ${SV.err === 'full' ? "The browser's storage for this site is full." : "The browser won't store it (a private window can do this)."} ${last} Keep this tab open: closing it loses everything since then.</p>`;
+  return `<p class="savew" role="alert"><b>Your game isn't being saved.</b> ${SV.err === 'full' ? "The browser's storage for this site is full." : "The browser won't store it (a private window can do this)."} ${last} Keep this tab open, or download a save file: closing it loses everything since then. <button class="bt" data-a="dl">Download save file</button></p><p class="resp dlr" aria-live="polite"></p>`;
 }
 export function openOffer(pid) {
   const p = byId(pid),
@@ -711,19 +711,23 @@ document.addEventListener('click', e => {
         }
       );
       break;
-    case 'imp':
-      try {
-        const s = JSON.parse($('#imp').value);
-        if (s.v !== 2 || !Array.isArray(s.pl)) throw 0;
-        setS(s);
-        migrate();
-        setUsed(new Set(S.pl.map(x => x.f + x.l)));
-        clearKC();
-        save();
-        go('inbox');
-      } catch (err) {
-        $('#ipr').textContent = "That doesn't look like a Dugout save code.";
-      }
+    case 'imp': {
+      const s = readSave($('#imp').value);
+      if (s) useSave(s);
+      else $('#ipr').textContent = "That doesn't look like a Dugout save code.";
+      break;
+    }
+    case 'dl':
+      download();
+      break;
+    case 'upl':
+      $('#upf').value = '';
+      $('#upf').click();
+      break;
+    case 'uplgo':
+      closeModal();
+      if (upS) useSave(upS);
+      upS = null;
       break;
     case 'ngd':
       S.ui.ngd = +b.dataset.d;
@@ -732,7 +736,7 @@ document.addEventListener('click', e => {
     case 'newq':
       modal(
         'Start a new career?',
-        `<p>This replaces your current career in this browser. Copy your save code first if you want to keep it.</p><div class="row"><button class="bt go" data-a="newgame">Start again</button><button class="bt" data-a="close">Cancel</button></div>`
+        `<p>This replaces your current career in this browser. Download a save file first if you want to keep it.</p><div class="row"><button class="bt" data-a="dl">Download save file</button></div><p class="resp dlr" aria-live="polite"></p><div class="row"><button class="bt go" data-a="newgame">Start again</button><button class="bt" data-a="close">Cancel</button></div>`
       );
       break;
     case 'newgame':
@@ -882,6 +886,26 @@ document.addEventListener('change', e => {
   render();
   $('#sca' + i)?.focus();
 });
+// A save file chosen on the Game or new game screen: check it, then ask before it replaces the
+// career in this browser (straight in if there is none yet).
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'upf' || !e.target.files?.length) return;
+  const f = e.target.files[0],
+    s = readSave(await f.text()),
+    r = $('#upr');
+  if (!s) {
+    if (r) r.textContent = `${f.name} isn't a Dugout save file.`;
+    return;
+  }
+  if (S.hc < 0 || S.over) return useSave(s);
+  upS = s;
+  const i = saveInfo(s),
+    cur = saveInfo(S);
+  modal(
+    'Load this career?',
+    `<p><b>${esc(i.club)}</b>, managed by ${esc(i.mgr)}, ${fmtD(i.at)}.</p><p>It replaces the career in this browser: <b>${esc(cur.club)}</b>, managed by ${esc(cur.mgr)}, ${fmtD(cur.at)}. Download that one first if you want to keep it.</p><div class="row"><button class="bt" data-a="dl">Download current career</button></div><p class="resp dlr" aria-live="polite"></p><div class="row"><button class="bt go" data-a="uplgo">Load ${esc(i.club)}</button><button class="bt" data-a="close">Cancel</button></div>`
+  );
+});
 // A ready-made or saved search fills in the filters.
 document.addEventListener('change', e => {
   if (e.target.id !== 'tf-tp' || !e.target.value) return;
@@ -907,6 +931,38 @@ document.addEventListener('keydown', e => {
     render();
   }
 });
+// A career from a file or a pasted code, in place of this one, saved in this browser.
+let upS = null; // a save file read and waiting for the player to say yes
+function useSave(s) {
+  setS(s);
+  migrate();
+  if (!S.ui)
+    S.ui = {
+      v: 'inbox',
+      prev: 'squad',
+      pid: -1,
+      tf: { pos: '', mx: '', ag: '', ty: 'all', q: '' },
+      td: 1,
+      open: 0
+    };
+  setUsed(new Set(S.pl.map(x => x.f + x.l)));
+  clearKC();
+  save();
+  go('inbox');
+}
+// The career as a file, named from the club and the game date (saveName).
+function download() {
+  const n = saveName(S),
+    a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+  a.download = n;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  for (const r of document.querySelectorAll('.dlr'))
+    r.textContent = `Downloaded ${n}. It's in your Downloads folder (on an iPad, the Files app).`;
+}
 export function start() {
   const s = loadSave();
   if (s) {

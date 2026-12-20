@@ -153,7 +153,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     footballers' names that `pname` never puts together.
   - `save.js` save, load, upgrades for older saves (`migrate`). A save the browser refuses (full
     storage, a private window) sets `SV.err` and every screen warns (`saveWarn` in app.js) with
-    the date of the last good save (`SV.at`). The golden test fails if a two-season save passes
+    the date of the last good save (`SV.at`). A career as a file: `readSave` (checks a file or
+    pasted code), `saveInfo`, `saveName` (club and game date); the Game screen downloads and loads
+    it (`download`, `useSave` in app.js; loading over a career asks first), as can the new game
+    screen. The golden test fails if a two-season save passes
     2 million characters (browsers keep about 5 million a site).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`.

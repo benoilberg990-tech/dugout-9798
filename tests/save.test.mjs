@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, setMgr, startCareer } from '../js/core/season.js';
-import { SV, save, loadSave, migrate } from '../js/core/save.js';
+import { SV, save, loadSave, migrate, readSave, saveInfo, saveName } from '../js/core/save.js';
 import { fmtD, wkDate } from '../js/core/util.js';
 import { msg, squad } from '../js/core/model.js';
 import { lineup, pickForMe, swap } from '../js/core/team.js';
@@ -120,4 +120,21 @@ test('a save the browser refuses is reported, and the last good one is kept', ()
   save();
   assert.equal(SV.err, 'off');
   delete globalThis.localStorage;
+});
+
+test('a save file: checked on loading, named from the club and the date, and the same career back', () => {
+  genWorld(31);
+  startCareer(S.cl.filter(c => c.d === 2)[3].id, 'Sam');
+  for (let i = 0; i < 3; i++) advance();
+  const t = JSON.stringify(S),
+    s = readSave(t),
+    c = S.cl.find(x => x.id === S.hc);
+  assert.ok(s, 'a real career reads');
+  assert.equal(JSON.stringify(s), t, 'and comes back unchanged');
+  assert.deepEqual(saveInfo(s), { club: c.nm, mgr: 'Sam', at: wkDate(S.yr, S.wk) });
+  const d = new Date(wkDate(S.yr, S.wk)).toISOString().slice(0, 10);
+  assert.equal(saveName(s), `dugout-${c.nm.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${d}.json`);
+  assert.match(saveName(s), /^dugout-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.json$/);
+  for (const bad of ['', 'hello', '{}', '[]', 'null', JSON.stringify({ ...JSON.parse(t), v: 1 }), JSON.stringify({ ...JSON.parse(t), hc: -1 })])
+    assert.equal(readSave(bad), null, `refuses ${bad.slice(0, 20)}`);
 });

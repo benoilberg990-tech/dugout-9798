@@ -116,13 +116,9 @@ player lookup halved the time a season takes.
   Working them out one club at a time would be faster, but it changes results: today's cache
   takes every club's eleven at the same moment, before later injuries or bans in the week. So it
   is a behaviour change (golden test, balance sweep), not a free speed-up.
-- **Download and upload a save.** Correction: the Game screen already has "Copy save code" and
-  "Load this save", which move a career between the Mac and the iPad by copy and paste. What's
-  missing is a file to download and keep, and the failed-save warning still says only "keep this
-  tab open" when it could point to the save code. Copying 1.3 million characters by hand is
-  clumsy, so a file is still worth doing, but it is smaller than first described. Today's save is about
-  1.3 million characters after two seasons, against about 5 million a browser keeps (Chromium
-  measured; Safari not checked). Each new league adds about 20%.
+- ~~**Download and upload a save.**~~ Done: Download save file and Load a save file on the Game
+  screen (and Load on the new game screen), named from the club and the game date; loading over
+  a career names both and asks first. The failed-save warning offers the download.
 - **A quicker test suite.** `npm test` takes about 45 seconds, mostly tests that play several
   full seasons (the balance test plays eight). Shorter runs, or splitting the slow files so they
   run side by side, would cut it, at some cost in what the tests cover.
