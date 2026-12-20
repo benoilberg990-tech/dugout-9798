@@ -22,6 +22,8 @@ import {
   kr,
   moEff,
   rich,
+  isBg,
+  tier,
   wageFor,
   wasMine,
   wkAbs
@@ -117,7 +119,7 @@ export function aiBuy(c0) {
     if (rnd() >= clamp(REP.see + REP.seePer * (kr(p) - need), REP.seeMin, 1)) continue;
     const fee = ask(p);
     if (fee > c.tb || demand(p, c) > room) continue;
-    if (p.c >= 0 && (squad(p.c).length <= 18 || (club(p.c).d < c.d && key(p)))) continue;
+    if (p.c >= 0 && (squad(p.c).length <= 18 || (tier(club(p.c)) < c.d && key(p)))) continue;
     if (!willing(p, c, X.str)) continue;
     const sc = kr(p) + gauss() * REP.noise;
     if (!best || sc > bs) {
@@ -132,7 +134,7 @@ export function aiBuy(c0) {
     y = yrsPref(best);
   complete(best, c.id, bf, w, y);
   if (out && out !== best) listAt(out);
-  const show = c.d === me().d || (from >= 0 && club(from).d === me().d) || bf >= 1e6;
+  const show = c.d === me().d || (from >= 0 && !isBg(club(from)) && club(from).d === me().d) || bf >= 1e6;
   return show
     ? from < 0
       ? `${nm(best)} joins ${c.nm} on a free transfer.`
@@ -227,7 +229,16 @@ function aiSales() {
         weak.set(c.id, m);
       }
       return weak.get(c.id)[pos] ?? 99;
+    },
+    // Squad sizes and wage bills, worked out once and updated after each deal (they are read for
+    // every club for every listed player).
+    sz = new Map(),
+    bl = new Map(),
+    keep = id => {
+      sz.set(id, squad(id).length);
+      bl.set(id, bill(id));
     };
+  for (const c of S.cl) keep(c.id);
   for (const p of S.pl) {
     if (!p.ls || p.c < 0 || p.c === S.hc || p.lo || p.iw || p.pre != null || locked(p)) continue;
     if (p.lw == null) p.lw = wkAbs(); // listed before this rule: start counting now
@@ -240,8 +251,8 @@ function aiSales() {
           c.id !== S.hc &&
           c.tb >= fee &&
           c.bal > 0 &&
-          squad(c.id).length < SELL.max &&
-          c.wb * 1.05 - bill(c.id) >= demand(p, c) &&
+          sz.get(c.id) < SELL.max &&
+          c.wb * 1.05 - bl.get(c.id) >= demand(p, c) &&
           p.r >= weakAt(c, p.p) &&
           willing(p, c)
       );
@@ -249,6 +260,8 @@ function aiSales() {
     const c = pick(cs);
     complete(p, c.id, fee, r50(demand(p, c) * (1 + rich(c))), yrsPref(p));
     weak.delete(c.id);
+    keep(c.id);
+    if (club(from)) keep(from);
     if (c.d === me().d || club(from).d === me().d || fee >= 1e6)
       deals.push(`${nm(p)} moves from ${club(from).nm} to ${c.nm} for ${money(fee)}.`);
   }

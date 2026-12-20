@@ -1,4 +1,4 @@
-import { A, AT, DM, FM, GKONLY, HOME, REP, SC, W } from './data.js';
+import { A, AT, BG, DM, FM, GKONLY, HOME, REP, SC, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -15,11 +15,17 @@ export const moEff = p => (p.mo == null ? 0 : clamp((p.mo - 10) / 10, -1, 1) * M
 export const moWord = mo =>
   mo >= 16 ? 'Superb' : mo >= 12.5 ? 'Good' : mo >= 8 ? 'Fine' : mo >= MOR.vlow ? 'Low' : 'Very low';
 export const fmOf = c => (FM[c.fm] ? c.fm : '4-4-2');
-export const club = id => S.cl[id],
+// English clubs are S.cl[id]; background clubs (bg.js) S.bg[id - BG.base].
+export const club = id => (id >= BG.base ? S.bg[id - BG.base] : S.cl[id]),
   me = () => S.cl[S.hc],
   byId = id => S.pl.find(p => p.id === id),
   nm = p => p.f + ' ' + p.l;
 export const squad = cid => S.pl.filter(p => p.c === cid);
+// A background club (bg.js): in a league you can't play in.
+export const isBg = c => !!c && !!c.lg;
+// The English division a club's money and standing compare with: its own for English clubs; for
+// a background club, by reputation (Premier from 12, Division One from 6.5).
+export const tier = c => (c.lg ? (c.rep >= 12 ? 0 : c.rep >= 6.5 ? 1 : 2) : c.d);
 // A club's weekly wage bill. On loan: the borrowing club pays its share, his own club the rest.
 export const loanW = p => Math.round(p.w * p.lo.ws);
 // Weekly wage bill: players (a loan splits his wage) and, for your club, your backroom staff.
@@ -42,7 +48,7 @@ export const sWage = q => r50(STF.w10 * STF.wg ** (q - 10));
 export const aiQ = (c, k) =>
   clamp(Math.round(7.5 + c.rep * 0.3 + (hsh(c.id * 7 + ROLES.indexOf(k) + 1) - 0.5) * 4), 1, 20);
 export const sQ = (cid, k) =>
-  !(cid >= 0) ? STF.free : cid === S.hc && S.st ? (S.st[k] ? S.st[k].q : STF.vac) : aiQ(S.cl[cid], k);
+  !(cid >= 0) ? STF.free : cid === S.hc && S.st ? (S.st[k] ? S.st[k].q : STF.vac) : aiQ(club(cid), k);
 // The typical staff bill includes the scouts a club of that division employs (SC.slots).
 export const typ = c =>
   ROLES.reduce((t, k) => t + sWage(aiQ(c, k)), 0) + (SC.slots[c.d] ?? 1) * sWage(aiQ(c, 'sc'));
@@ -75,9 +81,9 @@ export const wageFor = r => 1200 * Math.exp(0.3 * (r - 9));
 // bigger clubs and for regulars. Hidden gems (about 1 in 100, gemRoll) start REP.gem under.
 export const kr = p => p.pr ?? p.r;
 export function repStep(p, s, sf) {
-  const d = p.c >= 0 ? club(p.c).d : -1,
+  const cl = p.c >= 0 ? club(p.c) : null,
     pl = Math.min(1, (p.rn || 0) / Math.max(1, REP.games * sf)),
-    c = (d < 0 ? REP.free : REP.close[d]) * (1 - REP.play + REP.play * pl),
+    c = (!cl ? REP.free : cl.lg ? BG.lg[cl.lg].close : REP.close[cl.d]) * (1 - REP.play + REP.play * pl),
     pr = kr(p);
   p.pr = Math.round((pr + (p.r - pr) * (1 - (1 - c) ** s)) * 100) / 100;
 }
@@ -236,7 +242,7 @@ export function ask(p) {
 // sells a first-team player down. This is the price the club answers bids against.
 export function askOf(p, c = me()) {
   const a = ask(p);
-  return p.c >= 0 && club(p.c).d < c.d && key(p) ? roundFee(a * 1.5) : a;
+  return p.c >= 0 && tier(club(p.c)) < c.d && key(p) ? roundFee(a * 1.5) : a;
 }
 // Why the asking price differs from his value, in plain words (empty when it doesn't).
 export function priceWhy(p, c = me()) {
@@ -244,7 +250,7 @@ export function priceWhy(p, c = me()) {
   const sl = club(p.c),
     r = [];
   if (key(p)) r.push(`he's a regular in ${sl.nm}'s first team (+35%)`);
-  if (sl.d < c.d && key(p))
+  if (tier(sl) < c.d && key(p))
     r.push(`they charge extra to sell a first-team player to a lower division (+50%)`);
   if (p.ls)
     r.push(
@@ -266,7 +272,7 @@ export function wageFit(p, c = me()) {
 export function willing(p, c, s) {
   s = s ?? xi(c.id).str;
   let gap = kr(p) - s;
-  if (p.c >= 0 && club(p.c).d < c.d) gap += 1.2;
+  if (p.c >= 0 && tier(club(p.c)) < c.d) gap += 1.2;
   if (p.c < 0) gap -= 1;
   return hsh(p.id * 7919 + c.id * 104729 + S.yr * 31) >= clamp((gap - 1.5) * 0.3, 0, 0.95);
 }
@@ -274,7 +280,7 @@ export function demand(p, c) {
   let b = wageFor(kr(p)) * DM[c.d];
   if (age(p) >= 32) b *= 0.85;
   if (p.c === c.id) return r50(Math.max(p.w * 1.05, b));
-  const down = p.c >= 0 && club(p.c).d < c.d;
+  const down = p.c >= 0 && tier(club(p.c)) < c.d;
   return r50(Math.max(p.w * (down ? 0.9 : 1.1), b) * (p.c < 0 || lastYear(p) ? 1.2 : 1.05));
 }
 export const yrsPref = p => {

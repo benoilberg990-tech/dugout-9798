@@ -143,7 +143,7 @@ try {
   await step('a player from another division shows knowledge and ranges, not exact numbers', async () => {
     const id = await page.evaluate(() => {
       const S = window.dugout.S;
-      return S.pl.find(p => p.c >= 0 && S.cl[p.c].d !== S.cl[S.hc].d).id;
+      return S.pl.find(p => S.cl[p.c] && S.cl[p.c].d !== S.cl[S.hc].d).id;
     });
     await page.evaluate(i => { const d = window.dugout; d.S.ui.pid = i; d.S.ui.v = 'player'; d.render(); }, id);
     assert.match(await page.textContent('#mn'), /Knowledge\s*15%/);
@@ -274,7 +274,7 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
     const id = await page.evaluate(() => {
       const S = window.dugout.S;
-      return S.pl.find(p => p.c >= 0 && S.cl[p.c].d === 0).id;
+      return S.pl.find(p => S.cl[p.c] && S.cl[p.c].d === 0).id;
     });
     await page.evaluate(i => { const d = window.dugout; d.S.ui.pid = i; d.S.ui.v = 'player'; d.render(); }, id);
     await page.click('[data-a=scp]');
@@ -399,6 +399,22 @@ try {
       await page.click('[data-v=finances]');
       assert.match(await page.textContent('#mn'), /Cup gates/);
     }
+  });
+  await step('Scotland: its tables, a division tab, and the League filter in transfers', async () => {
+    await page.click('[data-v=table]');
+    await page.click('[data-a=tdiv][data-d="b:SCO:0"]');
+    assert.match(await page.textContent('main'), /Scottish Premier Division/);
+    await page.click('[data-a=tdiv][data-d="b:SCO:3"]');
+    assert.match(await page.textContent('main'), /Scottish Division Three/);
+    assert.equal(await page.locator('main tbody tr').count(), 10);
+    assert.equal(await page.locator('tr.zp').count(), 1, 'the champions go up');
+    await page.click('[data-v=transfers]');
+    await page.selectOption('#tf-lg', 'SCO');
+    await page.waitForFunction(() => /Showing/.test(document.querySelector('#trs')?.textContent || ''));
+    const club = await page.textContent('#trs tbody tr small');
+    const names = await page.evaluate(() => window.dugout.S.bg.map(c => c.nm));
+    assert.ok(names.some(n => club.includes(n)), 'a Scottish club');
+    await page.selectOption('#tf-lg', '');
   });
   await step('table, fixtures, inbox and game screens', async () => {
     await page.click('[data-v=table]');

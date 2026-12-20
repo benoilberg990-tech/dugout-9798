@@ -132,6 +132,49 @@ export const KN = {
   head: 60,
   keyN: 4 // how many attributes count as key for each position
 };
+// Background leagues (bg.js): leagues you can't play in but can buy from. Their clubs live in
+// S.bg with ids from BG.base; their players are in S.pl like everyone else. Results come from
+// the elevens' strength (g goals a side, k per point of strength, home advantage), not the full
+// match engine. Clubs have no money: they never buy, renew contracts automatically and top up
+// thin squads (under n) with local youngsters.
+export const BG = {
+  base: 1000,
+  g: 1.28, // goals a side between equal teams
+  k: 0.2, // how much a point of team strength changes the goals expected
+  home: 1.12, // home advantage on goals expected
+  n: 20, // squads below this are topped up with youngsters
+  max: 26, // squads above this lose their weakest in the summer (they retire)
+  lg: {
+    SCO: {
+      nm: 'Scotland',
+      div: [
+        'Scottish Premier Division',
+        'Scottish Division One',
+        'Scottish Division Two',
+        'Scottish Division Three'
+      ],
+      n: 10, // clubs a division
+      up: 1, // up and down between each pair of divisions
+      off: [18, 37], // English league rounds with no game here (36 rounds in the 38 weeks)
+      // Reputation of each division's clubs, strongest to weakest; big: the top division's
+      // leading clubs, ahead of the rest.
+      rep: [
+        [11, 9],
+        [8, 6],
+        [6, 4],
+        [4, 2]
+      ],
+      big: [16.8, 16.2],
+      nat: 0.82, // share of Scots; then English, Irish and a few from abroad
+      under: 0.5, // reputation starts this far under ability: less known than English players
+      gem: 3, // hidden gems are this many times as common as in England
+      close: 0.2, // share of the gap between reputation and ability closed a year
+      kn: [15, 0, 0, 0], // your knowledge of each division's players before scouting
+      travel: 250, // a scout's weekly travel cost there
+      slow: 0 // extra weeks for a scout's report on one of its players
+    }
+  }
+};
 // Scouts (scout.js). slots: how many you may employ by division (Premier, One, Two).
 // A league assignment watches perWk clubs a week; each of their players gains lgGain knowledge,
 // up to lgCap + lgJ x judging (lgMax at most). A player assignment reports after 1-3 weeks
@@ -260,6 +303,51 @@ export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;
 // or a wide player on the other flank. Subtracted from his rating in that slot.
 export const SIDEP = { CW: 0.6, WC: 0.3, LR: 1 };
 export const BENCH = 5;
+// Background clubs' names by league (all invented).
+export const BGN = {
+  SCO: [
+    'Kelburn Thistle',
+    'Strathallan City',
+    'Ardmore Athletic',
+    'Lochend Rovers',
+    'Balgarvie United',
+    'Inverkerran',
+    'Craigmillan',
+    'Dunbrae Athletic',
+    'Carrick Vale',
+    'Kinlochie Rovers',
+    'Glenshiel Albion',
+    'Auchterlea',
+    'Portskail',
+    'Benmore Wanderers',
+    'Rossburn United',
+    'Torrance Park',
+    'Kilbrennan',
+    'Lochvarrie Athletic',
+    'Drumcairn',
+    'Strathmuir Thistle',
+    'Ardlennan Rovers',
+    'Fernallan United',
+    'Mosskeir',
+    'Kirkbrae City',
+    'Balcairn Athletic',
+    'Inverallan',
+    'Glenaskie',
+    'Dunlorne',
+    'Cairnhill Rovers',
+    'Bracklinn',
+    'Corsehill United',
+    'Eastfield Thistle',
+    'Muirtoun Athletic',
+    'Ardrossie',
+    'Kilmorran Vale',
+    'Lochgarry Albion',
+    'Tullibrae',
+    'Strathdee City',
+    'Kinnaver Rovers',
+    'Garvellan United'
+  ]
+};
 export const CN = [
   [
     'Castlebridge City',
@@ -598,7 +686,32 @@ export const NAT = {
       'Euan',
       'Callum',
       'Andy',
-      'John'
+      'John',
+      'Willie',
+      'Jimmy',
+      'Robert',
+      'Alex',
+      'Archie',
+      'Angus',
+      'Kris',
+      'Barry',
+      'Gerry',
+      'Hugh',
+      'Ewan',
+      'Lewis',
+      'Malcolm',
+      'Martin',
+      'Michael',
+      'Ronnie',
+      'Sandy',
+      'Tommy',
+      'Alistair',
+      'Kevin',
+      'Mark',
+      'Dougie',
+      'Allan',
+      'Garry',
+      'Gregor'
     ],
     [
       'McKenzie',
@@ -642,7 +755,47 @@ export const NAT = {
       'Watt',
       'McIntyre',
       'Chalmers',
-      'Hendrie'
+      'Hendrie',
+      'Anderson',
+      'Bain',
+      'Campbell',
+      'Cowan',
+      'Cunningham',
+      'Dickson',
+      'Doig',
+      'Ferguson',
+      'Forsyth',
+      'Gilchrist',
+      'Gourlay',
+      'Hendry',
+      'Inglis',
+      'Kinnear',
+      'Laing',
+      'McAllister',
+      'McArthur',
+      'McBride',
+      'McCulloch',
+      'McDougall',
+      'McEwan',
+      'McGregor',
+      'McInnes',
+      'McKinlay',
+      'McPhail',
+      'Moffat',
+      'Nicol',
+      'Ormiston',
+      'Pollock',
+      'Rankin',
+      'Sinclair',
+      'Smart',
+      'Tosh',
+      'Urquhart',
+      'Weir',
+      'Young',
+      'Brodie',
+      'Craig',
+      'Gemmell',
+      'Tait'
     ]
   ],
   IRL: [

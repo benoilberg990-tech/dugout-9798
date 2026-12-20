@@ -1,6 +1,7 @@
 // The Staff screen: your coach, physio and youth coach, your scouts and their assignments, and
 // the candidates for each post.
-import { SC } from '../../core/data.js';
+import { BG, SC } from '../../core/data.js';
+import { LGS } from '../../core/bg.js';
 import { ROLES, STF, bill, me, scoutW } from '../../core/model.js';
 import { asOpts, asText } from '../../core/scout.js';
 import { RN, effText, reach, finalYear, payOff, scSlots, snm } from '../../core/staff.js';
@@ -28,11 +29,11 @@ function scouts() {
     .map((s, i) => {
       const a = s.as,
         opts = asOpts();
-      const sel = `<label class="small" for="sca${i}">Assignment</label><select id="sca${i}" class="sca" data-i="${i}">${a && a.k === 'p' ? `<option value="" selected>${esc(asText(a))}</option>` : ''}${opts.map(([v, t]) => `<option value="${v}"${a && ((a.k === 'd' && v === `d${a.d}`) || (a.k === 'f' && v === 'f')) ? ' selected' : ''}>Watch ${esc(t)}</option>`).join('')}</select>`;
+      const sel = `<label class="small" for="sca${i}">Assignment</label><select id="sca${i}" class="sca" data-i="${i}">${a && a.k === 'p' ? `<option value="" selected>${esc(asText(a))}</option>` : ''}${opts.map(([v, t]) => `<option value="${v}"${a && ((a.k === 'd' && v === `d${a.d}`) || (a.k === 'f' && v === 'f') || (a.k === 'b' && v === `b:${a.lg}:${a.d}`)) ? ' selected' : ''}>Watch ${esc(t)}</option>`).join('')}</select>`;
       return `<div class="scout"><p class="snm">${esc(snm(s))} ${sStars(s.q)}</p><p class="small">Age ${s.ag} · ${money(s.w)} a week · contract to ${to(s.ce)}${finalYear(s) ? ' <span class="tag">Final year</span>' : ''}</p><p class="small mut">${esc(effText('sc', s.q))}</p>${sel}<div class="row">${finalYear(s) ? `<button class="bt" data-a="sren" data-k="sc" data-i="${i}">Renew</button>` : ''}<button class="bt" data-a="ssack" data-k="sc" data-i="${i}">Sack${payOff(s) ? ` (${money(payOff(s))})` : ''}</button></div></div>`;
     })
     .join('');
-  return `<section class="stf"><h3>Scouts <small>${sc.length} of ${n}</small></h3>${rows || '<p class="snm bad">No scouts</p><p class="small mut">Without a scout you only learn about other players by playing against them.</p>'}<p class="small mut">A scout watching a division covers ${SC.perWk} clubs a week; one watching a player reports in one to three weeks, then goes back to his division. Use Scout this player on a player's screen.</p>${cands('sc', full)}</section>`;
+  return `<section class="stf"><h3>Scouts <small>${sc.length} of ${n}</small></h3>${rows || '<p class="snm bad">No scouts</p><p class="small mut">Without a scout you only learn about other players by playing against them.</p>'}<p class="small mut">A scout watching a division covers ${SC.perWk} clubs a week; one watching a player reports in one to three weeks, then goes back to his division. Use Scout this player on a player's screen.${S.bg ? ` Travel is free in England; ${LGS.map(lg => `${BG.lg[lg].nm} costs ${money(BG.lg[lg].travel)} a week`).join(', ')}.` : ''}</p>${cands('sc', full)}</section>`;
 }
 export function vStaff() {
   const c = me(),

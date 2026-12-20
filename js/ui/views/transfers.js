@@ -1,4 +1,5 @@
-import { A, AT, W } from '../../core/data.js';
+import { A, AT, BG, W } from '../../core/data.js';
+import { LGS } from '../../core/bg.js';
 import {
   askOf,
   bill,
@@ -123,7 +124,16 @@ export function vTransfers() {
       ['32', '32 or under']
     ],
     f.ag
-  )}<fieldset class="afw"${sh ? ' disabled' : ''}><legend>Attribute filters</legend>${af()
+  )}${
+    S.bg
+      ? sel(
+          'tf-lg',
+          'League',
+          [['', 'Any league'], ['ENG', 'England'], ...LGS.map(lg => [lg, BG.lg[lg].nm])],
+          f.lg ?? ''
+        )
+      : ''
+  }<fieldset class="afw"${sh ? ' disabled' : ''}><legend>Attribute filters</legend>${af()
     .map(
       ([i, v], k) =>
         `<div class="afr"><select id="af-a${k}" aria-label="Attribute ${k + 1}">${AT.map((n, j) => `<option value="${j}"${j === i ? ' selected' : ''}>${n}</option>`).join('')}</select>${afStep(i, v, k)}<button class="bt" type="button" data-a="afx" data-k="${k}" aria-label="Remove the ${AT[i]} filter">✕</button></div>`
@@ -185,7 +195,7 @@ const SORT = {
   wage: (a, b) => demand(a, me()) - demand(b, me()) || eR(b) - eR(a)
 };
 const SORTN = { r: 'ability', price: 'price', age: 'age', wage: 'wage' };
-export const TFD = { ty: 'all', so: 'r', pos: '', mx: '', mw: '', ag: '', wj: '1' },
+export const TFD = { ty: 'all', so: 'r', pos: '', mx: '', mw: '', ag: '', wj: '1', lg: '' },
   tfDef = () => Object.keys(TFD).every(k => (S.ui.tf[k] ?? TFD[k]) === TFD[k]) && !af().length;
 // Attribute filters test what you think he has; a player you know too little about never matches.
 export const afOk = p =>
@@ -201,6 +211,8 @@ const afv = (p, fs) => {
     ? `<small class="afv">${is.map(i => `${AT[i]} <b>${attrT(p, i)}</b>`).join(' · ')}</small>`
     : '';
 };
+// The league he plays in: England for English clubs and free agents.
+const lgOf = p => (p.c >= 0 && club(p.c).lg) || 'ENG';
 export function trRes() {
   E = new Map();
   const f = S.ui.tf,
@@ -234,7 +246,8 @@ export function trRes() {
               (f.ty !== 'exp' || lastYear(p)) &&
               (f.ty !== 'list' || (p.ls && p.c >= 0)) &&
               (!ln || (p.c >= 0 && !noLoan(p))) &&
-              (!ag || age(p) <= ag)
+              (!ag || age(p) <= ag) &&
+              (!f.lg || lgOf(p) === f.lg)
           )
           .filter(p => ln || !mx || askOf(p) <= mx)
           .filter(p => (!mw && f.mw !== 'fit') || wantW(p) <= mw)

@@ -7,7 +7,7 @@ import { genWorld } from '../js/core/world.js';
 import { estR } from '../js/core/knowledge.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { bidCounter, bidsForMe, complete, listFor, minPrice, noDeal, offerResp, release, unlist } from '../js/core/market.js';
-import { askOf, bill, club, demand, freeFrom, locked, me, onShort, priceWhy, squad, toggleShort, value, wageFit, willing } from '../js/core/model.js';
+import { askOf, bill, club, demand, freeFrom, locked, me, onShort, priceWhy, squad, tier, toggleShort, value, wageFit, willing } from '../js/core/model.js';
 import { loadSave, save } from '../js/core/save.js';
 import { TFD, trRes } from '../js/ui/views/transfers.js';
 import { key, xi } from '../js/core/team.js';
@@ -41,7 +41,7 @@ test('a price above or below his value always comes with the reasons, with their
       regulars++;
       assert.ok(why.some(t => /first team \(\+35%\)/.test(t)));
     }
-    if (club(p.c).d < me().d && key(p)) assert.ok(why.some(t => /lower division \(\+50%\)/.test(t)));
+    if (tier(club(p.c)) < me().d && key(p)) assert.ok(why.some(t => /lower division \(\+50%\)/.test(t)));
   }
   assert.ok(regulars > 200);
 });

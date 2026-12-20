@@ -1,4 +1,5 @@
 import { A, AT, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
+import { bgRenew, bgSummer, bgWeek, genBg } from './bg.js';
 import { poWeek, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
 import { initStaff, staffSummer, staffWeek } from './staff.js';
@@ -12,6 +13,7 @@ import {
   demand,
   divs,
   gemRoll,
+  isBg,
   kr,
   rich,
   locked,
@@ -90,6 +92,7 @@ export function advance() {
     setTactics(rd);
     for (let d = 0; d < S.fx.length; d++) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
   }
+  bgWeek(mw ? rd : -1);
   endWeek();
   heal();
   moWeek(listAt);
@@ -382,7 +385,8 @@ export function rollover() {
       if (p.c === S.hc) {
         notes.push(`${nm(p)} leaves at the end of his contract.`);
         toFree(p, 'end');
-      } else {
+      } else if (isBg(club(p.c))) bgRenew(p);
+      else {
         const sq = squad(p.c)
             .map(x => x.r)
             .sort((a, b) => a - b),
@@ -424,6 +428,14 @@ export function rollover() {
       const y = addYouth(x);
       if (x.id === S.hc) notes.push(`Youth team graduate: ${nm(y)} (${posS(y)}, ${age(y)}).`);
     }
+  }
+  // Background leagues: their summer, or (older saves) they start now.
+  if (S.bg) bgSummer();
+  else {
+    genBg();
+    notes.push(
+      'Scottish football: the four Scottish divisions are now followed too. Their players can be scouted and signed, but little is known about them in England. Send a scout to find out more.'
+    );
   }
   const fr = S.pl.filter(p => p.c < 0).sort((a, b) => b.r - a.r);
   if (fr.length > 110) {

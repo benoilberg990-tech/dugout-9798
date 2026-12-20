@@ -4,7 +4,7 @@
 // matches), ws: the share of his wage the borrowing club pays}. p.la: you have made him
 // available for loan. Every loan ends by the summer. Nobody can buy a player while he is on loan.
 import { END, FM } from './data.js';
-import { bill, club, ev, fmOf, me, msg, nm, squad, wasMine } from './model.js';
+import { bill, club, ev, fmOf, isBg, me, msg, nm, squad, wasMine } from './model.js';
 import { hsh, pick, rnd } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -30,6 +30,7 @@ export function noLoan(p) {
   if (p.c < 0) return `${nm(p)} is a free agent: offer him a contract instead.`;
   if (p.lo) return `${nm(p)} is on loan at ${club(p.c).nm} until ${endDate(p)}.`;
   if (p.c === S.hc) return `${nm(p)} is your player.`;
+  if (isBg(club(p.c))) return `${club(p.c).nm} don't loan players to English clubs.`;
   if (p.pre != null) return `${nm(p)} has agreed to join ${club(p.pre).nm} in the summer.`;
   if (S.wk > LOAN.last) return 'It is too late in the season to take a player on loan.';
   if (loansIn(S.hc).length >= LOAN.max)

@@ -5,6 +5,7 @@ import { S, setS } from './state.js';
 import { clearKC, pickFm } from './team.js';
 import { roundFee } from './util.js';
 import { startCups } from './cup.js';
+import { genBg } from './bg.js';
 
 export let USED = new Set();
 export const setUsed = x => {
@@ -219,4 +220,5 @@ export function genWorld(seed) {
   for (let i = 0; i < 70; i++) genFree();
   genFx();
   startCups();
+  genBg();
 }
