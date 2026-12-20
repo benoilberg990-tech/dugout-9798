@@ -10,7 +10,10 @@ import { advance, startCareer } from '../js/core/season.js';
 import { aiQ, bill, me, runC, sWage, scoutW, squad, typ, wkAbs } from '../js/core/model.js';
 import { estR, kOf } from '../js/core/knowledge.js';
 import { hire, hireWhy, scSlots, staffSummer } from '../js/core/staff.js';
-import { assign, gettable, recs, repWks, scoutWeek, sendTo, verdict, weakest } from '../js/core/scout.js';
+import { assign, gettable, recs, repWks, scoutView, scoutWeek, sendTo, verdict, weakest, weakXI } from '../js/core/scout.js';
+import { nm } from '../js/core/model.js';
+import { learn } from '../js/core/knowledge.js';
+import { age } from '../js/core/util.js';
 import { migrate } from '../js/core/save.js';
 
 let cid;
@@ -150,6 +153,29 @@ test('verdicts compare what you know of him with your weakest starter in his pos
     seen.add(want);
   }
   assert.ok(seen.size >= 2, 'more than one verdict among Premier players');
+});
+
+test('the scout line judges a player against your team: who he would replace, never "past his best" if he would improve it', () => {
+  const W = weakest(),
+    wk = weakXI(),
+    seen = new Set();
+  for (const d of [0, 1, 2])
+    for (const p of outside(d).slice(0, 80)) {
+      learn(p, 60, 60, 12);
+      const v = verdict(p, W),
+        t = scoutView(p);
+      if (v === 'imp') {
+        assert.ok(t.startsWith(`Better than ${nm(wk[p.p])}`), t);
+        assert.doesNotMatch(t, /past his best|Unlikely|squad player/, t);
+        if (age(p) >= 30) assert.match(t, /past his peak, but should be worth his place/);
+      }
+      if (v === 'sq') assert.match(t, /^About the level of .*: a squad player for you\./);
+      if (v === 'no') assert.match(t, /^Not good enough for your first team\./);
+      seen.add(v);
+    }
+  assert.deepEqual([...seen].sort(), ['imp', 'no', 'sq']);
+  // Your own players keep the plain line.
+  assert.doesNotMatch(scoutView(squad(cid)[0]), /first team|your weakest/);
 });
 
 test('monthly recommendations: up to five you know well and could sign, every four weeks', () => {

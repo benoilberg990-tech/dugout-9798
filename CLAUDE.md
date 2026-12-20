@@ -126,7 +126,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     contracts end). Each has one assignment `s.as`: a division (`perWk` clubs a week, in turn),
     free agents (a tenth a week) or one player (`sendTo`, a report after `repWks` 1-3 weeks with
     a verdict, then back to `as.back`). `verdict` compares what you know (`estR`) with your weakest
-    starter in his position (`weakest`); `recs` are the monthly recommendations (`SC.rec` weeks,
+    starter in his position (`weakest`; `weakXI` the players themselves). `scoutView` is the
+    scout's line on another club's player (player screen and reports): against your team (who he
+    would replace), then his age or potential for you; your own players keep `scoutLine`; `recs` are the monthly recommendations (`SC.rec` weeks,
     up to `recN` known at `recK`%+, `gettable`; 'New:' marks names not in the last list, `S.scf`).
     League work sends no messages of its own. Scout wages are in `bill()` (`scoutW`) and booked as
     `sco` with travel (`travel()`, England free, a background league its `travel`; `lgOf`); a
