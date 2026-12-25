@@ -25,6 +25,7 @@ import {
   fiEff,
   rich,
   isBg,
+  isEu,
   tier,
   wageFor,
   wasMine,
@@ -113,6 +114,7 @@ export function aiBuy(c0) {
       p.lo ||
       locked(p) ||
       p.p !== wk.pos ||
+      (p.c >= 0 && isEu(club(p.c))) ||
       p.c === c.id ||
       p.c === S.hc ||
       p.pre != null ||
@@ -351,6 +353,8 @@ export function bidsForMe() {
 // Why you can't sign him at all right now, before any fee or wage (null when you can try).
 // k: 'bid' for a player at another club, 'free' for a free agent, 'pre' for a pre-contract.
 export function noDeal(p, k = p.c < 0 ? 'free' : 'bid') {
+  if (p.c >= 0 && isEu(club(p.c)))
+    return `${club(p.c).nm} don't sell to English clubs: transfers from abroad aren't open yet.`;
   if (p.lo)
     return p.lo.f === S.hc
       ? `${nm(p)} is your player, on loan at ${club(p.c).nm}.`

@@ -416,12 +416,15 @@ export function* playG(h, a, rd, d, cup, os) {
   for (const x of ev) if (x[0] > 45) step(x);
   period(90);
   // Level after 90 minutes (or, in a second leg, level on aggregate: lv is the home side's
-  // goal difference that would square the tie) means extra time, then penalties.
-  const lv = (cup && cup.lv) || 0;
-  if (cup && cup.et && hg - ag === lv) {
+  // goal difference that would square the tie) means extra time, then penalties. With away
+  // goals (aw: the away side's goals here that would leave them level on away goals too), a tie
+  // level on aggregate goes to whoever scored more away from home, in extra time as well.
+  const lv = (cup && cup.lv) || 0,
+    level = () => hg - ag === lv && (cup.aw == null || ag === cup.aw);
+  if (cup && cup.et && level()) {
     et = true;
     period(120);
-    if (hg - ag === lv) pen = shootout(sd, kk);
+    if (level()) pen = shootout(sd, kk);
   }
   sc.sort((x, y) => x[1] - y[1]);
   const cd = sd.flatMap((o, k) => o.cd.map(([p, mi, kd]) => [p.l, mi, k, kd, p.id]));
@@ -442,15 +445,18 @@ export function* playG(h, a, rd, d, cup, os) {
     A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
     ca = club(a),
-    att = crowd(ch, ca, cup ? cup.f : 1),
-    gate = Math.round(att * (ch.tp + (h === S.hc && S.gr ? S.gr.ct * 1.5 : 0)));
-  clubRec(h, a, hg, ag, att, cup ? (cup.po ? 'po' : cup.k) : 'lg');
+    // A European tie abroad or a final at a neutral ground brings in no gate for an English club.
+    att = cup && cup.att0 ? cup.att0 : crowd(ch, ca, cup ? cup.f : 1),
+    gate = cup && cup.att0 ? 0 : Math.round(att * (ch.tp + (h === S.hc && S.gr ? S.gr.ct * 1.5 : 0)));
+  clubRec(h, a, hg, ag, att, cup ? (cup.po ? 'po' : cup.eu && cup.nu ? 'ef' : cup.k) : 'lg');
   const mom = (b1, b2) => (!b1 ? b2 : !b2 ? b1 : b1[1] >= b2[1] ? b1 : b2);
   if (cup) {
-    const half = Math.round(gate * 0.45);
+    // Each club keeps 45% of a cup gate; in Europe the home club keeps it all.
+    const half = cup.eu ? gate : Math.round(gate * 0.45);
     ch.bal += half;
-    ca.bal += half;
-    if (h === S.hc || a === S.hc) S.f[cup.po ? 'po' : 'cg'] = (S.f[cup.po ? 'po' : 'cg'] || 0) + half;
+    if (!cup.eu) ca.bal += half;
+    const fk = cup.eu ? 'eu' : cup.po ? 'po' : 'cg';
+    if (h === S.hc || (a === S.hc && !cup.eu)) S.f[fk] = (S.f[fk] || 0) + half;
     // Play-off matches (po) count as neither league nor cup appearances.
     if (!cup.po) {
       for (const X of [H, A])
@@ -471,7 +477,7 @@ export function* playG(h, a, rd, d, cup, os) {
       [h, a],
       sd.map(o => ({ played: o.played, cap: o.X.cap })),
       [hg, ag],
-      cup.po ? null : [ch.d, ca.d]
+      cup.po || cup.eu ? null : [ch.d, ca.d]
     );
     return {
       h,
@@ -481,7 +487,7 @@ export function* playG(h, a, rd, d, cup, os) {
       et,
       pen,
       att,
-      gate: half,
+      gate: cup.eu && h !== S.hc ? 0 : half,
       mom: m ? [nm(m[0]), m[1], m[0].c] : null,
       sc: sc.map(([pid, mi, s]) => [byId(pid)?.l || 'Own goal', mi, s]),
       inj: sd.flatMap((o, k) => o.inj.map(([p, w, mi, sub]) => [p.l, mi, sub ? sub.l : null, k])),

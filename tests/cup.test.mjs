@@ -42,7 +42,10 @@ test('the first round is every club outside the Premier Division, and you get a 
   for (const k of KEYS) {
     const ids = S.cup[k].rd[0].flatMap(t => [t.h, t.a]);
     assert.equal(ids.length, 40);
-    assert.deepEqual([...ids].sort((a, b) => a - b), [...below].sort((a, b) => a - b));
+    assert.deepEqual(
+      [...ids].sort((a, b) => a - b),
+      [...below].sort((a, b) => a - b)
+    );
     assert.equal(S.cup[k].wt.length, 20, 'the Premier clubs wait');
     assert.ok(S.cup[k].wt.every(id => club(id).d === 0));
   }
@@ -55,10 +58,15 @@ test('lowest picks the lowest division first, then the lowest reputation', () =>
   const ids = S.cl.map(c => c.id),
     low = lowest(ids, 25);
   assert.equal(low.length, 25);
-  assert.ok(S.cl.filter(c => c.d === 2).every(c => low.includes(c.id)), 'all of Division Two first');
+  assert.ok(
+    S.cl.filter(c => c.d === 2).every(c => low.includes(c.id)),
+    'all of Division Two first'
+  );
   const d1 = low.filter(id => club(id).d === 1).map(id => club(id).rep);
   assert.equal(d1.length, 5);
-  assert.ok(Math.max(...d1) <= Math.min(...S.cl.filter(c => c.d === 1 && !low.includes(c.id)).map(c => c.rep)));
+  assert.ok(
+    Math.max(...d1) <= Math.min(...S.cl.filter(c => c.d === 1 && !low.includes(c.id)).map(c => c.rep))
+  );
 });
 
 test('the two cups never need the same midweek', () => {
@@ -80,10 +88,20 @@ test('a season of cups: every round drawn fairly and every tie settled', () => {
     const r2 = rd[1].flatMap(t => [t.h, t.a]),
       r32 = rd[2].flatMap(t => [t.h, t.a]),
       pool = [...rd[0].map(t => t.w), ...S.cl.filter(c => c.d === 0).map(c => c.id)];
-    assert.deepEqual([...r2].sort((a, b) => a - b), [...lowest(pool, 16)].sort((a, b) => a - b), 'the 16 lowest play');
+    assert.deepEqual(
+      [...r2].sort((a, b) => a - b),
+      [...lowest(pool, 16)].sort((a, b) => a - b),
+      'the 16 lowest play'
+    );
     assert.equal(new Set(r32).size, 32, 'nobody drawn twice');
-    assert.ok(rd[1].every(t => r32.includes(t.w)), 'second round winners go through');
-    assert.ok(S.cl.filter(c => c.d === 0).every(c => r2.includes(c.id) || r32.includes(c.id)), 'every Premier club joins');
+    assert.ok(
+      rd[1].every(t => r32.includes(t.w)),
+      'second round winners go through'
+    );
+    assert.ok(
+      S.cl.filter(c => c.d === 0).every(c => r2.includes(c.id) || r32.includes(c.id)),
+      'every Premier club joins'
+    );
     assert.equal(r32.filter(id => rd[1].some(t => t.h === id || t.a === id)).length, 8, 'only the winners');
     rd.forEach((ties, i) => {
       for (const t of ties) {
@@ -102,7 +120,11 @@ test('a season of cups: every round drawn fairly and every tie settled', () => {
         }
         assert.equal(t.r[0].wk, CUP[k].w7[i], 'played in its week');
       }
-      if (i >= 1 && i < 6) assert.deepEqual(rd[i + 1].flatMap(t => [t.h, t.a]).filter(id => !ties.some(t => t.h === id || t.a === id)).length, i === 1 ? 24 : 0);
+      if (i >= 1 && i < 6)
+        assert.deepEqual(
+          rd[i + 1].flatMap(t => [t.h, t.a]).filter(id => !ties.some(t => t.h === id || t.a === id)).length,
+          i === 1 ? 24 : 0
+        );
     });
     assert.ok(S.msg.some(m => m.t.startsWith(`${CUP[k].n} final`) || m.t.includes(`${CUP[k].n} final`)));
   }
@@ -132,7 +154,10 @@ test('a cup tie leaves the table alone, splits the gate 45-45 and counts apart',
     sa,
     'no league appearances'
   );
-  assert.ok(squad(h).some(p => p.ca > 0), 'cup appearances counted');
+  assert.ok(
+    squad(h).some(p => p.ca > 0),
+    'cup appearances counted'
+  );
   assert.ok(res.gate > 0);
   assert.ok(club(h).bal > b0[0] && club(a).bal > b0[1], 'both clubs get a share');
   assert.equal(club(h).bal - b0[0], club(a).bal - b0[1], 'the same share');
@@ -144,7 +169,8 @@ test('a cup tie leaves the table alone, splits the gate 45-45 and counts apart',
 test('cup money is booked, and prize money matches the rounds you won', () => {
   toWeek(END);
   let pz = 0;
-  for (const k of KEYS) S.cup[k].rd.forEach((ties, i) => ties.forEach(t => t.w === cid && (pz += CUP[k].pz7[i])));
+  for (const k of KEYS)
+    S.cup[k].rd.forEach((ties, i) => ties.forEach(t => t.w === cid && (pz += CUP[k].pz7[i])));
   assert.equal(S.f.cp, pz);
   assert.ok(S.f.cg > 0, 'at least one tie played');
 });
@@ -239,6 +265,7 @@ test('a relegated manager the board keep starts on 30 or more; a disaster still 
 
 test('an older save has no cups this season, is told, and gets them next summer', () => {
   delete S.cup;
+  delete S.eu; // an older save has no European Cup either
   for (const p of S.pl) delete p.ca;
   migrate();
   assert.equal(S.cup, null);
@@ -257,8 +284,14 @@ test('cup-tied: a player who has played in a cup for one club sits out its ties 
   while (!S.pl.some(p => p.cu)) step();
   const played = S.pl.filter(p => p.cu && p.cu.l != null);
   assert.ok(played.length >= 22, 'both sides of every first-round tie');
-  assert.ok(played.every(p => p.cu.l === p.c), 'recorded at his club');
-  assert.ok(played.every(p => p.cu.c == null), 'the other cup is separate');
+  assert.ok(
+    played.every(p => p.cu.l === p.c),
+    'recorded at his club'
+  );
+  assert.ok(
+    played.every(p => p.cu.c == null),
+    'the other cup is separate'
+  );
   // Move one to another club: he is cup-tied there for the League Cup only.
   const p = played.find(x => !x.lo),
     was = p.c,

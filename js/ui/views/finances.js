@@ -32,6 +32,7 @@ const INC = [
     ['cg', 'Cup gates'],
     ['cp', 'Cup prize money'],
     ['po', 'Play-off gates and prize'],
+    ['eu', 'European Cup gates and prizes'],
     ['sale', 'Player sales']
   ],
   OUT = [
@@ -51,7 +52,7 @@ export function vFin() {
     // Show a line when it has money in it, or always for the long-standing ones.
     rows = l =>
       l
-        .filter(([k]) => f[k] || !['para', 'spon', 'bld', 'cg', 'cp', 'po'].includes(k))
+        .filter(([k]) => f[k] || !['para', 'spon', 'bld', 'cg', 'cp', 'po', 'eu'].includes(k))
         .map(([k, n]) => [n, f[k] || 0]),
     inc = rows(INC),
     out = rows(OUT),

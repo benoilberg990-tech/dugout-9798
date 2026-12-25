@@ -6,6 +6,7 @@ import {
   byId,
   canPre,
   club,
+  isEu,
   demand,
   lastYear,
   locked,
@@ -240,6 +241,7 @@ export function trRes() {
             p =>
               p.c !== S.hc &&
               p.pre !== S.hc &&
+              !(p.c >= 0 && isEu(club(p.c))) &&
               afOk(p) &&
               (!f.pos || p.p === f.pos) &&
               (f.ty !== 'free' || p.c < 0) &&

@@ -8,7 +8,22 @@ import { genWorld } from '../js/core/world.js';
 import { advance, develop, DEV, startCareer } from '../js/core/season.js';
 import { bill, club, evText, joined, me, scoutW, squad, staffW } from '../js/core/model.js';
 import { aiWeek, noDeal } from '../js/core/market.js';
-import { LOAN, buyOut, canRecall, endLoan, loanAccept, loanFee, loanResp, loanWeek, loansIn, need, noLoan, optPrice, optWhy, startLoan } from '../js/core/loan.js';
+import {
+  LOAN,
+  buyOut,
+  canRecall,
+  endLoan,
+  loanAccept,
+  loanFee,
+  loanResp,
+  loanWeek,
+  loansIn,
+  need,
+  noLoan,
+  optPrice,
+  optWhy,
+  startLoan
+} from '../js/core/loan.js';
 import { age } from '../js/core/util.js';
 import { value } from '../js/core/model.js';
 import { key } from '../js/core/team.js';
@@ -31,8 +46,7 @@ const wagesAddUp = () =>
     S.pl.filter(p => p.c >= 0).reduce((t, p) => t + p.w, 0)
   );
 // Players you could borrow, cheapest first.
-const loanable = () =>
-  S.pl.filter(p => p.c >= 0 && p.c !== S.hc && !noLoan(p)).sort((a, b) => a.w - b.w);
+const loanable = () => S.pl.filter(p => p.c >= 0 && p.c !== S.hc && !noLoan(p)).sort((a, b) => a.w - b.w);
 const ORIG = { ...LOAN };
 let cid;
 beforeEach(() => {
@@ -101,7 +115,7 @@ test('no more than four on loan, and none late in the season', () => {
 });
 
 test('every loan ends by the summer; the season record keeps where he played', () => {
-  const p = loanable()[0],
+  const p = loanable().find(x => x.ce > S.yr + 1), // not one whose contract ends this summer
     from = p.c;
   startLoan(p, S.hc, 1, 'end');
   toWeek(END);
@@ -110,8 +124,7 @@ test('every loan ends by the summer; the season record keeps where he played', (
   assert.equal(advance().rollover, true);
   assert.equal(p.c, from);
   assert.ok(!S.pl.some(x => x.lo));
-  if (p.ss && p.ss.length)
-    assert.equal(p.ss.at(-1)[1], still ? `${club(S.hc).nm} (loan)` : club(from).nm);
+  if (p.ss && p.ss.length) assert.equal(p.ss.at(-1)[1], still ? `${club(S.hc).nm} (loan)` : club(from).nm);
   wagesAddUp();
 });
 

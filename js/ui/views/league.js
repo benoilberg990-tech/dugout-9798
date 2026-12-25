@@ -9,6 +9,7 @@ import { S } from '../../core/state.js';
 import { fmtD, now, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
 import { vHistory } from './history.js';
+import { FIN, aggOf, euOn, euRn, euWk, natName } from '../../core/europe.js';
 
 // A result as the score line shows it.
 export const cupScore = r =>
@@ -35,6 +36,51 @@ function vCup(k) {
       .reverse()
       .join('') +
     `<p class="small mut">${CUP[k].rp ? 'A draw means a replay at the other ground; replays and the final go to extra time and penalties.' : 'Level after 90 minutes means extra time and penalties.'} aet: after extra time. The second line of a tie is its replay.</p>`
+  );
+}
+// The European Cup: every round drawn so far, newest first; each tie's legs and who went through.
+function vEu() {
+  if (!euOn()) return '<p class="mut">The European Cup starts next season.</p>';
+  const nat = id => `<small class="mut">${esc(natName(club(id)))}</small>`,
+    row = (h, a, r, cls) =>
+      `<tr class="${cls}"><td>${esc(club(h).nm)} ${nat(h)}</td><td class="n v">${r ? cupScore(r) : 'v'}</td><td>${esc(club(a).nm)} ${nat(a)}</td></tr>`;
+  return (
+    S.eu.rd
+      .map((ties, i) => {
+        const fin = i === FIN,
+          when = fin
+            ? `${fmtD(midweek(euWk(i, 0)))}, neutral ground`
+            : `${fmtD(midweek(euWk(i, 0)))} and ${fmtD(midweek(euWk(i, 1)))}`;
+        return `<h3 class="cuph">${euRn(i)[0].toUpperCase() + euRn(i).slice(1)} <span class="mut small">${when}</span></h3><table class="cupt"><tbody>${ties
+          .map(t => {
+            const me = t.h === S.hc || t.a === S.hc ? 'me' : '',
+              legs = fin ? 1 : 2,
+              rs = [];
+            for (let j = 0; j < legs; j++) {
+              const r = t.r[j],
+                [h, a] = j ? [t.a, t.h] : [t.h, t.a];
+              if (r || t.w == null) rs.push(row(h, a, r, me + (j ? ' rp' : '')));
+            }
+            if (t.w != null && !fin) {
+              const { g, aw } = aggOf(t),
+                l = t.w === t.h ? t.a : t.h, // the winner's goals first
+                how =
+                  g[t.h] !== g[t.a]
+                    ? `${g[t.w]}-${g[l]} on aggregate`
+                    : aw[t.h] !== aw[t.a]
+                      ? `away goals, ${g[t.w]}-${g[l]} on aggregate`
+                      : 'on penalties';
+              rs.push(
+                `<tr class="${me}"><td colspan="3" class="small">${esc(club(t.w).nm)} through (${how})</td></tr>`
+              );
+            }
+            return rs.join('');
+          })
+          .join('')}</tbody></table>`;
+      })
+      .reverse()
+      .join('') +
+    `<p class="small mut">The champions of each nation, two legs a round. Level on aggregate, more away goals goes through; then extra time (away goals count) and penalties. The final is one match at a neutral ground. The second line of a tie is its second leg. aet: after extra time.</p>`
   );
 }
 // This season's play-offs in division d, once drawn.
@@ -66,18 +112,21 @@ export function vTable() {
   const d = S.ui.td,
     bg = typeof d === 'string' && d.startsWith('b:') && S.bg,
     cup = d === 'c' || d === 'l',
-    t = cup || bg ? [] : standings(d),
+    eu = d === 'e',
+    t = cup || bg || eu ? [] : standings(d),
     tabs = [
       ...divs().map(x => [x, DIV[x]]),
       ...(S.bg ? LGS.map(lg => [`b:${lg}:0`, BG.lg[lg].nm]) : []),
       ...KEYS.slice()
         .reverse()
         .map(k => [k, CUP[k].n]),
+      ...(euOn() ? [['e', 'European Cup']] : []),
       ['h', 'History']
     ];
-  const head = `<h2 class="hb">${cup ? CUP[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x || (bg && String(x).split(':')[1] === d.split(':')[1]) ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
+  const head = `<h2 class="hb">${cup ? CUP[d].n : eu ? 'European Cup' : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x || (bg && String(x).split(':')[1] === d.split(':')[1]) ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
   if (d === 'h') return `${head.replace('League tables', 'History')}<div class="pad">${vHistory()}</div>`;
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
+  if (eu) return `${head}<div class="pad">${vEu()}</div>`;
   if (bg) return `${head}<div class="pad">${vBg(d)}</div>`;
   return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 2 ? 'zp' : d > 0 && i < 6 ? 'zo' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top two go up to ${theDiv(d - 1)}; 3rd to 6th play off for the third place.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p>${vPo(d)}</div>`;
 }
@@ -131,6 +180,33 @@ export function vFix() {
           });
         }
       });
+  // Your European ties: every leg played, and the next one once it's drawn.
+  if (euOn())
+    S.eu.rd.forEach((ties, i) => {
+      const t = ties.find(x => x.h === S.hc || x.a === S.hc);
+      if (!t) return;
+      const fin = i === FIN,
+        opp = t.h === S.hc ? t.a : t.h;
+      for (let j = 0; j < (fin ? 1 : 2); j++) {
+        const r = t.r[j],
+          wk = euWk(i, j),
+          h = fin ? null : j ? t.a : t.h,
+          lab = `<span class="small mut cupl">European Cup, ${fin ? 'final' : `${euRn(i)}, leg ${j + 1}`}</span>`;
+        if (!r && (t.w != null || wk <= S.wk)) continue;
+        let res = '';
+        if (r) {
+          const mine = r.h === S.hc,
+            pen = r.pen && (mine ? r.pen : [r.pen[1], r.pen[0]]),
+            kk = wdl(mine ? r.hg : r.ag, mine ? r.ag : r.hg, pen);
+          res = `<span class="${kk}">${kk} ${cupScore(r)}</span>${cmLink(`${S.yr}.${r.wk}.${r.h}.${r.h === t.h ? t.a : t.h}`)}`;
+        }
+        items.push({
+          t: midweek(wk),
+          o: `${esc(club(opp).nm)} (${h == null ? 'N' : h === S.hc ? 'H' : 'A'})${lab}`,
+          res
+        });
+      }
+    });
   // Your play-off matches, played and to come.
   if (poOn())
     for (const d of divs()) {
