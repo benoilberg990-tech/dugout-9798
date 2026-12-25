@@ -926,7 +926,7 @@ document.addEventListener('mouseover', e => {
         : el.dataset.k === 'p'
           ? { k: 'p', id: +el.dataset.id }
           : { k: el.dataset.k, i: +el.dataset.i },
-    h = r ? pickCard(r) : '';
+    h = r ? pickCard(r, el ? S.ui.sw : null) : '';
   cd.innerHTML = h;
   cd.hidden = !h;
 });

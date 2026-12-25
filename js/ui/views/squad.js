@@ -21,7 +21,7 @@ import { clubEst, isKey } from '../../core/knowledge.js';
 import { endDate, loansOut, pct } from '../../core/loan.js';
 import { backOn } from '../../core/injury.js';
 import { mtOf } from '../../core/tactics.js';
-import { ab, bench, divAvg, fitOf, lineup, mySel, outOf, rowsOf, xi } from '../../core/team.js';
+import { ab, bench, divAvg, effAt, fitOf, lineup, mySel, outOf, rowsOf, xi } from '../../core/team.js';
 import { age, money, ord } from '../../core/util.js';
 import { RC, band, esc, stars } from '../dom.js';
 
@@ -146,9 +146,9 @@ const SH = {
   Tackling: 'Tackl',
   Technique: 'Tech'
 };
-export function pickCard(r) {
-  const X = lineup(S.hc);
-  rowsOf(X); // gives each slot its label, as on the pitch
+// A pick target as a player and, for a shirt, its slot (labelled as on the pitch).
+function target(r, X) {
+  if (!r) return null;
   const slot = r.k === 'x' ? X.xi[r.i] : null,
     p = slot
       ? slot.p
@@ -157,18 +157,71 @@ export function pickCard(r) {
         : r.k === 'p'
           ? squad(S.hc).find(x => x.id === r.id)
           : null;
-  if (!p) return '';
-  const fit = slot && fitOf(p, slot),
+  return p ? { p, slot } : null;
+}
+const fitW = (p, sl) => {
+  const f = fitOf(p, sl);
+  return f === 'r'
+    ? ' <b class="bad">out of position</b>'
+    : f === 'a'
+      ? ' <b class="amb">can do a job</b>'
+      : f === 'x'
+        ? ' (second position)'
+        : '';
+};
+const facts = p =>
+  `<span>${posS(p)} · ${age(p)}</span><span>${stars(p.r)}</span><span>Form <b class="v">${fmtR(p)}</b></span><span>Morale ${moWord(moOf(p))}</span>${p.iw ? `<span class="bad">Injured: out for ${p.iw} more ${p.iw === 1 ? 'match' : 'matches'}</span>` : ''}${p.sb ? `<span class="bad">Banned for ${p.sb} more ${p.sb === 1 ? 'match' : 'matches'}</span>` : ''}`;
+// Higher is better, except Injury proneness.
+const tone = (i, v) => {
+  const good = i === A.inj ? v <= 6 : v >= 15,
+    poor = i === A.inj ? v >= 15 : v <= 6;
+  return good ? 'hi' : poor ? (i === A.inj ? 'rd' : 'lo') : '';
+};
+// r: the player under the pointer (or the one picked, on its own). o: the one picked to move,
+// when it is someone else: then the two side by side (Mac only, as an iPad has no hover), with
+// what each would rate in the other's place.
+export function pickCard(r, o) {
+  const X = lineup(S.hc);
+  rowsOf(X); // gives each slot its label, as on the pitch
+  const b = target(r, X),
+    a = target(o, X);
+  if (!b) return '';
+  if (a && a.p.id !== b.p.id) return compare(a, b);
+  const { p, slot } = b,
     at = slot
-      ? `<span>At ${esc(slot.lab)} <b class="v">${slot.eff.toFixed(1)}</b>${fit === 'r' ? ' <b class="bad">out of position</b>' : fit === 'a' ? ' <b class="amb">can do a job</b>' : fit === 'x' ? ' (second position)' : ''}</span>`
+      ? `<span>At ${esc(slot.lab)} <b class="v">${slot.eff.toFixed(1)}</b>${fitW(p, slot)}</span>`
       : '',
-    ats = showA(p).sort((a, b) => isKey(p, b) - isKey(p, a) || a - b);
-  return `<div class="pch"><b class="pcn">${esc(nm(p))}</b><span>${posS(p)} · ${age(p)}</span><span>${stars(p.r)}</span>${at}<span>Form <b class="v">${fmtR(p)}</b></span><span>Morale ${moWord(moOf(p))}</span>${p.iw ? `<span class="bad">Injured: out for ${p.iw} more ${p.iw === 1 ? 'match' : 'matches'}</span>` : ''}${p.sb ? `<span class="bad">Banned for ${p.sb} more ${p.sb === 1 ? 'match' : 'matches'}</span>` : ''}</div><div class="pca">${ats
-    .map(i => {
-      const v = p.a[i],
-        good = i === A.inj ? v <= 6 : v >= 15,
-        poor = i === A.inj ? v >= 15 : v <= 6;
-      return `<div class="at${isKey(p, i) ? ' ky' : ''}" title="${AT[i]}"><span>${SH[AT[i]] || AT[i]}</span><b class="${good ? 'hi' : poor ? (i === A.inj ? 'rd' : 'lo') : ''}">${v}</b></div>`;
-    })
+    ats = showA(p).sort((x, y) => isKey(p, y) - isKey(p, x) || x - y);
+  return `<div class="pch"><b class="pcn">${esc(nm(p))}</b>${facts(p)}${at}</div><div class="pca">${ats
+    .map(
+      i =>
+        `<div class="at${isKey(p, i) ? ' ky' : ''}" title="${AT[i]}"><span>${SH[AT[i]] || AT[i]}</span><b class="${tone(i, p.a[i])}">${p.a[i]}</b></div>`
+    )
     .join('')}</div>`;
+}
+// The picked player (a) against the one under the pointer (b): each slot either holds, with
+// both players' ratings there, then every attribute with the better figure marked. Attributes
+// are ordered by what counts most for the slot being filled.
+function compare(a, b) {
+  const P = a.p,
+    Q = b.p,
+    key = { p: (a.slot || b.slot)?.pos ?? P.p },
+    slotL = (sl, now, alt) => {
+      const e0 = effAt(now, sl),
+        e1 = effAt(alt, sl);
+      return `<p class="pcs">At ${esc(sl.lab)}: ${esc(nm(now))} <b class="${e0 >= e1 ? 'v' : 'mut'}">${e0.toFixed(1)}</b>, ${esc(nm(alt))} <b class="${e1 > e0 ? 'v' : 'mut'}">${e1.toFixed(1)}</b>${fitW(alt, sl)}</p>`;
+    },
+    ats = AT.map((_, i) => i)
+      .filter(i => showA(P).includes(i) || showA(Q).includes(i))
+      .sort((x, y) => isKey(key, y) - isKey(key, x) || x - y);
+  return `<div class="pcc"><div class="pch"><b class="pcn">${esc(nm(P))}</b>${facts(P)}</div><div class="pch"><b class="pcn">${esc(nm(Q))}</b>${facts(Q)}</div></div>${a.slot ? slotL(a.slot, P, Q) : ''}${b.slot && b.slot.lab !== a.slot?.lab ? slotL(b.slot, Q, P) : ''}<div class="pca pcx">${ats
+    .map(i => {
+      const x = P.a[i],
+        y = Q.a[i],
+        better = i === A.inj ? (x < y ? 0 : y < x ? 1 : -1) : x > y ? 0 : y > x ? 1 : -1;
+      return `<div class="at${isKey(key, i) ? ' ky' : ''}" title="${AT[i]}"><span>${SH[AT[i]] || AT[i]}</span><b class="${better === 0 ? 'hi' : 'cmp'}">${x}</b><b class="${better === 1 ? 'hi' : 'cmp'}">${y}</b></div>`;
+    })
+    .join(
+      ''
+    )}</div><p class="small mut pcf">${esc(P.l)} first, then ${esc(Q.l)}. The better figure is bright. Click to swap them.</p>`;
 }

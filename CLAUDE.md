@@ -162,7 +162,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   under `views/`. UI may read and change `S`, but game rules belong in `core`. The squad
   screen's player card (`pickCard` in views/squad.js, `#pcd`) shows the player under the pointer
   or the one picked to move (`S.ui.sw`), pinned above the Continue bar (`--cbh`); hovering
-  redraws only the card, never the buttons.
+  redraws only the card, never the buttons. With a player picked, pointing at another shows the
+  two side by side (`compare`: each in the other's slot, every attribute, the better one bright);
+  Mac only, as an iPad has no hover and its second tap swaps.
 - `css/style.css` the retro look. `index.html` the page shell.
 - `legacy/dugout-v0.4.1.html` the original single-file version, kept for reference only.
 
