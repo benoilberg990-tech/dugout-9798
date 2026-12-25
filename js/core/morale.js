@@ -3,7 +3,7 @@
 // change, p.mq weeks in a row at Very low, p.tq week (wkAbs) before which he won't ask to leave
 // again.
 import { A } from './data.js';
-import { MOR, club, moOf, msg, nm, squad, wkAbs } from './model.js';
+import { MOR, club, isEu, moOf, msg, nm, squad, wkAbs } from './model.js';
 import { clamp } from './rng.js';
 import { S } from './state.js';
 import { key } from './team.js';
@@ -109,6 +109,7 @@ export function moWeek(listAt) {
     if ((p.mq || 0) < MO.ask || (p.tq && now < p.tq)) continue;
     p.tq = now + MO.wait;
     delete p.mq;
+    if (isEu(club(p.c))) continue; // a European club never lists anyone
     if (p.c !== S.hc) {
       listAt(p); // listing costs morale (list); granting the request lifts it instead
       push(p, MO.list + MO.unlist, 'go');

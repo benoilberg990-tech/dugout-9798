@@ -76,6 +76,14 @@ change the golden test on purpose (see CLAUDE.md).
    in: nothing before it was stored. Left for later: a team of the season, manager of the
    season (needs AI managers, with the job market), and records for clubs you've never managed
    beyond matches and fees.
+9. ~~**The European Cup.**~~ Done: the champions of England and of 31 other nations (Scotland,
+   Sweden and Norway from their leagues, 28 fictional nations' clubs with real squads), a seeded
+   first round, two legs a round with away goals, extra time and penalties, a final at a neutral
+   ground in May. The holders defend it. Full matches (commentary, half-time, Match day). The home
+   club keeps the gate; £500k to take part, £250k a round won, £1m more for the cup. A quarter of
+   the nations have a new champion each summer. Their players can be scouted ("European Cup
+   clubs") but not bought or borrowed. Left for later: transfers from abroad, more than one club
+   for the big nations, and a second competition.
 
 ## Smaller improvements
 

@@ -90,7 +90,7 @@ export function lines(e) {
   say(
     0,
     "0'",
-    pick(e.k === 'p' && e.nm === 'Play-off final' ? 'koN' : 'ko', 0)
+    pick((e.k === 'p' && e.nm === 'Play-off final') || e.nm === 'European Cup final' ? 'koN' : 'ko', 0)
       .replace('{H}', H)
       .replace('{A}', A),
     'x'

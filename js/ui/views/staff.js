@@ -29,7 +29,7 @@ function scouts() {
     .map((s, i) => {
       const a = s.as,
         opts = asOpts();
-      const sel = `<label class="small" for="sca${i}">Assignment</label><select id="sca${i}" class="sca" data-i="${i}">${a && a.k === 'p' ? `<option value="" selected>${esc(asText(a))}</option>` : ''}${opts.map(([v, t]) => `<option value="${v}"${a && ((a.k === 'd' && v === `d${a.d}`) || (a.k === 'f' && v === 'f') || (a.k === 'b' && v === `b:${a.lg}:${a.d}`)) ? ' selected' : ''}>Watch ${esc(t)}</option>`).join('')}</select>`;
+      const sel = `<label class="small" for="sca${i}">Assignment</label><select id="sca${i}" class="sca" data-i="${i}">${a && a.k === 'p' ? `<option value="" selected>${esc(asText(a))}</option>` : ''}${opts.map(([v, t]) => `<option value="${v}"${a && ((a.k === 'd' && v === `d${a.d}`) || (a.k === 'f' && v === 'f') || (a.k === 'e' && v === 'e') || (a.k === 'b' && v === `b:${a.lg}:${a.d}`)) ? ' selected' : ''}>Watch ${esc(t)}</option>`).join('')}</select>`;
       return `<div class="scout"><p class="snm">${esc(snm(s))} ${sStars(s.q)}</p><p class="small">Age ${s.ag} · ${money(s.w)} a week · contract to ${to(s.ce)}${finalYear(s) ? ' <span class="tag">Final year</span>' : ''}</p><p class="small mut">${esc(effText('sc', s.q))}</p>${sel}<div class="row">${finalYear(s) ? `<button class="bt" data-a="sren" data-k="sc" data-i="${i}">Renew</button>` : ''}<button class="bt" data-a="ssack" data-k="sc" data-i="${i}">Sack${payOff(s) ? ` (${money(payOff(s))})` : ''}</button></div></div>`;
     })
     .join('');

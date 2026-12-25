@@ -18,7 +18,14 @@ const TABS = [
   ['r', 'Club records'],
   ['c', 'Your career']
 ];
-const KIND = { lg: 'league', l: 'League Cup', c: 'Cup', po: 'play-off' };
+const KIND = {
+  lg: 'league',
+  l: 'League Cup',
+  c: 'Cup',
+  po: 'play-off',
+  e: 'European Cup',
+  ef: 'European Cup final'
+};
 const none = t => `<p class="mut">${t}</p>`;
 const since = () =>
   S.hi && S.hi.length
@@ -45,7 +52,10 @@ function seasons() {
           h.cu[k]
             ? `<p>${CUP[k].n}: <b class="v">${esc(h.cu[k].wn)}</b>${you(h.cu[k].w)}, beating ${esc(h.cu[k].rn)}${you(h.cu[k].r)} in the final.</p>`
             : ''
-        ).join('')
+        ).join('') +
+        (h.cu.e
+          ? `<p>European Cup: <b class="v">${esc(h.cu.e.wn)}</b>${h.cu.e.wf ? '' : you(h.cu.e.w)}, beating ${esc(h.cu.e.rn)}${h.cu.e.rf ? '' : you(h.cu.e.r)} in the final.</p>`
+          : '')
       : '';
     return `<section class="hy"><h3 class="cuph">${season(h.yr)}</h3>${div}${cu}</section>`;
   }).join('');
@@ -54,10 +64,15 @@ function roll() {
   const R = honours();
   if (!R.length) return none(since());
   const nd = Math.max(...R.map(r => r.t.length), 1),
-    cols = [...Array.from({ length: nd }, (_, d) => DIV[d]), ...KEYS.map(k => CUP[k].n)];
+    ek = R.some(r => r.e) ? ['e'] : [], // a European Cup column once an English club has won it
+    cols = [
+      ...Array.from({ length: nd }, (_, d) => DIV[d]),
+      ...KEYS.map(k => CUP[k].n),
+      ...ek.map(() => 'European Cup')
+    ];
   return `<div class="scroll"><table><thead><tr><th>Club</th>${cols.map(c => `<th class="n">${esc(c)}</th>`).join('')}</tr></thead><tbody>${R.map(
     r =>
-      `<tr class="${r.id === S.hc ? 'me' : ''}"><td>${esc(r.n)}</td>${Array.from({ length: nd }, (_, d) => `<td class="n">${r.t[d] || ''}</td>`).join('')}${KEYS.map(k => `<td class="n">${r[k] || ''}</td>`).join('')}</tr>`
+      `<tr class="${r.id === S.hc ? 'me' : ''}"><td>${esc(r.n)}</td>${Array.from({ length: nd }, (_, d) => `<td class="n">${r.t[d] || ''}</td>`).join('')}${[...KEYS, ...ek].map(k => `<td class="n">${r[k] || ''}</td>`).join('')}</tr>`
   ).join(
     ''
   )}</tbody></table></div><p class="small mut">League titles by division, and cups won. ${since()}</p>`;

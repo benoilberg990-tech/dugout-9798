@@ -2,6 +2,7 @@
 // assignment, s.as:
 //   {k: 'd', d, i}  a division: perWk of its clubs a week, in turn (i = the next one)
 //   {k: 'f', i}     free agents, a tenth at a time
+//   {k: 'e', i}     the European Cup's clubs still in it (all of Europe's when it isn't on)
 //   {k: 'p', id, due, back}  one player: a report in week due (wkAbs), then back to 'back'
 // What a scout sees goes into your knowledge (knowledge.js learn) with his judging, so a poor
 // judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
@@ -10,7 +11,8 @@ import { BG, DIV, PN, SC, theDiv } from './data.js';
 import { bgClubs, LGS } from './bg.js';
 import { estR, kOf, learn, mine, potEst, scoutLine } from './knowledge.js';
 import { noDeal } from './market.js';
-import { askOf, bill, byId, club, demand, divs, me, msg, nm, posS, wkAbs } from './model.js';
+import { askOf, bill, byId, club, demand, divs, isEu, me, msg, nm, posS, wkAbs } from './model.js';
+import { euClubs, euOn, natName } from './europe.js';
 import { snm } from './staff.js';
 import { S } from './state.js';
 import { xi } from './team.js';
@@ -22,6 +24,7 @@ export const repWks = q => (q >= SC.wk[0] ? 1 : q >= SC.wk[1] ? 2 : 3);
 export function lgOf(a) {
   if (!a) return null;
   if (a.k === 'b') return a.lg;
+  if (a.k === 'e') return 'EU';
   if (a.k === 'p') {
     const p = byId(a.id),
       c = p && p.c >= 0 ? club(p.c) : null;
@@ -42,6 +45,7 @@ export function asText(a) {
   if (a.k === 'd') return `Watching ${theDiv(a.d)}`;
   if (a.k === 'b') return `Watching the ${BG.lg[a.lg].div[a.d]}`;
   if (a.k === 'f') return 'Watching free agents';
+  if (a.k === 'e') return 'Watching the European Cup clubs';
   const p = byId(a.id),
     n = Math.max(0, a.due - wkAbs());
   return `Watching ${p ? nm(p) : 'a player'}: report ${n ? `in ${n} week${n > 1 ? 's' : ''}` : 'this week'}`;
@@ -54,7 +58,10 @@ export function assign(i, v) {
   const s = (S.sc || [])[i];
   if (!s) return 'No such scout.';
   if (v === 'f') s.as = { k: 'f', i: 0 };
-  else if (String(v).startsWith('b:')) {
+  else if (v === 'e') {
+    if (!euClubs().length) return 'There is no European Cup yet.';
+    s.as = { k: 'e', i: 0 };
+  } else if (String(v).startsWith('b:')) {
     const [, lg, d] = String(v).split(':');
     if (!BG.lg[lg] || !bgClubs(lg, +d).length) return 'No such division.';
     s.as = { k: 'b', lg, d: +d, i: 0 };
@@ -158,7 +165,16 @@ export function gettable(p) {
   return demand(p, c) <= c.wb - bill(S.hc);
 }
 const who = p =>
-  `${nm(p)} (${posS(p)}, ${age(p)}, ${p.c < 0 ? 'free agent' : club(p.c).nm}${p.c >= 0 ? `, about ${money(askOf(p))}` : ''}, wants about ${money(demand(p, me()))} a week)`;
+  p.c >= 0 && isEu(club(p.c))
+    ? `${nm(p)} (${posS(p)}, ${age(p)}, ${club(p.c).nm}, ${natName(club(p.c))}: not for sale to English clubs)`
+    : `${nm(p)} (${posS(p)}, ${age(p)}, ${p.c < 0 ? 'free agent' : club(p.c).nm}${p.c >= 0 ? `, about ${money(askOf(p))}` : ''}, wants about ${money(demand(p, me()))} a week)`;
+// The clubs a European assignment covers: those still in this season's cup, not yours.
+function euWatch() {
+  if (!euOn()) return euClubs();
+  const rd = S.eu.rd[S.eu.rd.length - 1],
+    ids = rd.flatMap(t => (t.w == null ? [t.h, t.a] : [t.w])).filter(id => id !== S.hc);
+  return ids.map(club);
+}
 
 // The players a league assignment covers this week (and moves it on).
 function watch(a) {
@@ -170,9 +186,13 @@ function watch(a) {
     a.i += n;
     return out;
   }
-  const cs = (a.k === 'b' ? bgClubs(a.lg, a.d) : S.cl.filter(c => c.d === a.d && c.id !== S.hc)).sort(
-    (x, y) => x.id - y.id
-  );
+  const cs = (
+    a.k === 'e'
+      ? euWatch()
+      : a.k === 'b'
+        ? bgClubs(a.lg, a.d)
+        : S.cl.filter(c => c.d === a.d && c.id !== S.hc)
+  ).sort((x, y) => x.id - y.id);
   if (!cs.length) return [];
   const pick = [];
   for (let k = 0; k < Math.min(SC.perWk, cs.length); k++) pick.push(cs[(a.i + k) % cs.length]);
@@ -257,5 +277,6 @@ function recommend(W) {
 export const asOpts = () => [
   ...divs().map(d => [`d${d}`, DIV[d]]),
   ['f', 'Free agents'],
+  ...(euClubs().length ? [['e', 'European Cup clubs']] : []),
   ...(S.bg ? LGS.flatMap(lg => BG.lg[lg].div.map((n, d) => [`b:${lg}:${d}`, n])) : [])
 ];

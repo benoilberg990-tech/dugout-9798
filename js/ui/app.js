@@ -643,7 +643,7 @@ document.addEventListener('click', e => {
       render();
       break;
     case 'tdiv':
-      S.ui.td = /^([clh]|b:\w+:\d+)$/.test(b.dataset.d) ? b.dataset.d : +b.dataset.d;
+      S.ui.td = /^([clhe]|b:\w+:\d+)$/.test(b.dataset.d) ? b.dataset.d : +b.dataset.d;
       render();
       break;
     case 'hy':

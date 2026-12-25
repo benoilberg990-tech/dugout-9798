@@ -43,6 +43,7 @@ import { cardSummer } from './cards.js';
 import { moWeek } from './morale.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
+import { euDue, euG, euIntro, euLines, euNext, euQual, euSummer, startEu } from './europe.js';
 import {
   CUP,
   cupDue,
@@ -80,6 +81,8 @@ export function upNext() {
   if (S.over || S.hc < 0 || (S.wk >= END && !S.hw)) return null;
   const w = S.hw ? S.wk : S.wk + 1;
   if (!S.hw) {
+    const en = euNext();
+    if (en && en.wk === w) return { k: 'e', h: en.h, a: en.a, o: en.o, t: midweek(w), lab: en.lab };
     const cn = myNext();
     if (cn && cn.wk === w) {
       const [h, a] = venue(cn.t);
@@ -174,8 +177,10 @@ function* weekG(o) {
   fixSel();
   S.wk++;
   if (S.wk === 4) autoSpon();
-  // Midweek cup ties first; anyone hurt in them misses Saturday.
-  if (yield* cupG()) {
+  // Midweek cup ties first (European or English: they never share a week); anyone hurt in them
+  // misses Saturday.
+  const eu = yield* euG();
+  if ((yield* cupG()) || eu) {
     recover(3); // Wednesday to Saturday
     endWeek();
     planWeek();
@@ -220,7 +225,7 @@ function* restG() {
   bgWeek(mw ? rd : -1);
   // Condition back up to the next match day: Wednesday if cup ties are due next week (the rest
   // comes after them), otherwise next Saturday.
-  recover(cupDue(S.wk + 1) ? 4 : 7);
+  recover(cupDue(S.wk + 1) || euDue(S.wk + 1) ? 4 : 7);
   endWeek();
   heal();
   moWeek(listAt);
@@ -334,7 +339,7 @@ export function review() {
     'Season review',
     `${c.nm} finished ${ord(pos)} in ${theDiv(c.d)}.\nThe board's target was: ${S.tgtT}. ${metT(pos, pro) ? 'They are pleased.' : 'They are disappointed.'}\nThere are no gates or TV money over the summer. If nothing changes, the bank balance will be about ${money(fcast())} when the new season starts (overdraft limit ${money(-od(c))}).${pro ? `\nPROMOTED to ${theDiv(c.d - 1)}${pos > 2 ? ' through the play-offs' : ''}!` : c.d > 0 && pos <= 6 ? '\nBeaten in the play-offs.' : ''}${c.d < LAST && pos >= 18 ? `\nRelegated to ${DIV[c.d + 1]}.` : ''}\nChampions: ${divs()
       .map(d => `${standings(d)[0].nm} (${DIV[d]})`)
-      .join(', ')}.${cupLines()
+      .join(', ')}.${[...cupLines(), ...euLines()]
       .map(l => '\n' + l)
       .join(
         ''
@@ -405,6 +410,7 @@ export function budgets(c) {
   c.tb = c.bal > 0 ? roundFee(c.bal * (c.id === S.hc ? 0.45 : 0.5)) : 0;
 }
 export function rollover() {
+  const eq = euQual(); // the champions, before the tables are cleared
   // Older saves: Division Two is formed now, from 20 new clubs. They haven't played, so they're
   // ranked by reputation and the three strongest are elected to Division One.
   const fresh = !S.cl.some(x => x.d === LAST);
@@ -595,6 +601,7 @@ export function rollover() {
         `${andList(sc)}: their leagues are now followed too, 14 clubs each with no promotion or relegation. Their players are cheap and you know a little about them; a scout there costs more and takes a week longer.`
       );
   }
+  euSummer(notes); // after the leagues, so an older save's Scottish clubs keep their usual ids
   const fr = S.pl.filter(p => p.c < 0).sort((a, b) => b.r - a.r);
   if (fr.length > 110) {
     const cut = new Set(fr.slice(110).map(p => p.id));
@@ -638,6 +645,7 @@ export function rollover() {
   S.cm = [];
   genFx();
   startCups();
+  startEu(eq);
   clearKC();
   setTarget();
   if (S.conf <= 0) {
@@ -664,6 +672,7 @@ export function rollover() {
   );
   const wid = S.mid;
   cupIntro();
+  euIntro();
   S.ui.open = wid;
 }
 export const DEV = { games: 15, pt: 1.15 };
@@ -747,6 +756,7 @@ export function startCareer(cid, name, mode = 'classic') {
   S.ui.td = c.d;
   const wid = S.mid;
   cupIntro();
+  euIntro(true);
   S.ui.v = 'inbox';
   S.ui.open = wid;
 }

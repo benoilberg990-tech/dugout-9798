@@ -6,7 +6,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 ## Commands
 
 - `npm start` - play locally at http://localhost:8080 (modules don't load from `file://`)
-- `npm test` - lint, then unit, balance and golden tests (about 45 seconds; the balance test alone
+- `npm test` - lint, then unit, balance and golden tests (about two minutes; the balance test alone
   plays eight seasons). Run after every change.
 - `npm run test:ui` - browser smoke test through every screen. Run before pushing UI changes.
   First time: `npx playwright install chromium`.
@@ -184,6 +184,23 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     week 29), then breaks until the summer. Older saves gain whichever leagues they lack at
     their next summer (`missing()`, `genBg(lgs)` in `rollover`). `NOGO` (data.js) lists real
     footballers' names that `pname` never puts together.
+  - `europe.js` the European Cup (`EU` in data.js): 32 clubs, one a nation. Its 28 foreign clubs
+    are background clubs of the pseudo-league `'EU'` (`isEu(c)`, `c.n` the nation code; `genEu`),
+    outside `LGS`, so they have no fixtures, table or scouting division of their own; England's
+    champions (`euQual`, read at the top of `rollover`), the holders and the champions of the
+    background leagues join them (`startEu`, after `startCups`). Seeded draw on `coef` (`pairUp`;
+    no two clubs of a nation together before the semi-finals). Weeks `EU.wk` (clear of both cups
+    and their replays): two legs a round (`euG`, yours last, yields at half-time like `cupG`; the
+    second leg passes `lv` and `aw` to `playG` for away goals, which count in extra time too), the
+    final at a neutral ground in week `END`. `euDue(w)` for recovery, `euNext()` for `upNext`.
+    Money: the home club keeps the whole gate (`cup.eu`; a foreign home crowd is `att0`, no gate),
+    `EU.pz` to take part, `EU.rd` a round won, `EU.win` for the cup, booked as `S.f.eu`; reputation
+    and board confidence per round won. Foreign clubs have no money: `noDeal` refuses their players
+    ("transfers from abroad aren't open yet"), `noLoan`, `aiBuy`, `moWeek` and the transfer search
+    skip them. Each summer `euSummer` gives a nation a new champion with chance `EU.new` (the old
+    club's players are removed, never free agents) or, in an older save, creates the clubs.
+    History: `S.hi[].cu.e` (`wf`/`rf` mark a foreign winner or runner-up), `e` in the roll of
+    honour for English winners. Scout assignment `{k: 'e'}` watches the clubs still in it.
   - `history.js` history: `seasonRecord` (from `review` at `END`, once a season) writes `S.hi`:
     each division's champions, runners-up, promoted (play-off winner marked) and relegated clubs,
     the cup finals, the awards (`HI`: player of the season, best average league rating at 20+
@@ -314,6 +331,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
   `S.hi` past seasons (see history.js; missing = an older save, told once with `S.hin`), `S.cr`
   club records by club id and `S.crs` the season they began (missing = none yet).
+  `S.eu` this season's European Cup `{yr, rd: [ties a round, the final last], w, hd: holders, q:
+  entrants}`, ties `{h: home in the first leg, a, r: [{h, hg, ag, et, pen, wk, g}], w}` (missing =
+  an older save, until its summer); `S.f.eu` its gates and prizes.
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

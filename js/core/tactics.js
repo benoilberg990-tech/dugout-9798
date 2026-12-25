@@ -34,7 +34,9 @@ export function planWeek() {
     }
 }
 // The rating a club is expected to field: the AI's best shape, or your actual team.
-const strOf = cid => (cid === S.hc ? lineup(cid).str : weekXI(cid, fmOf(club(cid))).str);
+// A club outside the week's cache (a European one) picks its best eleven there and then.
+const strOf = cid =>
+  cid === S.hc ? lineup(cid).str : (weekXI(cid, fmOf(club(cid))) || bestXI(pool(cid), fmOf(club(cid)))).str;
 // Mentality from the strength gap (home advantage included). The threshold varies a little by
 // club and round, so the AI is not perfectly predictable.
 export const AIT = { t: 1.5, j: 0.6 };

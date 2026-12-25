@@ -7,7 +7,19 @@ import { S, setS } from '../js/core/state.js';
 import { BG } from '../js/core/data.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, rollover, startCareer } from '../js/core/season.js';
-import { askOf, club, demand, me, priceWhy, scoutW, squad, tier, value, wkAbs } from '../js/core/model.js';
+import {
+  askOf,
+  club,
+  demand,
+  isEu,
+  me,
+  priceWhy,
+  scoutW,
+  squad,
+  tier,
+  value,
+  wkAbs
+} from '../js/core/model.js';
 import { attrT, kOf } from '../js/core/knowledge.js';
 import { bgTable, bgDiv } from '../js/core/bg.js';
 import { noLoan } from '../js/core/loan.js';
@@ -156,10 +168,10 @@ test('older saves gain the Scottish leagues at their next summer', () => {
   S.wk = 44;
   S.conf = 100;
   rollover();
-  assert.equal(S.bg.length, 68);
+  assert.equal(S.bg.filter(c => !isEu(c)).length, 68);
   assert.ok(S.msg.some(m => /Scottish football/.test(m.b)));
   assert.ok(S.msg.some(m => /Sweden and Norway: their leagues are now followed too/.test(m.b)));
-  assert.equal(S.pl.filter(p => p.c >= BG.base).length, 68 * 24);
+  assert.equal(S.pl.filter(p => p.c >= BG.base && !isEu(club(p.c))).length, 68 * 24);
   assert.ok(wkAbs() > 0);
 });
 
@@ -209,7 +221,7 @@ test('no leaks: scrambling unknown Scottish players changes nothing on screen', 
 // Sweden and Norway (step 4b): one division of fourteen each, no promotion or relegation, a block
 // of rounds from the first English round to week 29, then a break until the summer.
 test('Sweden and Norway: fourteen clubs each, one division, Division Two money, a quarter known', () => {
-  assert.equal(S.bg.length, 68);
+  assert.equal(S.bg.filter(c => !isEu(c)).length, 68);
   for (const lg of NS) {
     const L2 = BG.lg[lg],
       cs = ofLg(lg);
@@ -287,5 +299,5 @@ test('a save that already has Scotland gains only Sweden and Norway at the summe
   for (const lg of NS) assert.equal(ofLg(lg).length, 14);
   assert.ok(!S.msg.some(m => /Scottish football/.test(m.b)), 'no second Scotland note');
   assert.ok(S.msg.some(m => /Sweden and Norway/.test(m.b)));
-  assert.equal(new Set(S.bg.map(c => c.id)).size, 68, 'ids unique');
+  assert.equal(new Set(S.bg.map(c => c.id)).size, S.bg.length, 'ids unique');
 });

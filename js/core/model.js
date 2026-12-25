@@ -65,6 +65,8 @@ function ix() {
 export const squad = cid => (ix().by.get(cid) || []).slice();
 // A background club (bg.js): in a league you can't play in.
 export const isBg = c => !!c && !!c.lg;
+// A European Cup club (europe.js): no fixtures, no transfers, no loans.
+export const isEu = c => !!c && c.lg === 'EU';
 // The English division a club's money and standing compare with: its own for English clubs; for
 // a background club, its league's fixed tier, or else by reputation (Premier from 12, Division
 // One from 6.5).

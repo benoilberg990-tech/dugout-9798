@@ -11,15 +11,17 @@ import { S } from './state.js';
 import { pickFm, xi } from './team.js';
 import { genPlayer, TPL, START as XI0 } from './world.js';
 
-export const LGS = Object.keys(BG.lg);
+// The leagues (the European clubs, BG.lg.EU, are kept in S.bg too but are no league).
+export const LGS = Object.keys(BG.lg).filter(lg => !BG.lg[lg].eu);
 export const bgClubs = (lg, d) => (S.bg || []).filter(c => c.lg === lg && (d == null || c.d === d));
 export const bgDiv = c => BG.lg[c.lg].div[c.d];
 // A league's divisions, top first.
 export const bgDivs = lg => BG.lg[lg].div.map((n, d) => d);
 
-function nat(L) {
+function nat(L, home = L.home) {
   const u = rnd();
-  if (u < L.nat) return L.home;
+  if (u < L.nat) return home;
+  if (L.eu) return pick(FOREIGN); // a European champion's few foreigners
   const v = (u - L.nat) / (1 - L.nat);
   return v < 0.45 ? 'ENG' : v < 0.7 ? 'IRL' : pick(FOREIGN);
 }
@@ -32,7 +34,7 @@ const wageAt = (p, c) => r50(Math.max(150, wageFor(kr(p)) * DM[tier(c)] * (0.8 +
 // A player for background club c: q his standard, ag his age.
 function bgPlayer(c, pos, q, ag) {
   const L = BG.lg[c.lg],
-    p = genPlayer(pos, q, ag, nat(L));
+    p = genPlayer(pos, q, ag, nat(L, c.n || L.home));
   underRate(p, L);
   setC(p, c.id);
   p.w = wageAt(p, c);
@@ -40,7 +42,7 @@ function bgPlayer(c, pos, q, ag) {
   return p;
 }
 const qOf = c => 5 + c.rep * 0.58;
-function bgSquad(c) {
+export function bgSquad(c) {
   const cnt = {};
   for (const pos of TPL) {
     cnt[pos] = (cnt[pos] || 0) + 1;

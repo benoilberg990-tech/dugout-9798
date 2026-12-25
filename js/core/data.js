@@ -1353,3 +1353,231 @@ export const NOGO = new Set([
   'Dag Pedersen'
 ]);
 export const FOREIGN = ['BRA', 'NED', 'NOR', 'FRA', 'ITA', 'NGA', 'DEN'];
+
+// ---- The European Cup (europe.js) ----
+// Name pools for the nations of Europe, added to NAT (some shared where the language is):
+// [code, nation, first names, surnames]; an existing nation's lists are extended.
+const W2 = s => s.split(' ');
+for (const [k, n, f, l] of [
+  [
+    'ITA',
+    'Italy',
+    'Marco Luca Andrea Paolo Stefano Roberto Fabio Massimo Alessandro Davide Simone Giuseppe Antonio Francesco Daniele Matteo Riccardo Gianluca Claudio Enrico Lorenzo Federico Salvatore Vincenzo Giorgio Emiliano Nicola Pietro',
+    'Rossi Bianchi Colombo Ricci Marino Greco Bruno Gallo Conti Costa Giordano Mancini Lombardi Moretti Barbieri Fontana Santoro Mariani Rinaldi Caruso Ferrara Galli Martini Leone Longo Gentile Martinelli Vitale Serra Coppola Villa Cattaneo Pellegrini Palumbo Sanna Fabbri Orlando Ferri'
+  ],
+  [
+    'FRA',
+    'France',
+    'Laurent Christophe Stephane Frederic Nicolas Olivier Sebastien Pascal Philippe Eric Thierry Patrice Jerome Cedric Franck Lionel Gregory Mickael Julien Fabrice Bruno Didier Alain Vincent Sylvain Jean Emmanuel David',
+    'Martin Bernard Dubois Durand Lefebvre Leroy Moreau Simon Laurent Michel Roux Fournier Girard Bonnet Dupont Lambert Fontaine Rousseau Vincent Faure Andre Mercier Blanc Guerin Boyer Garnier Chevalier Francois Legrand Gauthier Perrin Robin Clement Morin Nicolas Henry Roussel Mathieu'
+  ],
+  [
+    'NED',
+    'Netherlands',
+    'Jan Pieter Kees Ruud Marco Frank Ronald Erwin Arjan Edwin Patrick Bert Wim Johan Henk Gerard Dennis Michel Richard Jeroen Martijn Bas Robin Sander Wouter Remco Danny Jaap',
+    'Jansen Bakker Visser Smit Meijer Mulder Bos Vos Peters Hendriks Dekker Brouwer Dijkstra Smits Kok Jacobs Vermeulen Willems Hoekstra Koster Prins Huisman Peeters Timmermans Kuipers Postma Wouters Verhoeven Bosman Kramer Veenstra Zwart Schouten Blom Hermans Wijnands'
+  ],
+  [
+    'DEN',
+    'Denmark',
+    'Lars Jesper Henrik Morten Soren Michael Peter Thomas Jens Brian Allan Kim Rene Jan Bjarne Claus Torben Flemming Per Kasper Martin Mads Niels Steen Ole Anders Jacob Rasmus',
+    'Jensen Nielsen Hansen Pedersen Andersen Christensen Larsen Sorensen Rasmussen Jorgensen Petersen Madsen Kristensen Olsen Thomsen Christiansen Poulsen Johansen Mortensen Knudsen Jakobsen Mikkelsen Frederiksen Laursen Henriksen Lund Eriksen Holm Clausen Simonsen Svendsen Andreasen Iversen Jeppesen Vestergaard Bach'
+  ],
+  [
+    'ESP',
+    'Spain',
+    'Javier Carlos Sergio David Alberto Raul Miguel Jose Antonio Jorge Pablo Ivan Ruben Oscar Alvaro Diego Daniel Fernando Manuel Rafael Victor Juan Luis Ignacio Andres Francisco Enrique Roberto',
+    'Garcia Martinez Lopez Sanchez Perez Gomez Martin Jimenez Ruiz Hernandez Diaz Moreno Alvarez Romero Alonso Gutierrez Navarro Torres Dominguez Vazquez Ramos Gil Ramirez Serrano Blanco Molina Morales Suarez Ortega Delgado Castro Ortiz Rubio Marin Sanz Iglesias Medina Garrido Cortes Castillo'
+  ],
+  [
+    'POR',
+    'Portugal',
+    'Joao Pedro Rui Nuno Paulo Miguel Ricardo Jorge Bruno Hugo Tiago Luis Sergio Andre Fernando Carlos Vitor Antonio Filipe Helder Fabio Marco Diogo Rafael Jose Manuel',
+    'Silva Santos Ferreira Pereira Oliveira Costa Rodrigues Martins Sousa Fernandes Goncalves Gomes Lopes Marques Alves Almeida Ribeiro Pinto Carvalho Teixeira Moreira Correia Mendes Nunes Soares Vieira Monteiro Cardoso Rocha Neves Coelho Cruz Cunha Pires Ramos Reis Simoes Antunes Matos'
+  ],
+  [
+    'GER',
+    'Germany',
+    'Thomas Michael Andreas Stefan Frank Markus Jens Jurgen Uwe Dirk Holger Karsten Oliver Christian Martin Peter Ralf Sven Torsten Bernd Matthias Jorg Marco Carsten Heiko Rene Daniel Florian',
+    'Muller Schmidt Schneider Fischer Weber Meyer Wagner Becker Schulz Hoffmann Koch Bauer Richter Klein Wolf Schroder Neumann Schwarz Zimmermann Braun Kruger Hofmann Hartmann Lange Schmitt Werner Krause Meier Lehmann Kohler Herrmann Konig Walter Mayer Huber Kaiser Fuchs Peters Lang Scholz Moller Weiss Jung Hahn Vogel Keller Berger Winkler Roth Beck Lorenz Baumann'
+  ],
+  [
+    'GRE',
+    'Greece',
+    'Giorgos Dimitris Nikos Kostas Giannis Christos Vasilis Thanasis Panagiotis Michalis Stelios Sotiris Theodoros Stavros Antonis Manolis Petros Spyros Alexandros Lefteris Andreas Marios Takis Grigoris Ilias Angelos',
+    'Papadopoulos Georgiou Nikolaidis Konstantinou Dimitriou Papageorgiou Ioannou Vlachos Karagiannis Antoniou Christodoulou Oikonomou Makris Pappas Alexiou Michailidis Theodorou Athanasiou Kyriakou Papadakis Stavrou Panagiotou Angelopoulos Vasileiou Kostopoulos Galanis Petridis Karras Sotiriou Markou Lambrou Charalambous Demetriou Savva Andreou'
+  ],
+  [
+    'TUR',
+    'Turkey',
+    'Mehmet Ahmet Mustafa Hakan Emre Murat Serkan Tolga Ogun Ali Hasan Huseyin Ibrahim Kemal Okan Ozan Selcuk Tayfun Umit Volkan Yusuf Burak Cem Erkan Ilker Levent Orhan Suat',
+    'Yilmaz Kaya Demir Sahin Celik Yildiz Yildirim Ozturk Aydin Ozdemir Arslan Dogan Kilic Aslan Cetin Kara Koc Kurt Ozkan Simsek Polat Ozcan Korkmaz Cakir Yavuz Can Acar Sen Aktas Guler Bulut Keskin Unal Turan Gunes Kaplan Tekin Bozkurt Ucar'
+  ],
+  [
+    'RUS',
+    'Russia',
+    'Sergei Aleksandr Dmitri Andrei Vladimir Igor Oleg Yuri Viktor Nikolai Mikhail Pavel Alexei Valeri Konstantin Roman Denis Maxim Vitali Yevgeni Anatoli Boris Ivan Stanislav Gennadi Vadim Ruslan Artyom',
+    'Ivanov Smirnov Kuznetsov Popov Vasiliev Petrov Sokolov Mikhailov Novikov Fedorov Morozov Volkov Alekseev Lebedev Semenov Egorov Pavlov Kozlov Stepanov Nikolaev Orlov Andreev Makarov Nikitin Zakharov Zaitsev Soloviev Borisov Yakovlev Grigoriev Romanov Vorobiev Sergeev Frolov Gusev Kiselev Ilyin Titov Belov Baranov Kovalenko Bondarenko Tkachenko Kravchenko Boyko Melnyk'
+  ],
+  [
+    'POL',
+    'Poland',
+    'Piotr Krzysztof Tomasz Pawel Marcin Michal Grzegorz Jacek Andrzej Marek Rafal Dariusz Mariusz Jaroslaw Wojciech Adam Lukasz Kamil Slawomir Artur Maciej Tadeusz Zbigniew Bartosz Henryk Ryszard',
+    'Nowak Kowalski Wisniewski Wojcik Kowalczyk Kaminski Zielinski Szymanski Wozniak Dabrowski Kozlowski Jankowski Mazur Kwiatkowski Krawczyk Piotrowski Grabowski Nowakowski Pawlowski Michalski Nowicki Adamczyk Zajac Wieczorek Jablonski Krol Majewski Olszewski Jaworski Wrobel Malinowski Pawlak Witkowski Walczak Stepien Gorski Rutkowski Michalak Sikora Baran'
+  ],
+  [
+    'CZE',
+    'Czech Republic',
+    'Petr Jan Pavel Martin Tomas Jiri Josef Miroslav Karel Radek Vladimir Zdenek Lubos Marek Michal Roman Jaroslav David Milan Vratislav Patrik Ladislav Libor Stanislav Ales Rostislav',
+    'Novak Svoboda Novotny Dvorak Cerny Prochazka Kucera Vesely Horak Nemec Pokorny Marek Pospisil Hajek Jelinek Kral Ruzicka Benes Fiala Sedlacek Dolezal Zeman Kolar Navratil Cermak Vanek Urban Blaha Kriz Kovar Bartos Vlcek Polak Musil Kopecky Simek Konecny Maly Holub Stastny'
+  ],
+  [
+    'HUN',
+    'Hungary',
+    'Laszlo Zoltan Istvan Gabor Attila Tamas Peter Sandor Ferenc Jozsef Janos Tibor Csaba Gyorgy Imre Balazs Krisztian Zsolt Norbert Akos Szabolcs Bela Lajos Mihaly Miklos Andras',
+    'Nagy Kovacs Toth Szabo Horvath Varga Kiss Molnar Nemeth Farkas Balogh Papp Takacs Juhasz Lakatos Meszaros Olah Simon Racz Fekete Szilagyi Torok Feher Balazs Gal Kis Szucs Kocsis Pinter Fodor Szalai Sipos Magyar Lukacs Gulyas Biro Kiraly Katona Laszlo'
+  ],
+  [
+    'ROM',
+    'Romania',
+    'Ion Gheorghe Constantin Florin Adrian Marius Daniel Bogdan Cristian Dan Gabriel Ionut Mihai Nicolae Sorin Valentin Viorel Catalin Dorin Lucian Ovidiu Razvan Cosmin Iulian Alin Vasile',
+    'Popescu Ionescu Popa Pop Radu Dumitru Stan Stoica Gheorghe Matei Ciobanu Rusu Munteanu Constantin Serban Moldovan Florea Dinu Lazar Mihai Marin Toma Barbu Tudor Neagu Nistor Ene Sandu Dobre Ilie Cristea Dragomir Nedelcu Mocanu Vasile Oprea Enache Preda Lungu Diaconu'
+  ],
+  [
+    'YUG',
+    'Yugoslavia',
+    'Dragan Zoran Goran Milan Nenad Dejan Branko Vladimir Slobodan Predrag Zeljko Ivica Mladen Darko Igor Marko Nikola Sasa Aleksandar Miroslav Bojan Srdjan Davor Robert Tomislav Damir Mario Josip',
+    'Jovanovic Petrovic Nikolic Markovic Djordjevic Stojanovic Ilic Pavlovic Milosevic Popovic Kovacevic Babic Maric Horvat Knezevic Juric Kovac Vukovic Matic Tomic Savic Lukic Bozic Simic Radovic Zivkovic Todorovic Mitrovic Kostic Vasic Peric Lazic Filipovic Blazevic Grgic Pavic Rakic Zoric'
+  ],
+  [
+    'FIN',
+    'Finland',
+    'Mika Jari Juha Timo Kari Petri Sami Jukka Pasi Marko Janne Antti Ville Harri Ari Mikko Tommi Jani Teemu Hannu Kimmo Markku Pekka Toni Jussi Joonas',
+    'Korhonen Virtanen Makinen Nieminen Makela Hamalainen Laine Heikkinen Koskinen Jarvinen Lehtonen Lehtinen Saarinen Salminen Heinonen Niemi Heikkila Kinnunen Salonen Turunen Salo Laitinen Tuominen Rantanen Karjalainen Jokinen Mattila Savolainen Lahtinen Ahonen Hirvonen Leinonen Miettinen Lindholm Aaltonen Kallio Peltonen Lindberg Hakala'
+  ],
+  [
+    'ISR',
+    'Israel',
+    'Avi Yossi Eyal Moshe David Haim Itzik Ronen Alon Amir Gal Nir Shay Tal Roni Dudu Eli Yaniv Oren Guy Ofer Uri Lior Ran Idan Asaf',
+    'Cohen Levi Mizrahi Peretz Biton Dahan Avraham Friedman Malka Azoulay Katz Yosef Amar Ohana Hadad Gabay Shapiro Levy Ashkenazi Golan Sasson Elkayam Revivo Barda Zohar Nahum Ezra Shalom Atar Kalfon Turgeman Saban Abergel Ganon'
+  ],
+  [
+    'ISL',
+    'Iceland',
+    'Jon Gudmundur Sigurdur Gunnar Olafur Einar Kristjan Magnus Helgi Bjarni Arnar Thorvaldur Haukur Petur Runar Steinar Birkir Hermann Arnor Baldur Hjalti Atli Kari Egill',
+    'Gudmundsson Jonsson Sigurdsson Gunnarsson Olafsson Einarsson Kristjansson Magnusson Stefansson Johannsson Bjornsson Arnason Helgason Petursson Thorsson Halldorsson Ragnarsson Karlsson Fridriksson Jonasson Sveinsson Hauksson Valsson Eggertsson Bergsson Gislason Hilmarsson Steinsson Thordarson'
+  ]
+]) {
+  const o = NAT[k];
+  if (o) {
+    o[1] = [...new Set([...o[1], ...W2(f)])];
+    o[2] = [...new Set([...o[2], ...W2(l)])];
+  } else NAT[k] = [n, W2(f), W2(l)];
+}
+// Nations sharing another's names: [code, nation, the pool it uses].
+for (const [k, n, from, from2] of [
+  ['BEL', 'Belgium', 'NED', 'FRA'],
+  ['AUT', 'Austria', 'GER'],
+  ['SUI', 'Switzerland', 'GER', 'FRA'],
+  ['UKR', 'Ukraine', 'RUS'],
+  ['BUL', 'Bulgaria', 'RUS'],
+  ['SVK', 'Slovakia', 'CZE'],
+  ['CRO', 'Croatia', 'YUG'],
+  ['CYP', 'Cyprus', 'GRE'],
+  ['NIR', 'Northern Ireland', 'IRL', 'SCO']
+]) {
+  const a = NAT[from],
+    b = from2 ? NAT[from2] : [0, [], []];
+  NAT[k] = [n, [...new Set([...a[1], ...b[1]])], [...new Set([...a[2], ...b[2]])]];
+}
+// EU: the European Cup. One club a nation: England's champions (and the holders, if English and
+// not champions), Scotland's, Sweden's and Norway's from their leagues, and a fictional
+// champion for each nation in na: [code, strength band [hi, lo] of its club's reputation, club
+// names]. coef: the nation's standing for seeding (England 20, Scotland 14, Sweden and Norway 9).
+// Each summer a nation's club gives way to a new one (new: the chance). The rounds: two legs in
+// weeks wk[2i] and wk[2i + 1] (first round, second round, quarter-finals, semi-finals), the final
+// in wk[8] at a neutral ground; away goals count, in extra time too, then penalties. Money: gates
+// to the home club at att times a league crowd, pz for taking part, rd for each round won, win
+// for the final. base: the clubs' ids (from S.bg's start, after the leagues').
+export const EU = {
+  n: 32,
+  wk: [9, 11, 14, 17, 34, 37, 40, 42, 44],
+  att: [1.05, 1.1, 1.2, 1.3, 1.4],
+  pz: 5e5,
+  rd: 25e4,
+  win: 1e6,
+  rep: 0.3, // reputation for each round won
+  conf: 3, // board confidence for each round won
+  new: 0.25,
+  kn: 5, // your knowledge of their players before scouting
+  travel: 1000, // a scout's weekly travel cost
+  coef: { ENG: 20, SCO: 14, SWE: 9, NOR: 9 },
+  na: [
+    [
+      'ITA',
+      [19.5, 18],
+      19.5,
+      ['AC Valdorno', 'Sportiva Castelrosso', 'US Montebruno', 'AS Arvenna', 'Calvari Calcio']
+    ],
+    [
+      'ESP',
+      [19.5, 18],
+      19.5,
+      ['Real Villaseca', 'Atletico Montoro', 'CD Arbesa', 'Union Torrebaja', 'Sporting Alcobre']
+    ],
+    [
+      'GER',
+      [19, 17.5],
+      19,
+      ['SV Rheinhaven', 'FC Eldorf', 'Borussia Kaltenbach', 'Eintracht Wesserburg', 'VfB Hohenmark']
+    ],
+    [
+      'FRA',
+      [18, 16],
+      17,
+      ['Olympique Valmont', 'AS Saint-Arlois', 'FC Montrevel', 'Stade Bellenac', 'RC Lorvaux']
+    ],
+    ['NED', [18, 16], 17, ['SC Veendijk', 'FC Oosterhaven', 'Sparta Lindewaard', 'VV Zuidmeer']],
+    ['POR', [18, 16], 16.5, ['Sporting Valverde', 'FC Alcarve', 'Uniao Montemar', 'Academica Ribeira']],
+    ['BEL', [16, 14], 15, ['KV Oostbrugge', 'RFC Varenne', 'Club Lierkem', 'KSV Wavrelle']],
+    ['RUS', [16, 14], 15, ['Lokomotiv Severny', 'Zvezda Ural', 'Krylia Volgi', 'Dinamo Kamensk']],
+    ['TUR', [15.5, 13.5], 14.5, ['Yesilkoyspor', 'Marmaraspor', 'Anadolu Gencler', 'Egespor']],
+    ['GRE', [15.5, 13.5], 14.5, ['Pankyriakos', 'Aris Messinia', 'Ethnikos Larissos', 'Apollon Kerkyra']],
+    ['UKR', [15.5, 13.5], 14, ['Zoria Pivden', 'Avangard Kryvets', 'Khimik Zaporizka']],
+    ['CZE', [15, 13], 14, ['Bohemia Brodek', 'Slavoj Kralice', 'Dukla Tabory', 'Viktoria Melnice']],
+    ['YUG', [15, 13], 13.5, ['Radnicki Morava', 'Sloga Dunav', 'Proleter Sumadija']],
+    ['DEN', [14.5, 12.5], 13.5, ['Havnby BK', 'FC Norrevang', 'Ostrup IF', 'Aalholm BK']],
+    ['AUT', [14.5, 12.5], 13, ['SK Innwald', 'Austria Rennfeld', 'FC Salzbrunn']],
+    ['SUI', [14, 12], 12.5, ['FC Aarwil', 'FC Lemanne', 'BSC Reussberg']],
+    ['ROM', [14, 12], 12.5, ['Progresul Arges', 'Universitatea Banat', 'Sportul Dobrogea']],
+    ['CRO', [13.5, 11.5], 12, ['NK Adria', 'NK Slavonija', 'NK Kvarner']],
+    ['BUL', [13, 11], 11.5, ['Spartak Rodopi', 'Chernomorets Varnenski', 'Rila Sofia']],
+    ['POL', [13, 11], 11.5, ['Warta Siedlin', 'Pogon Borowa', 'Stal Lubiewo']],
+    ['HUN', [12.5, 10.5], 11, ['Pannonia FC', 'Balaton SC', 'Tiszavarosi TE']],
+    ['SVK', [12, 10], 10.5, ['Inter Tatry', 'Slovan Hornik', 'Spartak Povazie']],
+    ['ISR', [12, 10], 10.5, ['Maccabi Yarden', 'Hapoel Kinneret', 'Beitar Negev']],
+    ['CYP', [10.5, 8.5], 9, ['Ethnikos Troodos', 'Apollon Akamas', 'AE Kition']],
+    ['FIN', [10.5, 8.5], 9, ['FC Saimaa', 'PK Karelia', 'IFK Pohjola']],
+    ['IRL', [9.5, 7.5], 8, ['Liffey Rovers', 'Shannon Athletic', "St Kieran's", 'Ballymore Celtic']],
+    ['NIR', [9, 7], 7.5, ['Lagan Athletic', 'Mourne United', 'Antrim Rangers']],
+    ['ISL', [8.5, 6.5], 7, ['UMF Hekla', 'IF Esja', 'KF Snaefell']]
+  ]
+};
+// The European clubs live in S.bg as a league of their own ('EU', one division), kept out of
+// LGS (bg.js) so it has no fixtures, table, scouting division or transfer market.
+BG.lg.EU = {
+  nm: 'Europe',
+  div: ['European Cup'],
+  eu: true,
+  n: 0,
+  up: 0,
+  off: [],
+  rep: [[20, 6]],
+  nat: 0.85,
+  under: 0.5,
+  gem: 2,
+  close: 0.2,
+  kn: [EU.kn],
+  travel: EU.travel,
+  slow: 1
+};
