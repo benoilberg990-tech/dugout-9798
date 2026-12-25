@@ -1217,3 +1217,36 @@ tr.nxt td {
 .pca .at b {
   font-size: 15px;
 }
+/* Two players side by side on the card (compare in views/squad.js). */
+.pcc {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 18px;
+}
+.pcc .pch {
+  margin-bottom: 4px;
+}
+.pcc .pcn {
+  font-size: 16px;
+}
+.pcs {
+  margin: 2px 0;
+  font-size: 14px;
+}
+.pcx {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.pcx .at b {
+  min-width: 2ch;
+  text-align: right;
+}
+.pcx .at span {
+  margin-right: auto;
+}
+.at b.cmp {
+  color: #8a8f99;
+  font-weight: normal;
+}
+.pcf {
+  margin: 4px 0 0;
+}

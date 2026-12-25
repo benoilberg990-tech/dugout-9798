@@ -65,6 +65,15 @@ try {
     assert.equal(await page.textContent('#pcd .pcn'), nm9, 'the picked player stays on the card');
     await page.locator('tbody tr >> nth=15').scrollIntoViewIfNeeded();
     assert.equal(await page.locator('#pcd').isVisible(), true, 'still in view lower down the page');
+    // Mac: with one picked, pointing at another puts the two side by side.
+    await page.hover('tbody tr >> nth=15');
+    assert.equal(await page.locator('#pcd .pcc .pcn').count(), 2, 'two players side by side');
+    assert.equal(await page.textContent('#pcd .pcc .pcn >> nth=0'), nm9, 'the picked one first');
+    assert.match(await page.textContent('#pcd'), /At [a-z ]+: [\s\S]*\d\.\d[\s\S]*Click to swap them/);
+    assert.equal(await page.locator('#pcd .pcx .at').first().locator('b').count(), 2, 'both figures for each attribute');
+    await page.locator('.pitch').scrollIntoViewIfNeeded();
+    await page.hover('.pitch g[data-i="9"]');
+    assert.equal(await page.locator('#pcd .pcc').count(), 0, 'pointing at the picked one: his card alone');
     await page.keyboard.press('Escape');
     await page.mouse.move(2, 2);
     assert.equal(await page.locator('#pcd').isHidden(), true, 'gone once nobody is picked');
