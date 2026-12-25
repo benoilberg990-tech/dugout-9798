@@ -27,7 +27,7 @@ test('most defenders and midfielders have one or two second positions; goalkeepe
   assert.ok(share(2) > 0.18 && share(2) < 0.32, `two ${share(2)}`);
   for (const p of outfield())
     for (const c of p.x || []) {
-      assert.ok(POS.nb[pc(p)][c], `${pc(p)} > ${c} is a neighbour`);
+      assert.ok(POS.nb[p.p === 'F' ? 'F' : pc(p)][c], `${pc(p)} > ${c} is a neighbour`);
       // Another line only where his attributes suit it.
       if (c[0] !== p.p) assert.ok(rateAs(p, c[0]) >= p.r - POS.near - 1e-9);
     }
@@ -88,4 +88,26 @@ test('older saves gain the same second positions at once, with a message', () =>
   const n = S.msg.length;
   migrate();
   assert.equal(S.msg.length, n, 'only once');
+});
+
+test('forwards: a quarter left, a quarter right; older saves get the same sides and a message once', () => {
+  const F = S.pl.filter(p => p.p === 'F'),
+    share = s => F.filter(p => p.s === s).length / F.length;
+  assert.ok(share('L') > 0.18 && share('L') < 0.32 && share('R') > 0.18 && share('R') < 0.32, `${share('L')} ${share('R')}`);
+  assert.ok(F.every(p => ['F', 'FL', 'FR'].includes(pc(p))));
+  const was = F.map(p => p.s);
+  for (const p of F) p.s = '';
+  migrate();
+  assert.deepEqual(F.map(p => p.s), was, 'the same side as a new world would give');
+  migrate();
+  assert.equal(S.msg.filter(m => m.t === 'New: wide forwards').length, 1);
+  // A centre forward on the wing pays; a wide forward is natural there; anyone can play striker.
+  const lf = FS['4-3-3'].find(s => s.lab === 'left forward'),
+    st = FS['4-4-2'].find(s => s.lab === 'striker'),
+    cf = F.find(p => p.s === 'C' && !p.x),
+    wf = F.find(p => p.s === 'L');
+  assert.equal(fitOf(wf, lf), 'n');
+  assert.ok(outOf(cf, lf) > 0.5);
+  assert.equal(outOf(cf, st), 0);
+  assert.equal(outOf(wf, st), 0);
 });

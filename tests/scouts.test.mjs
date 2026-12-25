@@ -8,9 +8,9 @@ import { SC } from '../js/core/data.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { aiQ, bill, me, runC, sWage, scoutW, squad, typ, wkAbs } from '../js/core/model.js';
-import { estR, kOf } from '../js/core/knowledge.js';
+import { estR, kOf, mine } from '../js/core/knowledge.js';
 import { hire, hireWhy, scSlots, staffSummer } from '../js/core/staff.js';
-import { assign, gettable, recs, repWks, scoutView, scoutWeek, sendTo, verdict, weakest, weakXI } from '../js/core/scout.js';
+import { assign, gettable, recScore, recs, repWks, scoutView, scoutWeek, sendTo, verdict, weakest, weakXI } from '../js/core/scout.js';
 import { nm } from '../js/core/model.js';
 import { learn } from '../js/core/knowledge.js';
 import { age } from '../js/core/util.js';
@@ -201,12 +201,20 @@ test('recommendations come from what you know, not the truth', () => {
   for (let w = 0; w < 10; w++) scoutWeek();
   const before = recs().map(x => [x.p.id, x.v]);
   assert.ok(before.length, 'something to compare');
-  // Scramble the true ability and potential of everyone outside your squad.
-  for (const p of S.pl) if (p.c !== cid) {
-    p.r = 1 + ((p.id * 7) % 19);
-    p.pa = 20 - ((p.id * 3) % 10);
-  }
+  // Scramble the true ability of everyone outside your squad. (Potential is left alone: the
+  // ranking uses the scouts' read of it, potEst, the same range the player screen shows.)
+  for (const p of S.pl) if (p.c !== cid) p.r = 1 + ((p.id * 7) % 19);
   assert.deepEqual(recs().map(x => [x.p.id, x.v]), before);
+});
+
+test('recommendations rank older players down and young ones with room to grow up', () => {
+  const W = weakest();
+  for (const p of S.pl.filter(x => !mine(x)).slice(0, 400)) {
+    const a = age(p), gap = estR(p) - (W[p.p] ?? 0), s = recScore(p, W);
+    if (a >= 30) assert.ok(Math.abs(s - (gap - SC.old * (a - 29))) < 1e-9, `${a}`);
+    else if (a >= 24) assert.ok(Math.abs(s - gap) < 1e-9);
+    else assert.ok(s >= gap - 1e-9 && s <= gap + SC.young * SC.grow + 1e-9);
+  }
 });
 
 test('scouts and what they learnt survive a save and reload', () => {

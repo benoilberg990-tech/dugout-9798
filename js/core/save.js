@@ -1,5 +1,6 @@
+import { SIDEP } from './data.js';
 import { startFin } from './finance.js';
-import { byId, me, msg, scoutW, secondPos, staffW } from './model.js';
+import { byId, fwdSide, me, msg, scoutW, secondPos, staffW } from './model.js';
 import { clearKC } from './team.js';
 import { initScouts, initStaff, market } from './staff.js';
 import { money, now, wkDate } from './util.js';
@@ -13,6 +14,8 @@ export const KEY = 'dugout9798.save.v2',
 export const SV = { err: '', at: 0 };
 export function save() {
   if (!S || S.hc < 0) return true;
+  // Stopped at half-time (season.js advance): the saved career stays at the start of the week.
+  if (S.htp) return true;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
     SV.err = '';
@@ -32,6 +35,7 @@ export function oldSave() {
 }
 export function migrate() {
   if (S.hc < 0) return;
+  delete S.htp; // a career is never loaded mid-match
   // Hidden gems used to carry g, how far the world under-rated them; that is now reputation.
   for (const p of S.pl)
     if (p.g) {
@@ -40,6 +44,22 @@ export function migrate() {
     }
   // Every player carries his reputation now; before, a missing one meant his true ability.
   for (const p of S.pl) if (p.pr == null) p.pr = p.r;
+  // Careers from before the assistant manager: the post starts vacant.
+  if (S.st && !('as' in S.st)) {
+    S.st.as = null;
+    msg(
+      'New: assistant manager',
+      'You can now hire an assistant manager on the Staff screen. Before each match he reports on the opponent: their danger man, a suggested mentality, and a better idea of their players the better he is. The post is vacant until you hire someone; his wage counts in the wage bill.'
+    );
+  }
+  // Forwards had no side; now wide forward slots want a left or right-sided one.
+  const nf = S.pl.filter(p => p.p === 'F' && !p.s);
+  for (const p of nf) fwdSide(p);
+  if (nf.length && S.hc >= 0)
+    msg(
+      'New: wide forwards',
+      `Forwards now have a side: most play through the middle, some are left or right-sided (FL, FR). Any forward can play striker or centre forward, but 4-3-3's wide forwards and 4-2-4's wingers cost a centre forward ${SIDEP.CW} of his rating out on the flank. Check your shape on the Squad screen.`
+    );
   // Careers from before backroom staff: staff of your club's standard, paid out of the running
   // costs as before. The wage bill now includes them, so the wage budget rises by the same.
   if (!S.st) {

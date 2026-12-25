@@ -25,7 +25,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     How a player fits a slot (`effAt`, `outOf`, `fitOf`): natural in his own position, or at a
     wing-back slot if a full-back or wide midfielder of that side; `POS.x` (0.2) off in one of his
     second positions (`p.x`, rated on that line's attributes if it is another line); otherwise a
-    tenth off for the wrong line and `SIDEP` for the wrong side. The squad screen marks amber up
+    tenth off for the wrong line and `SIDEP` for the wrong side. Forwards have a side too
+    (`fwdSide` in model.js, from `hsh`: `FWD` a quarter left, a quarter right; shown F/FL/FR):
+    only the wide forward slots (4-3-3, 4-2-4) have one, so any forward plays striker.
+    Cup-tied (`cupTied`, `setCT`): during a cup tie, `pool` skips anyone who has played in that
+    cup this season for another club (`p.cu`). The squad screen marks amber up
     to `POS.amber` of cost, red beyond, nothing for natural or second positions.
   - `tactics.js` mentality, AI tactics for each match, and the week's cached elevens.
   - `injury.js` injury risk and length, weekly recovery, physio messages.
@@ -35,7 +39,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     counts down one for each match his club plays, league or cup. Anything that picks players
     must skip `p.sb` (`pool` does).
   - `world.js` world generation. `match.js` matches (in periods between injuries, with
-    substitutes), ratings, crowds, tables. Missed chances (`CH`: saved, woodwork, blocked or
+    substitutes, always broken at half-time), ratings, crowds, tables. `playG` is the match as a
+    generator: with `setHT(true)` your league or cup match yields at half-time for your changes
+    (`{mt, subs: [[off, on]]}`, 's' events); `play` runs it straight through. Headers come from
+    `hsh`, not `rnd`, so the half-time commentary matches the full-time one. Missed chances (`CH`: saved, woodwork, blocked or
     wide; a better keeper saves more) follow the same strengths as the goals but never change
     the score. Your matches record their events in `S.cm` for the commentary.
   - `commentary.js` the commentary text from those events (`lines`, phrases picked with `hsh`,
@@ -44,6 +51,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     back (`S.ui.mv`) from the result message or the fixtures.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,
     `noDeal` (why a deal can't happen) and listing at an asking price (`listFor`).
+    Board requests (finance.js `ASK`, `boardView`, `askBoard`; `S.ba` the last ask of each budget):
+    once every 13 weeks each, yes only at confidence 50+, a no costs 3 confidence.
     Prices: `value` is what a player is worth, `ask` what an AI club charges another AI club,
     `askOf` what his club charges you (the figure shown everywhere). Keep `askOf` and
     `offerResp` in step.
@@ -80,10 +89,17 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `advance({half: true})` stops after your midweek cup tie when you also play on Saturday
     (`S.hw` = half-way through the week; the next `advance()` plays the rest). Without `half`
     the week plays whole, as the tests do; `tests/matchday.test.mjs` checks both end the same.
+    `advance({ht: true})` also stops at your half-time (the week is the generator `weekG`, held
+    in memory; `S.htp` set, `save()` does nothing); `advance({hc})` plays on. Your match is played
+    last in its round (league) or week (cups), and its commentary record carries the others
+    (`os`: [home, away, home goal minutes, away goal minutes]). `tests/halftime.test.mjs` checks
+    that stopping and changing nothing ends the same as not stopping.
     `formLine(cid)` (match.js) is a club's last five league results.
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
-    `loanSummer`. A player on loan has `p.c` = the club he plays for; `bill()` splits his wage.
+    `loanSummer`. Loan fees (`loanFee`, `LOAN.fee` of his value, none at 21 or under) and an
+    option to buy at `optPrice` (asking price plus a tenth, fixed at the start; `optWhy`, `buyOut`:
+    he joins on his current contract). A player on loan has `p.c` = the club he plays for; `bill()` splits his wage.
     Anything that buys, sells or releases players must skip `p.lo`.
   - `playoff.js` play-offs below the Premier: drawn after the last league round (`startPo`),
     3rd v 6th and 4th v 5th over two legs (weeks 42-43, extra time and penalties if level on
@@ -97,7 +113,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     message), `answerReq`, `teamMo`. `MOR.eff` (model.js) caps the match effect at ±0.5 of
     ability through `moEff` in `effAt`. AI buying and selling judge starters without morale
     (`base0` in market.js), so a happy eleven doesn't stop a club selling.
-  - `staff.js` backroom staff: your coach, physio and youth coach (`S.st`), candidates (`S.sm`,
+  - `staff.js` backroom staff: your coach, physio, youth coach and assistant manager (`S.st`;
+    `AIR` the three every club pays for in `typ`, the assistant an extra, vacant at the start;
+    `assist` before each of your matches raises what you know of the opponent to `asK(q)`,
+    `asReport` his danger man and suggested mentality for the Match day screen), candidates (`S.sm`,
     a new one per post every `SM.every` weeks), `hire` (refused above `reach(c)` = 11 + 0.5 x reputation, or over the
     wage budget), `sack` (half the rest of the contract), `renew` (final year only),
     `staffSummer` (contracts end, retirement at 65), `initStaff` (new careers, older saves).
@@ -129,7 +148,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     starter in his position (`weakest`; `weakXI` the players themselves). `scoutView` is the
     scout's line on another club's player (player screen and reports): against your team (who he
     would replace), then his age or potential for you; your own players keep `scoutLine`; `recs` are the monthly recommendations (`SC.rec` weeks,
-    up to `recN` known at `recK`%+, `gettable`; 'New:' marks names not in the last list, `S.scf`).
+    up to `recN` known at `recK`%+, `gettable`, ranked by `recScore`: the gain over your weakest
+    starter, less `SC.old` a year past 29, plus `SC.young` of the room to grow seen in a player
+    under 24; 'New:' marks names not in the last list, `S.scf`).
     League work sends no messages of its own. Scout wages are in `bill()` (`scoutW`) and booked as
     `sco` with travel (`travel()`, England free, a background league its `travel`; `lgOf`); a
     background division is assignment `{k: 'b', lg, d, i}` ('b:SCO:0' in the list); `typ` includes `SC.slots` typical scouts so AI
@@ -201,7 +222,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 - Player: `a` attributes (index with `A.pac` etc., 1-20), `r` ability, `pa` hidden potential,
   `x` second positions as codes (`['DC', 'MR']`; `pc`/`posS` in model.js, shown DR/DC/MR; missing =
   none; `secondPos` sets them from `hsh` and his attributes; `S.xv` = older saves have had theirs),
-  `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June),
+  `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June), `cu` cup-tied: the club he has played each cup for this
+  season `{l, c}` (missing = none),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,
   `ca`/`cg` cup appearances and goals this season (missing = none),
@@ -266,7 +288,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `S.bg` background clubs and `S.bgf` their fixtures (missing = older save, until its summer;
   see bg.js).
   `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
-  (missing = no).
+  (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
+  never).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

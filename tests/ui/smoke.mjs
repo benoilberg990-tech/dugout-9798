@@ -17,13 +17,27 @@ await page.route(/fonts\.g/, r => r.abort());
 const step = async (name, fn) => { try { await fn(); console.log(`ok - ${name}`); } catch (e) { console.log(`not ok - ${name}`); throw e; } };
 // Continue, then let any match replay finish (skip it and close it).
 // A Match day screen can come first: Kick off (the same button) plays the week.
+// Skip each replay to its end, play the second half at half-time, close it.
+const playOut = async () => {
+  for (;;) {
+    if (await page.locator('[data-a=mskip]:visible').count()) await page.click('[data-a=mskip]');
+    else if (await page.locator('[data-a=sh2]:visible').count()) await page.click('[data-a=sh2]');
+    else if (await page.locator('[data-a=mnext]:visible').count()) await page.click('[data-a=mnext]');
+    else break;
+  }
+};
+// Finish one replay (through half-time) without closing it.
+const playOut0 = async () => {
+  for (;;) {
+    if (await page.locator('[data-a=mskip]:visible').count()) await page.click('[data-a=mskip]');
+    else if (await page.locator('[data-a=sh2]:visible').count()) await page.click('[data-a=sh2]');
+    else break;
+  }
+};
 const cont = async () => {
   await page.click('#go');
   if (await page.locator('.pre').count()) await page.click('#go');
-  while (await page.locator('[data-a=mnext]:visible, [data-a=mskip]:visible').count()) {
-    if (await page.locator('[data-a=mskip]').count()) await page.click('[data-a=mskip]');
-    await page.click('[data-a=mnext]');
-  }
+  await playOut();
 };
 
 try {
@@ -342,10 +356,7 @@ try {
     await page.click('#go');
     assert.ok(await page.locator('.pre').count(), 'Continue from the squad comes back to Match day');
     await page.click('[data-a=ko]');
-    while (await page.locator('[data-a=mnext]:visible, [data-a=mskip]:visible').count()) {
-      if (await page.locator('[data-a=mskip]').count()) await page.click('[data-a=mskip]');
-      await page.click('[data-a=mnext]');
-    }
+    await playOut();
     assert.ok(await page.evaluate(() => (window.dugout.S.cm || []).length) > before, 'the match was played');
     // League results say how you played; a cup tie has no such message, so check the setting held.
     if ((await page.evaluate(() => window.dugout.S.cm.at(-1).k)) === 'l') assert.match(await page.evaluate(() => window.dugout.S.msg.map(m => m.b).find(b => /You played/.test(b))), /\(attacking\)/);
@@ -404,10 +415,35 @@ try {
     await press('[data-a=msp][data-k=q]');
     assert.equal(await speed(), 'q');
     await press('[data-a=mskip]');
+    // Half-time: the panel, a substitution, the other scores; then the second half.
+    if (await page.locator('[data-a=sh2]').count()) {
+      assert.match(await page.textContent('.cm'), /Half-time/);
+      assert.doesNotMatch(await page.textContent('.cm'), /Full-time/);
+      assert.equal(await page.evaluate(() => window.dugout.S.htp), 1, 'stopped, unsaved');
+      // A substitution when there is one to make (the world is seeded from the clock: injuries
+      // may have used them all, or the bench may be empty).
+      const canSub = (await page.locator('#hsi0 option').count()) > 1 && (await page.locator('#hso0 option').count()) > 2;
+      let onName = null;
+      if (canSub) {
+        const offV = await page.locator('#hso0 option').nth(2).getAttribute('value'),
+          onV = await page.locator('#hsi0 option').nth(1).getAttribute('value');
+        await page.selectOption('#hso0', offV);
+        await page.selectOption('#hsi0', onV);
+        onName = await page.evaluate(id => window.dugout.S.pl.find(p => p.id === +id).l, onV);
+      }
+      await page.click('[data-a=htm][data-m=A]');
+      if (canSub) assert.notEqual(await page.locator('#hso0').inputValue(), '', 'the choice survives a redraw');
+      if ((await page.evaluate(() => window.dugout.S.cm.at(-1).k)) === 'l')
+        assert.match(await page.textContent('.ost'), /\d-\d/, 'other scores at half-time');
+      await press('[data-a=sh2]');
+      await press('[data-a=mskip]');
+      if (onName) assert.match(await page.textContent('.cm'), new RegExp(onName));
+      assert.equal(await page.evaluate(() => window.dugout.S.htp), undefined);
+    }
     assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
     while (await page.locator('[data-a=mnext]').textContent() !== 'Done') {
       await page.click('[data-a=mnext]');
-      await page.click('[data-a=mskip]');
+      await playOut0();
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
     await page.click('[data-a=mnext]');
@@ -539,6 +575,7 @@ try {
       // Ample room in the wage budget: the world differs every run (it is seeded from the clock),
       // and the top player on the list can earn more than a small top-up.
       S.cl[S.hc].wb += 1e6;
+      S.cl[S.hc].tb += 1e7; // and for a loan fee
       S.wk = Math.min(S.wk, 30);
     });
     await page.click('[data-v=transfers]');
@@ -563,7 +600,8 @@ try {
       if (await page.evaluate(i => !!window.dugout.S.pl.find(p => p.id === i).lo, pid)) id = pid;
       else {
         why.push(await page.textContent('#lnr').catch(() => '?'));
-        await page.click('.modal [data-a=close]').catch(() => {});
+        await page.click('#f-loan [data-a=close]').catch(() => {});
+        await page.keyboard.press('Escape');
       }
     }
     assert.ok(id != null, `he is on loan (refusals: ${why.join(' | ')})`);

@@ -26,7 +26,7 @@ import {
   wageFit
 } from '../../core/model.js';
 import { noDeal } from '../../core/market.js';
-import { LOAN, canRecall, endDate, noLoan, pct } from '../../core/loan.js';
+import { LOAN, canRecall, endDate, noLoan, optWhy, pct } from '../../core/loan.js';
 import { star } from './transfers.js';
 import { cardText } from '../../core/cards.js';
 import { backOn } from '../../core/injury.js';
@@ -36,6 +36,8 @@ import { RC, abil, esc, stars } from '../dom.js';
 import { attrR, isKey, kOf, mine, potEst, pvAt } from '../../core/knowledge.js';
 import { asText, scouting, scoutView } from '../../core/scout.js';
 import { snm } from '../../core/staff.js';
+import { cupTied } from '../../core/team.js';
+import { CUP } from '../../core/cup.js';
 
 // Scout this player: who is watching him, or a button for each of your scouts.
 function scoutBox(p) {
@@ -97,6 +99,9 @@ export function vPlayer() {
         : 'Before 1997'
     ]);
   if (locked(p)) kv.push(['Can move', `From ${fmtD(freeFrom(p))}`]);
+  // Cup-tied: played in a cup this season for another club (team.js cupTied).
+  for (const k of ['l', 'c'])
+    if (cupTied(p, k)) kv.push(['Cup-tied', `${CUP[k].n}: played in it for ${club(p.cu[k]).nm}`]);
   if (!own && !lin && !lout && p.c >= 0) kv.push(['Asking price', money(askOf(p))]);
   if (own && p.ls) kv.push(['Asking price', money(p.lp ?? value(p))]);
   if (!own && !lin && !lout) kv.push(['Likely wage', `${money(wf.w)} a week`]);
@@ -134,6 +139,9 @@ export function vPlayer() {
       b.push(
         `<button class="bt" data-a="la" data-id="${p.id}">${p.la ? 'Not available for loan' : 'Make available for loan'}</button>`
       );
+  } else if (lin && p.lo.ob) {
+    if (!optWhy(p))
+      b.push(`<button class="bt go" data-a="lbuy" data-id="${p.id}">Buy him for ${money(p.lo.ob)}</button>`);
   } else if (lout) {
     if (canRecall(p)) b.push(`<button class="bt" data-a="recall" data-id="${p.id}">Recall him</button>`);
   } else if (!lin) {
@@ -157,7 +165,7 @@ export function vPlayer() {
       : lout
         ? `<p class="small">${canRecall(p) ? 'You can recall him at any time.' : `You can recall him after ${LOAN.recall} weeks.`} Nobody can buy him while he is on loan.</p>`
         : lin
-          ? `<p class="small">He goes back to ${esc(club(p.lo.f).nm)} at the end of the loan, or sooner if they are short of players. You can't buy or sell him while he is here.</p>`
+          ? `<p class="small">He goes back to ${esc(club(p.lo.f).nm)} at the end of the loan, or sooner if they are short of players. ${p.lo.ob ? `You have an option to buy him for ${money(p.lo.ob)} at any time during the loan.${optWhy(p) ? ` ${esc(optWhy(p))}` : ''}` : "You can't buy or sell him while he is here."}</p>`
           : `${pa && pa !== v ? `<p class="small">The asking price is ${pa > v ? 'more' : 'less'} than his ${money(v)} value: ${esc(andList(why))}.</p>` : ''}${pa && pa * 0.8 > me().tb ? `<p class="small">Even with a discount, that's beyond your ${money(me().tb)} transfer budget.</p>` : ''}${wf.fits ? `<p class="small">His wage would fit your wage budget (${money(wf.spare)} a week spare).</p>` : `<p class="small">His wage is ${money(wf.w - Math.max(0, wf.spare))} a week more than your wage budget allows. You can move transfer money into wages during contract talks.</p>`}${whyBid ? `<p class="note">${esc(whyBid)}</p>` : ''}`;
   const tb = S.ui.ptab === 'hist' ? 'hist' : 'skills',
     rc = v => (v >= 7.5 ? 'g' : v >= 6.5 ? 'a' : 'r');

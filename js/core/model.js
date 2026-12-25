@@ -1,4 +1,4 @@
-import { A, AT, BG, DM, FM, GKONLY, HOME, POS, REP, SC, W } from './data.js';
+import { A, AT, BG, DM, FM, FWD, GKONLY, HOME, POS, REP, SC, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -74,7 +74,10 @@ export function bill(cid) {
 // have no staff objects: their level comes from reputation (aiQ), and so does the typical
 // staff bill (typ) inside every club's running costs. You pay your own staff instead, so with
 // typical staff your money is as before.
-export const ROLES = ['co', 'ph', 'yo'];
+// Your staff posts: coach, physio, youth coach and assistant manager. AIR are the three every club
+// has and pays for in running costs; the assistant is an extra you choose to hire.
+export const ROLES = ['co', 'ph', 'yo', 'as'];
+export const AIR = ['co', 'ph', 'yo'];
 export const STF = { vac: 4, w10: 400, wg: 1.22, free: 10 };
 export const sWage = q => r50(STF.w10 * STF.wg ** (q - 10));
 // AI clubs' staff: better at bigger clubs, but only gently (Division Two about 8-9, Premier about
@@ -86,7 +89,7 @@ export const sQ = (cid, k) =>
   !(cid >= 0) ? STF.free : cid === S.hc && S.st ? (S.st[k] ? S.st[k].q : STF.vac) : aiQ(club(cid), k);
 // The typical staff bill includes the scouts a club of that division employs (SC.slots).
 export const typ = c =>
-  ROLES.reduce((t, k) => t + sWage(aiQ(c, k)), 0) + (SC.slots[c.d] ?? 1) * sWage(aiQ(c, 'sc'));
+  AIR.reduce((t, k) => t + sWage(aiQ(c, k)), 0) + (SC.slots[c.d] ?? 1) * sWage(aiQ(c, 'sc'));
 // Your scouts' wages (scout.js); they count in the wage bill like other staff.
 export const scoutW = () => (S.sc || []).reduce((t, s) => t + s.w, 0);
 export const staffW = () =>
@@ -224,19 +227,35 @@ export const base = c =>
   c.d === 0 ? 9000 + c.rep * 1200 : c.d === 1 ? 2500 + c.rep * 700 : 1500 + c.rep * 500;
 // Positions as codes: GK, DL/DC/DR, ML/MC/MR, F. pc is one position; posS his main one and then
 // his second positions (DR/DC).
-export const pc = p => (p.p === 'G' ? 'GK' : p.p + (p.s || ''));
+export const pc = p =>
+  p.p === 'G' ? 'GK' : p.p === 'F' ? (p.s === 'L' || p.s === 'R' ? 'F' + p.s : 'F') : p.p + (p.s || '');
+// A forward's side, fixed per player through hsh (no draw from rnd, so worlds come out as before
+// apart from it): L, C or R by FWD. Older saves' forwards get theirs in migrate.
+export function fwdSide(p) {
+  const u = hsh(p.id * 6151 + 911);
+  p.s = u < FWD.L ? 'L' : u > 1 - FWD.R ? 'R' : 'C';
+}
 export const posS = p => [pc(p), ...(p.x || [])].join('/');
 // A position code's words, for sentences: 'right back', 'centre midfield', 'forward'.
 const PW = { G: 'goalkeeper', D: 'back', M: 'midfield', F: 'forward' },
   SW = { L: 'left', C: 'centre', R: 'right' };
-export const posW = c => (c === 'GK' ? 'goalkeeper' : c === 'F' ? 'forward' : `${SW[c[1]]} ${PW[c[0]]}`);
+export const posW = c =>
+  c === 'GK'
+    ? 'goalkeeper'
+    : c === 'F'
+      ? 'forward'
+      : c[0] === 'F'
+        ? `${SW[c[1]]}-sided forward`
+        : `${SW[c[1]]} ${PW[c[0]]}`;
 // His second positions (see POS in data.js), fixed per player through hsh and his attributes at
 // the time. A position on another line needs his rating there within POS.near of his ability.
 export function secondPos(p) {
   if (p.p === 'G') return;
   const u = hsh(p.id * 7919 + 4243),
     want = u < POS.none ? 0 : u < POS.none + POS.one ? 1 : 2,
-    opts = Object.entries(POS.nb[pc(p)]).filter(([c]) => c[0] === p.p || rateAs(p, c[0]) >= p.r - POS.near),
+    opts = Object.entries(POS.nb[p.p === 'F' ? 'F' : pc(p)]).filter(
+      ([c]) => c[0] === p.p || rateAs(p, c[0]) >= p.r - POS.near
+    ),
     out = [];
   for (let i = 0; i < want && opts.length; i++) {
     const tot = opts.reduce((t, o) => t + o[1], 0);

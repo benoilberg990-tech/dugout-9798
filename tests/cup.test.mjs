@@ -12,6 +12,8 @@ import { INJ } from '../js/core/injury.js';
 import { planWeek, endWeek, weekXI } from '../js/core/tactics.js';
 import { club, fmOf, me, squad } from '../js/core/model.js';
 import { migrate } from '../js/core/save.js';
+import { cupTied, pool, setCT } from '../js/core/team.js';
+import { setC } from '../js/core/model.js';
 import { r50 } from '../js/core/rng.js';
 import { DAY } from '../js/core/data.js';
 import { wkDate } from '../js/core/util.js';
@@ -248,4 +250,26 @@ test('an older save has no cups this season, is told, and gets them next summer'
   assert.equal(advance().rollover, true);
   assert.equal(S.cup.yr, S.yr);
   assert.equal(tieWeek('l', 0, S.cup.l.rd[0][0]), CUP.l.w7[0]);
+});
+
+test('cup-tied: a player who has played in a cup for one club sits out its ties for another', () => {
+  // Play to the first League Cup round and record who played.
+  while (!S.pl.some(p => p.cu)) step();
+  const played = S.pl.filter(p => p.cu && p.cu.l != null);
+  assert.ok(played.length >= 22, 'both sides of every first-round tie');
+  assert.ok(played.every(p => p.cu.l === p.c), 'recorded at his club');
+  assert.ok(played.every(p => p.cu.c == null), 'the other cup is separate');
+  // Move one to another club: he is cup-tied there for the League Cup only.
+  const p = played.find(x => !x.lo),
+    was = p.c,
+    to = S.cl.find(c => c.id !== was && c.id !== S.hc).id;
+  setC(p, to);
+  assert.equal(cupTied(p, 'l'), true);
+  assert.equal(cupTied(p, 'c'), false);
+  setCT('l');
+  assert.ok(!pool(to).includes(p));
+  setCT(null);
+  assert.ok(pool(to).includes(p) || p.iw || p.sb);
+  setC(p, was);
+  assert.equal(cupTied(p, 'l'), false, 'back at his own club');
 });

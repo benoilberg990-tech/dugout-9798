@@ -222,12 +222,22 @@ export function scoutWeek() {
 }
 // Up to SC.recN players you know well enough who'd improve the squad and are within reach,
 // best first by what you know of them.
+// How a scout ranks a player for you: what he adds over your weakest starter in his position,
+// less SC.old a year past 29, plus SC.young of the room to grow your scouts see in a player
+// under 24 (the middle of potEst less his ability now, at most SC.grow).
+export function recScore(p, W) {
+  const a = age(p),
+    pe = potEst(p),
+    up = pe ? Math.min(SC.grow, (pe[0] + pe[1]) / 2 - estR(p)) : 0;
+  return estR(p) - (W[p.p] ?? 0) - SC.old * Math.max(0, a - 29) + SC.young * Math.max(0, up);
+}
 export function recs(W = weakest()) {
   return S.pl
     .filter(p => !mine(p) && kOf(p) >= SC.recK)
     .map(p => ({ p, v: verdict(p, W) }))
     .filter(x => (x.v === 'imp' || x.v === 'sq') && gettable(x.p))
-    .sort((x, y) => estR(y.p) - (W[y.p.p] ?? 0) - (estR(x.p) - (W[x.p.p] ?? 0)) || x.p.id - y.p.id)
+    .map(x => ({ ...x, s: recScore(x.p, W) }))
+    .sort((x, y) => y.s - x.s || x.p.id - y.p.id)
     .slice(0, SC.recN);
 }
 // Players not in the last list (S.scf) are marked new.

@@ -15,7 +15,7 @@ import {
 import { CUP, midweek, myNext, venue } from '../core/cup.js';
 import { poOf } from '../core/playoff.js';
 import { answerReq } from '../core/morale.js';
-import { PJ, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
+import { PJ, askBoard, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
 import { standings } from '../core/match.js';
 import {
   askOf,
@@ -36,7 +36,18 @@ import {
 } from '../core/model.js';
 import { clamp, r50 } from '../core/rng.js';
 import { SV, clearSave, loadSave, migrate, readSave, save, saveInfo, saveName } from '../core/save.js';
-import { LOAN, endLoan, loanAccept, loanResp, need, pct, startLoan } from '../core/loan.js';
+import {
+  LOAN,
+  buyOut,
+  endLoan,
+  loanAccept,
+  loanFee,
+  loanResp,
+  need,
+  optPrice,
+  pct,
+  startLoan
+} from '../core/loan.js';
 import { advance, oppOf, setMgr, startCareer, upNext } from '../core/season.js';
 import { vPre } from './views/pre.js';
 import { S, setS } from '../core/state.js';
@@ -258,6 +269,9 @@ function paintLive() {
     b = t.querySelector('.mbt');
   if (!a || !b) return render();
   if (a.innerHTML !== b.innerHTML) a.replaceWith(b);
+  const o = $('#mn .ost'),
+    n = t.querySelector('.ost');
+  if (o && n && o.innerHTML !== n.innerHTML) o.replaceWith(n);
 }
 export function next() {
   // Match day first: your next match, with time to change the team (unless switched off).
@@ -270,7 +284,8 @@ export function next() {
     bal0 = c0.bal,
     seen = new Set((S.cm || []).map(e => e.id));
   if (S.ui.v === 'pre') S.ui.v = 'inbox';
-  const r = advance({ half: !S.pmo });
+  // With the Match day screen on, your matches also stop at half-time for changes.
+  const r = advance({ half: !S.pmo, ht: !S.pmo });
   if (r.why === 'offers') {
     r.m.rd = true;
     S.ui.open = r.m.id;
@@ -289,10 +304,11 @@ export function next() {
     // Your matches this week (a midweek cup tie first) play out on the match screen.
     const ids = (S.cm || []).filter(e => !seen.has(e.id)).map(e => e.id);
     if (ids.length) {
-      S.ui.mq = { ids, i: 0, t: 0, pos: pos0, bal: bal0 };
+      S.ui.mq = { ids, i: 0, t: 0, pos: pos0, bal: bal0, ht: r.ht || null };
+      S.ui.htc = null;
       S.ui.v = 'match';
     }
-    save();
+    save(); // does nothing while stopped at half-time
     render();
     if (ids.length) startTick();
   }
@@ -304,6 +320,14 @@ export function go(v) {
   render();
   scrollTo(0, 0);
 }
+// Half-time substitutions: the choices are kept as they are made (the panel re-reads them).
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.closest || !t.closest('.htp') || !S || !S.ui.htc) return;
+  const i = +t.dataset.i,
+    row = S.ui.htc.subs[i] || (S.ui.htc.subs[i] = [null, null]);
+  row[+t.dataset.w] = t.value ? +t.value : null;
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   if (!b || !S) return;
@@ -394,13 +418,21 @@ document.addEventListener('click', e => {
       render();
       break;
     case 'loan': {
-      const n = need(p);
+      const n = need(p),
+        f3 = loanFee(p, 'm3'),
+        fe = loanFee(p, 'end');
       modal(
         `Borrow ${nm(p)}`,
-        `<p>${esc(club(p.c).nm)} keep his contract. He earns ${money(p.w)} a week and you pay a share of it. No fee. You can have up to ${LOAN.max} players on loan at a time, and his club can recall him after ${LOAN.recall} weeks if they are short.</p><form id="f-loan" data-id="${p.id}"><label for="ll">How long</label><select id="ll"><option value="m3">Three months</option><option value="end">Until the end of the season</option></select><label for="lw">Share of his wage you pay</label><select id="lw">${LOAN.shares.map(s => `<option value="${s}"${s === n ? ' selected' : ''}>${pct(s)}: ${money(Math.round(p.w * s))} a week</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Ask ${esc(club(p.c).nm)}</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="lnr" class="resp" aria-live="polite"></p></form>`
+        `<p>${esc(club(p.c).nm)} keep his contract. He earns ${money(p.w)} a week and you pay a share of it. ${fe ? `The loan fee, from your transfer budget, is ${money(f3)} for three months or ${money(fe)} to the end of the season.` : `No fee: he is ${LOAN.young} or under.`} You can have up to ${LOAN.max} players on loan at a time, and his club can recall him after ${LOAN.recall} weeks if they are short.</p><form id="f-loan" data-id="${p.id}"><label for="ll">How long</label><select id="ll"><option value="m3">Three months</option><option value="end">Until the end of the season</option></select><label for="lw">Share of his wage you pay</label><select id="lw">${LOAN.shares.map(s => `<option value="${s}"${s === n ? ' selected' : ''}>${pct(s)}: ${money(Math.round(p.w * s))} a week</option>`).join('')}</select><label class="chk"><input type="checkbox" id="lob"> Option to buy him for ${money(optPrice(p))} during the loan</label><div class="row"><button class="bt go" type="submit">Ask ${esc(club(p.c).nm)}</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="lnr" class="resp" aria-live="polite"></p></form>`
       );
       break;
     }
+    case 'lbuy':
+      if (buyOut(p)) {
+        save();
+        render();
+      }
+      break;
     case 'recall':
       endLoan(p, 'recall');
       save();
@@ -464,6 +496,33 @@ document.addEventListener('click', e => {
       }
       save();
       render();
+      break;
+    }
+    case 'htm':
+      if (S.ui.htc) S.ui.htc.mt = b.dataset.m;
+      render();
+      break;
+    case 'sh2': {
+      const q = S.ui.mq;
+      if (!q || !q.ht) break;
+      const c = S.ui.htc || { mt: q.ht.mt, subs: [] },
+        offs = new Set(),
+        ons = new Set(),
+        subs = [];
+      for (const [off, on] of c.subs || [])
+        if (off && on && !offs.has(off) && !ons.has(on)) {
+          offs.add(off);
+          ons.add(on);
+          subs.push([off, on]);
+        }
+      const seen = new Set((S.cm || []).map(e => e.id)),
+        r = advance({ hc: { mt: c.mt, subs } });
+      S.ui.htc = null;
+      q.ht = r.ht || null;
+      for (const e of S.cm || []) if (!seen.has(e.id) && !q.ids.includes(e.id)) q.ids.push(e.id);
+      save();
+      render();
+      startTick();
       break;
     }
     case 'msp':
@@ -556,6 +615,12 @@ document.addEventListener('click', e => {
       render();
       break;
     }
+    case 'ask':
+      if (askBoard(b.dataset.k)) {
+        save();
+        render();
+      }
+      break;
     case 'spon':
       if (chooseSpon(+b.dataset.n)) {
         save();
@@ -828,12 +893,13 @@ document.addEventListener('submit', e => {
   if (f.id === 'f-loan') {
     const p = byId(+f.dataset.id),
       ws = +$('#lw').value,
-      r = loanResp(p, ws);
+      len = $('#ll').value,
+      r = loanResp(p, ws, len);
     if (r.k !== 'yes') {
       $('#lnr').textContent = r.t;
       return;
     }
-    startLoan(p, S.hc, ws, $('#ll').value);
+    startLoan(p, S.hc, ws, len, { fee: loanFee(p, len), ob: $('#lob').checked ? optPrice(p) : 0 });
     closeModal();
     save();
     render();

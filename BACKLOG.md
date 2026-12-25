@@ -27,14 +27,17 @@ change the golden test on purpose (see CLAUDE.md).
    end of the season, 50-100% of the wage, up to four at once, no fee); make your own players
    available and accept offers; recalls after four weeks (AI clubs recall when short in his
    position); every loan ends by the summer. Young players with 15+ league games develop 15%
-   faster. Left for later: AI clubs lending to each other, loan fees, an option to buy, and a
+   faster. Loan fees (3% of his value for three months, 6% to the end of the season, none at 21 or
+   under) and an option to buy (his asking price plus a tenth, fixed at the start) since added.
+   Left for later: AI clubs lending to each other, and a
    rule that a loan player can't play against his own club (cut: it needs the opponent threaded
    through every team selection).
 6. ~~**Cup competitions.**~~ Done: the League Cup (extra time and penalties on the night) and the
    Cup (replays), all 60 clubs over seven rounds (Premier clubs join in the second or third), ties on
    the Wednesday before a league match, 45% of the gate to each club, prize money per round, board
-   and reputation effects. Left for later: a neutral venue for finals, the Cup final after the last
-   league match (it is played in the last league week), cup-tied players, and a separate cup team.
+   and reputation effects. Cup-tied players since added (one club per cup per season). Left for later: a neutral venue for
+   finals, the Cup final after the last league match (it is played in the last league week), and a
+   separate cup team.
 7. ~~**Match commentary.**~~ Done: after Continue your match plays out on a match screen (clock,
    score, one line at a time; Normal about 30 seconds, Quick, or Skip to result), cup tie first
    in a cup week, and can be read again from the result message or the fixtures this season.
@@ -42,9 +45,11 @@ change the golden test on purpose (see CLAUDE.md).
    (about 12 shots a side, 5-6 on target, a goal in about one shot in nine; a better keeper saves
    more) and the shoot-out kick by kick. Shots are in every result message. Honest limit: the
    missed chances follow the same strengths as the goals but never change the score, because
-   the goal model the balance is tuned on is unchanged. Left for later: a chance-by-chance
-   engine where every shot is rolled against the keeper, changes at half-time, other scores
-   coming in, and possession (the engine has none, so it would be invented).
+   the goal model the balance is tuned on is unchanged. Half-time changes (up to
+   your substitutions left and a second-half mentality, with the Match day screen on) and the
+   round's other scores since added; your match is played last so the others are in. Left for
+   later: a chance-by-chance engine where every shot is rolled against the keeper, changes at
+   any other minute, and possession (the engine has none, so it would be invented).
 - ~~Backroom staff.~~ Done: a coach, a physio and a youth coach on a new Staff screen, quality
   1-20, hired from five candidates per post (a new one every eight weeks) on 1-3 year contracts,
   sacked with half the rest of the contract paid, renewed in the final year. Wages count in the
@@ -57,8 +62,9 @@ change the golden test on purpose (see CLAUDE.md).
   clubs' staff come from reputation, gently (Division Two about 8-9, Premier 11-13): a steeper
   slope widened the Premier-Division Two ability gap by about a point over four seasons. As
   built it widens it by about 0.4 (6.1 to 6.5, measured just after the fourth summer), a little
-  more yo-yo risk for promoted clubs. Left for later: a scout (hide attributes until scouted),
-  an assistant manager, staff who ask for rises or leave for bigger clubs.
+  more yo-yo risk for promoted clubs. Scouts and an assistant manager (an
+  optional fourth post: a report on each opponent, their danger man and a suggested mentality)
+  since added. Left for later: staff who ask for rises or leave for bigger clubs.
 
 ## Smaller improvements
 
@@ -82,7 +88,9 @@ change the golden test on purpose (see CLAUDE.md).
   to 22, prices fall the longer a player is unsold, about 58% of listed players sell, and clubs
   over their wage budget list and release. Side effect: team ratings in Division One and Division Two are
   about 0.2-0.3 lower, because clubs no longer overspend on wages. Watch it in play.
-- Board: ask for more money. (Ground expansion and earlier overdraft warnings are done.)
+- ~~Board: ask for more money.~~ Done: once every 13 weeks for each budget on the Finances screen;
+  a quarter of the spare cash for transfers, up to a tenth more wages (never past what the club
+  can afford); only when the board are Satisfied or better, and a no costs a little confidence.
 - ~~Scouting help.~~ Done: position templates, saved searches, hidden gems (1 in 100) and a
   potential range for young players. Knowledge (step 2 of the club choice and scouting brief)
   now hides other clubs' attributes behind ranges, and scouts (step 3) narrow them, with reports,
@@ -102,10 +110,11 @@ change the golden test on purpose (see CLAUDE.md).
   In the morale sweep (16 worlds x 4 seasons) the lowest AI club in any division finished on 13
   points (the test floor is 8); an earlier run had one promoted Premier club on 6.
 
-- Forwards have no side, so 4-2-4's wingers and 4-3-3's wide forwards cost nothing out of
-  place. Giving forwards a side would fix it but changes world generation.
-- 4-3-3's goal multipliers (x1.1 scored, x1.08 conceded) make it slightly better than 4-4-2 at
-  almost every strength gap. Worth evening out in a balance pass.
+- ~~Forwards have no side.~~ Done: a quarter left-sided, a quarter right (from `hsh`, so worlds
+  are otherwise unchanged); 4-3-3's wide forwards and 4-2-4's wingers want one, strikers don't.
+- ~~4-3-3 slightly better than 4-4-2 at almost every strength gap.~~ Done: x1.07 scored (was
+  x1.1), x1.08 conceded. Measured expected points against 4-4-2: +0.024 a game between equal
+  sides before, -0.003 now; it still helps a stronger side, as 4-2-4 does.
 
 ## Engine and upkeep (to review in a future version)
 
