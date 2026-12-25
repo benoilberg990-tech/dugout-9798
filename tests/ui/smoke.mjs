@@ -569,6 +569,7 @@ try {
       // Ample room in the wage budget: the world differs every run (it is seeded from the clock),
       // and the top player on the list can earn more than a small top-up.
       S.cl[S.hc].wb += 1e6;
+      S.cl[S.hc].tb += 1e7; // and for a loan fee
       S.wk = Math.min(S.wk, 30);
     });
     await page.click('[data-v=transfers]');
@@ -593,7 +594,8 @@ try {
       if (await page.evaluate(i => !!window.dugout.S.pl.find(p => p.id === i).lo, pid)) id = pid;
       else {
         why.push(await page.textContent('#lnr').catch(() => '?'));
-        await page.click('.modal [data-a=close]').catch(() => {});
+        await page.click('#f-loan [data-a=close]').catch(() => {});
+        await page.keyboard.press('Escape');
       }
     }
     assert.ok(id != null, `he is on loan (refusals: ${why.join(' | ')})`);
