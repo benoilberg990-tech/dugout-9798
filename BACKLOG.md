@@ -15,8 +15,10 @@ change the golden test on purpose (see CLAUDE.md).
    months, a physio report in the inbox, injured players can't be picked, up to three
    substitutes during a match (the result changes with who is on the pitch), long injuries cut a
    player's value and AI clubs won't buy injured players. Left for later: morale effects (part of
-   Morale), a fitness model (Stamina is only a risk factor), and AI clubs signing cover when
-   several players are out.
+   Morale) and AI clubs signing cover when several players are out. A fitness model since added:
+   condition falls with minutes played (less with Stamina), comes back by the next match day,
+   costs ability below 100 and tires a side through a match; your screens show it and the Match
+   day can rest tired players.
 4. ~~**Morale.**~~ Done: each player's morale (1-20, shown as Superb to Very low for your own
    players) moves with results, playing time, the transfer list, new contracts and failed talks;
    the captain's Influence softens drops, and it drifts back each week (faster with

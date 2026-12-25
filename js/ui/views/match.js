@@ -2,10 +2,10 @@
 // (S.ui.mq: the week's matches in order, the clock t and which one i), or read back later
 // (S.ui.mv: one match's id). Speed S.ui.msp: 'n' Normal (about 30 seconds) or 'q' Quick.
 import { MT } from '../../core/data.js';
-import { byId, club, moWord, nm, posS } from '../../core/model.js';
+import { byId, club, fiOf, moWord, nm, posS } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { cmOf, lines } from '../../core/commentary.js';
-import { esc } from '../dom.js';
+import { condS, esc } from '../dom.js';
 
 export const SPEED = { n: 0.3, q: 0.9 }; // match minutes per tenth of a second
 export const live = () => S.ui.v === 'match' && !!S.ui.mq;
@@ -71,8 +71,8 @@ function htSheet(h) {
     rows = h.now
       .map(s =>
         s.id
-          ? `<tr><td class="small mut">${esc(s.lab)}</td><td>${esc(nm(byId(s.id)))} <span class="small mut">${posS(byId(s.id))}</span></td><td class="n v ${tone(s.r)}">${s.r.toFixed(1)}</td><td class="small">${notes(s)}</td></tr>`
-          : `<tr><td class="small mut">${esc(s.lab)}</td><td class="bad" colspan="3">Nobody: a man short</td></tr>`
+          ? `<tr><td class="small mut">${esc(s.lab)}</td><td>${esc(nm(byId(s.id)))} <span class="small mut">${posS(byId(s.id))}</span></td><td class="n v ${tone(s.r)}">${s.r.toFixed(1)}</td><td class="n">${condS(s.fi)}</td><td class="small">${notes(s)}</td></tr>`
+          : `<tr><td class="small mut">${esc(s.lab)}</td><td class="bad" colspan="4">Nobody: a man short</td></tr>`
       )
       .join(''),
     gone = [
@@ -85,10 +85,10 @@ function htSheet(h) {
     bench = h.subs
       .map(id => {
         const p = byId(id);
-        return `<tr><td>${esc(nm(p))}</td><td class="small">${posS(p)}</td><td class="n">${formOf(p)}</td><td class="small">${moWord(p.mo ?? 10)}</td></tr>`;
+        return `<tr><td>${esc(nm(p))}</td><td class="small">${posS(p)}</td><td class="n">${formOf(p)}</td><td class="n">${condS(fiOf(p))}</td><td class="small">${moWord(p.mo ?? 10)}</td></tr>`;
       })
       .join('');
-  return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th>First half</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut">Ratings are for the first half only: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th>Morale</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut">Form: his last five match ratings.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
+  return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th class="n">Cond</th><th>First half</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut">Ratings are for the first half only: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. Cond is his condition now: everyone tires through a match, the less Stamina the faster, and a substitute comes on fresh. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th class="n">Cond</th><th>Morale</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut">Form: his last five match ratings.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
 }
 export function htPanel(h) {
   const c = S.ui.htc || (S.ui.htc = { mt: h.mt, subs: [] }),
@@ -98,8 +98,8 @@ export function htPanel(h) {
       const p = byId(id),
         s = rOf[id];
       return s
-        ? `${nm(p)} (${posS(p)}) ${s.r.toFixed(1)}${s.yc ? ', booked' : ''}`
-        : `${nm(p)} (${posS(p)}) form ${formOf(p)}`;
+        ? `${nm(p)} (${posS(p)}) ${s.r.toFixed(1)}, ${s.fi}%${s.yc ? ', booked' : ''}`
+        : `${nm(p)} (${posS(p)}) form ${formOf(p)}, ${Math.round(fiOf(p))}%`;
     },
     opt = (ids, sel, none) =>
       `<option value="">${none}</option>${ids.map(id => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(lab(id))}</option>`).join('')}`,

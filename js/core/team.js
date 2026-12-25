@@ -1,5 +1,5 @@
 import { A, BENCH, FS, LINE, POS, SIDEP } from './data.js';
-import { byId, club, fmOf, moEff, msg, nm, rateAs, settle, squad } from './model.js';
+import { FIT, byId, club, fiEff, fiOf, fmOf, moEff, msg, nm, rateAs, settle, squad } from './model.js';
 import { S } from './state.js';
 
 export let KC = null;
@@ -39,8 +39,8 @@ function rawAt(p, sl) {
   const v = (p.p === sl.pos ? p.r : rateAs(p, sl.pos) * 0.9) - sideCost(p, sl);
   return secIn(p, sl) ? Math.max(v, (p.p === sl.pos ? p.r : rateAs(p, sl.pos)) - POS.x) : v;
 }
-// A player's rating in a slot, less while he settles in, with his morale.
-export const effAt = (p, sl) => rawAt(p, sl) - settle(p) + moEff(p);
+// A player's rating in a slot, less while he settles in, with his morale and condition.
+export const effAt = (p, sl) => rawAt(p, sl) - settle(p) + moEff(p) - fiEff(p);
 // What playing him there costs against his natural position (0 when he is in position).
 export const outOf = (p, sl) => p.r - rawAt(p, sl);
 // How well he fits a slot, for the squad screen: n natural, x a second position, a (amber) a
@@ -375,4 +375,42 @@ export function rowsOf(X) {
     rows[s.pos].push(s);
   });
   return rows;
+}
+
+// Tiredness and your team (FIT in model.js): your starters below FIT.warn, and resting them. Each
+// tired starter in your own selection makes way for the fittest-rated player not in the eleven
+// who would play better in that slot today (effAt counts condition); a substitute who comes in
+// swaps places with him on the bench. Returns [[tired, in], ...]; nothing changes for a player
+// nobody would beat.
+export const tired = X => X.xi.filter(s => s.p && fiOf(s.p) < FIT.warn).map(s => s.p);
+export function restTired() {
+  const sel = mySel();
+  if (!sel) return [];
+  const fm = fmOf(club(S.hc)),
+    r = resolve(sel, fm),
+    ids = r.X.xi.map(s => (s.p ? s.p.id : null)),
+    b = r.b.slice(),
+    can = pool(S.hc),
+    done = [];
+  r.X.xi.forEach((sl, i) => {
+    const p = sl.p;
+    if (!p || fiOf(p) >= FIT.warn) return;
+    let best = null,
+      be = effAt(p, sl);
+    for (const x of can)
+      if (!ids.includes(x.id)) {
+        const e = effAt(x, sl);
+        if (e > be) {
+          be = e;
+          best = x;
+        }
+      }
+    if (!best) return;
+    ids[i] = best.id;
+    const j = b.indexOf(best.id);
+    if (j >= 0) b[j] = p.id;
+    done.push([p, best]);
+  });
+  Object.assign(sel, { fm, xi: ids, b });
+  return done;
 }

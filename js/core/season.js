@@ -34,7 +34,8 @@ import {
   wageFor,
   willing,
   yrsPref,
-  setC
+  setC,
+  fiRec
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
@@ -42,7 +43,19 @@ import { cardSummer } from './cards.js';
 import { moWeek } from './morale.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
-import { CUP, cupIntro, cupLines, cupG, fin, midweek, myNext, rnOf, startCups, venue } from './cup.js';
+import {
+  CUP,
+  cupDue,
+  cupIntro,
+  cupLines,
+  cupG,
+  fin,
+  midweek,
+  myNext,
+  rnOf,
+  startCups,
+  venue
+} from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, key, xi } from './team.js';
 import { age, andList, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
@@ -163,6 +176,7 @@ function* weekG(o) {
   if (S.wk === 4) autoSpon();
   // Midweek cup ties first; anyone hurt in them misses Saturday.
   if (yield* cupG()) {
+    recover(3); // Wednesday to Saturday
     endWeek();
     planWeek();
     fixSel();
@@ -204,6 +218,9 @@ function* restG() {
     if (mine) yield* playG(mine[0], mine[1], rd, mine[2], undefined, os);
   }
   bgWeek(mw ? rd : -1);
+  // Condition back up to the next match day: Wednesday if cup ties are due next week (the rest
+  // comes after them), otherwise next Saturday.
+  recover(cupDue(S.wk + 1) ? 4 : 7);
   endWeek();
   heal();
   moWeek(listAt);
@@ -293,6 +310,16 @@ const upOf = (d, t) => {
 };
 // Did you meet the board's target? Promotion always counts when promotion was the target.
 const metT = (pos, pro) => pos <= S.tgt || (pro && S.tgt <= 3);
+// Condition (p.fi; FIT in model.js) comes back by fiRec a day, for everyone, so between rounds
+// each player's condition reads as at his next match.
+export function recover(days) {
+  for (const p of S.pl)
+    if (p.fi != null) {
+      const v = p.fi + fiRec(p) * days;
+      if (v >= 100) delete p.fi;
+      else p.fi = Math.round(v);
+    }
+}
 export function review() {
   const h = seasonRecord(
       divs().map(d => standings(d)),
@@ -602,6 +629,7 @@ export function rollover() {
     delete p.ca;
     delete p.cg;
     delete p.cu;
+    delete p.fi; // fresh after the summer
   }
   cardSummer();
   S.lf = S.f;

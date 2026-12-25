@@ -115,6 +115,16 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     message), `answerReq`, `teamMo`. `MOR.eff` (model.js) caps the match effect at ±0.5 of
     ability through `moEff` in `effAt`. AI buying and selling judge starters without morale
     (`base0` in market.js), so a happy eleven doesn't stop a club selling.
+  - Fitness (`FIT`, `fiOf`, `fiDrop`, `fiRec`, `fiEff` in model.js): condition `p.fi` for his next
+    match. A match takes `fiDrop` (26 less 0.6 a point of Stamina) for 90 minutes, pro rata
+    (`tire` in match.js: from coming on, `s.on`, to going off); `recover(days)` (season.js) gives
+    back `fiRec` a day as soon as a round is played, up to the next match day (`cupDue(w)` in
+    cup.js: Wednesday if any cup ties are due, else Saturday), so `p.fi` always reads as at his
+    next kick-off. `fiEff` takes `FIT.k` of ability a point below 100 in `effAt` (85% costs
+    0.75), so every pick, AI or coach, rests tired players when someone fresher is better;
+    `base0` adds it back. During a match a side fades as its players tire (`strNow(o, t)`). Your
+    screens show it (Squad, player, Match day, half-time); `tired`, `restTired` (team.js) for the
+    Match day's Rest tired players button. Reset each summer; never shown for other clubs.
   - `staff.js` backroom staff: your coach, physio, youth coach and assistant manager (`S.st`;
     `AIR` the three every club pays for in `typ`, the assistant an extra, vacant at the start;
     `assist` before each of your matches raises what you know of the opponent to `asK(q)`,
@@ -246,7 +256,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `lw` week (`wkAbs`) an AI club listed him (missing = counts from now),
   `lo` loan `{f: his own club, s: start week, e: end week, ws: wage share the borrower pays}`
   (missing = not on loan; every loan ends by the summer), `la` you've made him available for
-  loan, `mo` morale 1-20 (missing = 10), `mx` reason for its last big change (`REASON`), `mq`
+  loan, `fi` condition 30-100 for his next match (missing = 100), `mo` morale 1-20 (missing = 10), `mx` reason for its last big change (`REASON`), `mq`
   weeks at Very low, `tq` week before which he won't ask to leave again (missing = none),
   `pr` reputation: the ability the football world thinks he has, set at birth (`r`, or `r - REP.gem`
   for a hidden gem, about 1 in 100, `gemRoll`, also rolled each summer for overlooked players) and

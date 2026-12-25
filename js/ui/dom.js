@@ -1,3 +1,4 @@
+import { FIT } from '../core/model.js';
 import { estRange } from '../core/knowledge.js';
 import { clamp } from '../core/rng.js';
 
@@ -32,3 +33,8 @@ export function closeModal() {
 }
 export const RC = { g: '#4cc26a', a: '#f6da4f', r: '#ff7466' },
   band = x => (x >= 0.75 ? 'g' : x <= -0.75 ? 'r' : 'a');
+
+// A player's condition (his fitness for his next match) as a percentage, coloured: red below
+// FIT.warn, amber below 95.
+export const condS = v =>
+  `<span class="${v < FIT.warn ? 'bad' : v < 95 ? 'amb' : ''}">${Math.round(v)}%</span>`;

@@ -127,6 +127,15 @@ export const venue = t => (t.r && t.r.length ? [t.a, t.h] : [t.h, t.a]);
 const label = (k, i, replay) => `${CUP[k].n} ${rtOf(i).toLowerCase()}${replay ? ' replay' : ''}`;
 const lowerDiv = (x, y) => club(x).d > club(y).d;
 
+// Are there cup ties in week w (for anyone)? The rounds drawn so far, as cupG would play them.
+export function cupDue(w) {
+  if (!on()) return false;
+  return KEYS.some(k => {
+    const rd = S.cup[k].rd,
+      i = rd.length - 1;
+    return i >= 0 && rd[i].some(t => tieWeek(k, i, t) === w);
+  });
+}
 // Play this week's cup matches. Run in advance() before the league round, after planWeek().
 // Returns true if any were played (the week's elevens then need building again).
 export function cupWeek() {

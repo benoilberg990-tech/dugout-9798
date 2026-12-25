@@ -51,7 +51,7 @@ import {
 import { advance, oppOf, setMgr, startCareer, upNext } from '../core/season.js';
 import { vPre } from './views/pre.js';
 import { S, setS } from '../core/state.js';
-import { clearKC, pickForMe, setAuto, setFm, swap } from '../core/team.js';
+import { clearKC, lineup, pickForMe, restTired, setAuto, setFm, swap, tired } from '../core/team.js';
 import { andList, fmtD, money, now, ord, roundFee, wkDate } from '../core/util.js';
 import { genWorld, setUsed } from '../core/world.js';
 import { $, closeModal, esc, modal, okBtn } from './dom.js';
@@ -274,6 +274,7 @@ function paintLive() {
   if (o && n && o.innerHTML !== n.innerHTML) o.replaceWith(n);
 }
 export function next() {
+  S.ui.rsr = null;
   // Match day first: your next match, with time to change the team (unless switched off).
   if (S.ui.v !== 'pre' && !S.pmo && !pending().length && upNext()) {
     go('pre');
@@ -704,6 +705,22 @@ document.addEventListener('click', e => {
       save();
       render();
       break;
+    case 'rest': {
+      const was = tired(lineup(S.hc)),
+        done = restTired(),
+        kept = was.filter(p => !done.some(([o]) => o === p));
+      S.ui.rsr = [
+        done.length ? `Rested: ${done.map(([o, i]) => `${nm(o)} (${nm(i)} plays)`).join(', ')}.` : '',
+        kept.length
+          ? `${kept.map(nm).join(', ')} ${kept.length > 1 ? 'stay' : 'stays'} in: nobody fresher would do better there.`
+          : ''
+      ]
+        .filter(Boolean)
+        .join(' ');
+      save();
+      render();
+      break;
+    }
     case 'pfm':
       pickForMe();
       S.ui.sw = null;
