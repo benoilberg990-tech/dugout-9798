@@ -544,6 +544,15 @@ try {
     await page.click('[data-a=tdiv][data-d="1"]');
     assert.equal(await page.locator('tr.zp').count(), 2, 'top two go up');
     assert.equal(await page.locator('tr.zo').count(), 4, '3rd to 6th in the play-offs');
+    // History: every tab draws; mid-season in the first year, it says when records begin.
+    await page.click('[data-a=tdiv][data-d=h]');
+    for (const k of ['s', 'h', 'r', 'c']) {
+      await page.click(`[data-a=hy][data-k=${k}]`);
+      assert.equal(await page.locator(`[data-a=hy][data-k=${k}].on`).count(), 1);
+    }
+    assert.match(await page.textContent('#mn'), /first entry is written|Records began/);
+    await page.click('[data-a=hy][data-k=r]');
+    assert.match(await page.textContent('#mn'), /Biggest win/);
     for (const v of ['table', 'fixtures', 'inbox', 'game']) await page.click(`[data-v=${v}]`);
     await page.click('[data-a=tdiv][data-d="0"]').catch(() => {});
     await page.fill('#mgn', 'Sam Holt');

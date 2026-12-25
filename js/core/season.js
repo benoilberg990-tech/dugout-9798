@@ -1,3 +1,4 @@
+import { awardLines, seasonRecord, tally, trimTally } from './history.js';
 import { A, AT, BG, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poOf, poWeek, poWinner, startPo } from './playoff.js';
@@ -293,7 +294,11 @@ const upOf = (d, t) => {
 // Did you meet the board's target? Promotion always counts when promotion was the target.
 const metT = (pos, pro) => pos <= S.tgt || (pro && S.tgt <= 3);
 export function review() {
-  const c = me(),
+  const h = seasonRecord(
+      divs().map(d => standings(d)),
+      upOf
+    ),
+    c = me(),
     t = standings(c.d),
     pos = t.findIndex(x => x.id === S.hc) + 1,
     top = squad(S.hc).sort((a, b) => b.sg - a.sg)[0],
@@ -306,7 +311,7 @@ export function review() {
       .map(l => '\n' + l)
       .join(
         ''
-      )}${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
+      )}${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nEvery season is kept on the History screen (Table, History).\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
   );
 }
 export function setTarget() {
@@ -380,6 +385,9 @@ export function rollover() {
   // Loans end: players go back before the summer's contracts and clauses. The season's record
   // keeps the club he played for.
   for (const p of S.pl) if (p.lo) p.ln = `${club(p.c).nm} (loan)`;
+  // Your club's appearances and goals under you (before loans end: a loan player counts for you).
+  for (const p of squad(S.hc)) tally(p, S.hc);
+  trimTally(S.hc);
   loanSummer();
   const c = me(),
     T = divs().map(d =>
@@ -693,6 +701,7 @@ export function startCareer(cid, name, mode = 'classic') {
   S.hc = cid;
   S.mgr = n.slice(0, 24);
   const c = me();
+  S.hi = []; // history starts now (an older save has none; see migrate)
   initStaff();
   if (mode === 'classic') {
     c.tb = classicTb(c);

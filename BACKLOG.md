@@ -66,6 +66,15 @@ change the golden test on purpose (see CLAUDE.md).
   optional fourth post: a report on each opponent, their danger man and a suggested mentality)
   since added. Left for later: staff who ask for rises or leave for bigger clubs.
 
+8. ~~**History, awards and records.**~~ Done: every season kept from now on (champions,
+   promoted and relegated clubs, cup finals), the awards in each division (player of the
+   season, young player of the season, top scorer), a roll of honour, your club's records
+   (biggest win and defeat, record crowd, record fees, most appearances and goals under you) and
+   your career, on the Table screen's History tab. Older saves start from the season they are
+   in: nothing before it was stored. Left for later: a team of the season, manager of the
+   season (needs AI managers, with the job market), and records for clubs you've never managed
+   beyond matches and fees.
+
 ## Smaller improvements
 
 - ~~Sort transfer search results; show more than the best 50.~~ Done in the transfer review:

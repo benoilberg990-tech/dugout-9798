@@ -57,6 +57,14 @@ export function migrate() {
       'You can now hire an assistant manager on the Staff screen. Before each match he reports on the opponent: their danger man, a suggested mentality, and a better idea of their players the better he is. The post is vacant until you hire someone; his wage counts in the wage bill.'
     );
   }
+  // History (history.js) is new: it starts from this season; tell an older career once.
+  if (S.hc >= 0 && !S.hi && !S.hin) {
+    S.hin = 1;
+    msg(
+      'New: history and awards',
+      'Each season is now kept on the History screen (Table, then History): the champions, who went up and down, the cup winners and the awards (player of the season, young player of the season and top scorer in each division). Your club records and your career are there too. Records begin with this season, so the first entry is written when it ends.'
+    );
+  }
   // Forwards had no side; now wide forward slots want a left or right-sided one.
   const nf = S.pl.filter(p => p.p === 'F' && !p.s);
   for (const p of nf) fwdSide(p);

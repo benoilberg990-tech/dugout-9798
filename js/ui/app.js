@@ -642,7 +642,11 @@ document.addEventListener('click', e => {
       render();
       break;
     case 'tdiv':
-      S.ui.td = /^([cl]|b:\w+:\d+)$/.test(b.dataset.d) ? b.dataset.d : +b.dataset.d;
+      S.ui.td = /^([clh]|b:\w+:\d+)$/.test(b.dataset.d) ? b.dataset.d : +b.dataset.d;
+      render();
+      break;
+    case 'hy':
+      S.ui.hy = b.dataset.k;
       render();
       break;
     case 'topup':
