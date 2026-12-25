@@ -1180,3 +1180,40 @@ tr.nxt td {
   justify-content: center;
   margin: 14px 0 6px;
 }
+/* The squad screen's player card (pickCard): pinned above the Continue bar while you hover a
+   player or have picked one to move, so his attributes stay in view while you scroll. */
+.pcd {
+  position: sticky;
+  bottom: calc(var(--cbh, 70px) + 6px);
+  z-index: 4;
+  margin: 10px 12px 0;
+  padding: 8px 12px 10px;
+  background: #1d2230;
+  border: 2px solid #74e2e9;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none; /* to look at, never in the way of a shirt or a row under it */
+}
+.pch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 6px;
+}
+.pcn {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 18px;
+  color: #fff;
+}
+.pca {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  column-gap: 14px;
+}
+.pca .at {
+  padding: 2px 0;
+  font-size: 14px;
+}
+.pca .at b {
+  font-size: 15px;
+}

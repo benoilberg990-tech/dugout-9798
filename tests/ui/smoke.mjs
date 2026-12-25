@@ -48,6 +48,28 @@ try {
     for (const f of ['4-3-3', '4-5-1', '4-4-2']) await page.click(`[data-a=fm][data-f="${f}"]`);
     assert.equal(await page.locator('.pitch g[transform]').count(), 11);
   });
+  await step('player card while picking: hover a shirt or a row, tap one and it stays', async () => {
+    await page.click('[data-v=squad]');
+    assert.equal(await page.locator('#pcd').isHidden(), true, 'no card until you point at someone');
+    const who = i => page.evaluate(i => window.dugout.S.pl.find(p => p.id === i).l, i);
+    await page.hover('.pitch g[data-i="0"]');
+    assert.equal(await page.locator('#pcd').isVisible(), true);
+    assert.match(await page.textContent('#pcd'), /At goalkeeper \d+\.\d[\s\S]*Handl/);
+    const id = +(await page.locator('tbody tr').nth(5).getAttribute('data-pid'));
+    await page.hover('tbody tr >> nth=5');
+    assert.match(await page.textContent('#pcd .pcn'), new RegExp(await who(id)));
+    // Tapped (as on an iPad): his card stays while you scroll and point at nothing.
+    await page.click('.pitch g[data-i="9"]');
+    const nm9 = await page.textContent('#pcd .pcn');
+    await page.mouse.move(2, 2);
+    assert.equal(await page.textContent('#pcd .pcn'), nm9, 'the picked player stays on the card');
+    await page.locator('tbody tr >> nth=15').scrollIntoViewIfNeeded();
+    assert.equal(await page.locator('#pcd').isVisible(), true, 'still in view lower down the page');
+    await page.keyboard.press('Escape');
+    await page.mouse.move(2, 2);
+    assert.equal(await page.locator('#pcd').isHidden(), true, 'gone once nobody is picked');
+    assert.ok((await page.evaluate(() => window.dugout.S.sel)) == null, 'looking changed nothing: the coach still picks');
+  });
   await step('pick your own team: swap shirts, substitutes and reserves', async () => {
     const sel = () => page.evaluate(() => window.dugout.S.sel);
     await page.click('.pitch g[data-i="1"]');
