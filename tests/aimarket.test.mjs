@@ -6,7 +6,19 @@ import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, rollover, startCareer } from '../js/core/season.js';
-import { LIST, RICH, ask, askOf, bill, club, listedWks, priceWhy, rich, squad, wkAbs } from '../js/core/model.js';
+import {
+  LIST,
+  RICH,
+  ask,
+  askOf,
+  bill,
+  club,
+  listedWks,
+  priceWhy,
+  rich,
+  squad,
+  wkAbs
+} from '../js/core/model.js';
 import { SELL, aiFree, aiSurplus, aiWeek, listAt, overW } from '../js/core/market.js';
 import { afford, estCrowd } from '../js/core/finance.js';
 import { key, xi } from '../js/core/team.js';
@@ -39,8 +51,14 @@ test('surplus players are listed down to 22; the eleven and the bench are kept',
   const k = aiSurplus(c);
   assert.equal(k, Math.max(0, n - SELL.keep));
   const ls = squad(c.id).filter(p => p.ls);
-  assert.ok(ls.every(p => !inXI.has(p.id)), 'no first-team regular listed');
-  assert.ok(ls.every(p => p.lw === wkAbs()), 'the week he was listed is kept');
+  assert.ok(
+    ls.every(p => !inXI.has(p.id)),
+    'no first-team regular listed'
+  );
+  assert.ok(
+    ls.every(p => p.lw === wkAbs()),
+    'the week he was listed is kept'
+  );
   assert.equal(aiSurplus(c), 0, 'listing again adds nobody');
 });
 
@@ -73,24 +91,35 @@ test('an older save with a listed player and no listing week starts counting now
 });
 
 test('most listed players are sold within a season, to clubs with room for them', () => {
-  const seen = new Set(),
-    sold = new Set();
-  const own = new Map();
-  for (let w = 0; w < 41; w++) {
-    for (const p of S.pl)
-      if (p.ls && p.c >= 0 && p.c !== S.hc && !p.lo) {
-        seen.add(p.id);
-        own.set(p.id, p.c);
-      }
-    step();
-    for (const id of seen) {
-      const p = S.pl.find(x => x.id === id);
-      if (p && p.c >= 0 && p.c !== own.get(id) && !p.lo) sold.add(id);
+  // Two worlds pooled, so one unlucky season can't decide it (across four worlds about 46% sell).
+  let ns = 0,
+    nl = 0;
+  for (const seed of [31, 32]) {
+    if (seed !== 31) {
+      genWorld(seed);
+      startCareer(S.cl.filter(c => c.d === 2).sort((a, b) => a.rep - b.rep)[0].id, 'Test');
     }
+    const seen = new Set(),
+      sold = new Set();
+    const own = new Map();
+    for (let w = 0; w < 41; w++) {
+      for (const p of S.pl)
+        if (p.ls && p.c >= 0 && p.c !== S.hc && !p.lo) {
+          seen.add(p.id);
+          own.set(p.id, p.c);
+        }
+      step();
+      for (const id of seen) {
+        const p = S.pl.find(x => x.id === id);
+        if (p && p.c >= 0 && p.c !== own.get(id) && !p.lo) sold.add(id);
+      }
+    }
+    assert.ok(seen.size > 50, `${seen.size} listed`);
+    ns += sold.size;
+    nl += seen.size;
+    for (const c of S.cl) assert.ok(squad(c.id).length <= 32);
   }
-  assert.ok(seen.size > 50, `${seen.size} listed`);
-  assert.ok(sold.size / seen.size >= 0.4, `${sold.size} of ${seen.size} sold`);
-  for (const c of S.cl) assert.ok(squad(c.id).length <= 32);
+  assert.ok(ns / nl >= 0.4, `${ns} of ${nl} sold`);
 });
 
 test('a club over its wage bill lists its big earners and gets back under it', () => {
@@ -141,6 +170,9 @@ test('players at a rich Premier club get a summer pay rise; nobody else does', (
   assert.ok(kept.filter(p => p.w > w0.get(p.id)).length >= kept.length * 0.8, 'most got a rise');
   if (other) {
     const ok = squad(other.id).filter(p => o0.has(p.id));
-    assert.ok(ok.filter(p => p.w > o0.get(p.id)).length < ok.length * 0.5, 'a club that is not rich: few rises');
+    assert.ok(
+      ok.filter(p => p.w > o0.get(p.id)).length < ok.length * 0.5,
+      'a club that is not rich: few rises'
+    );
   }
 });

@@ -7,11 +7,23 @@ import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, budgets, humanChecks, startCareer } from '../js/core/season.js';
 import {
-  PJ, SEATS, afford, boxes, chooseSpon, fcast, offers, para, pjCost, pjWhy, sponV, startPj, weekly
+  PJ,
+  SEATS,
+  afford,
+  boxes,
+  chooseSpon,
+  fcast,
+  offers,
+  para,
+  pjCost,
+  pjWhy,
+  sponV,
+  startPj,
+  weekly
 } from '../js/core/finance.js';
 import { base, bill, club, me, od } from '../js/core/model.js';
 import { loadSave, migrate, save } from '../js/core/save.js';
-import { PRICE, TV } from '../js/core/data.js';
+import { PRICE, PZ, TV } from '../js/core/data.js';
 import { standings } from '../js/core/match.js';
 
 const clearBids = () => {
@@ -35,9 +47,13 @@ beforeEach(() => {
 test('every AI club signs a sponsor and you get three offers', () => {
   for (const c of S.cl) if (c.id !== cid) assert.equal(c.sp?.k, 'w', `${c.nm} has the win bonus deal`);
   assert.equal(me().sp, undefined);
-  assert.deepEqual(S.so.map(o => o.k), ['f', 'w', 't']);
+  assert.deepEqual(
+    S.so.map(o => o.k),
+    ['f', 'w', 't']
+  );
   assert.ok(S.so.every(o => o.w > 0 && o.nm));
-  for (const c of S.cl) assert.equal(new Set(offers(c, 0.5).map(o => o.nm)).size, 3, 'three different sponsors');
+  for (const c of S.cl)
+    assert.equal(new Set(offers(c, 0.5).map(o => o.nm)).size, 3, 'three different sponsors');
 });
 
 test('sponsors pay more for a higher finish and in the Premier Division', () => {
@@ -80,14 +96,21 @@ test('a deal ends when it runs out or the club changes division, and new offers 
   for (const [id, d] of ids) if (club(id).d !== d) moved.add(id);
   assert.equal(me().sp, undefined);
   assert.equal(S.so.length, 3);
-  for (const id of moved) if (id !== cid) assert.equal(club(id).sp.d, club(id).d, 'a new deal at the new level');
-  assert.ok(S.msg.find(m => m.t.startsWith("Welcome to the")).b.includes("Three sponsorship offers are waiting"));
+  for (const id of moved)
+    if (id !== cid) assert.equal(club(id).sp.d, club(id).d, 'a new deal at the new level');
+  assert.ok(
+    S.msg.find(m => m.t.startsWith('Welcome to the')).b.includes('Three sponsorship offers are waiting')
+  );
 });
 
 test('relegated clubs get parachute payments for two seasons, and the limit steps down in the first', () => {
   toWeek(END);
-  const down = standings(0).slice(17).map(c => c.id),
-    up = standings(1).slice(0, 3).map(c => c.id);
+  const down = standings(0)
+      .slice(17)
+      .map(c => c.id),
+    up = standings(1)
+      .slice(0, 3)
+      .map(c => c.id);
   step();
   for (const id of down) {
     const c = club(id);
@@ -120,7 +143,11 @@ test('relegated clubs get parachute payments for two seasons, and the limit step
       assert.equal(od(club(id)), Math.round(1.5e5 + club(id).rep * 3e4));
     }
   toWeek(END);
-  const again = new Set(standings(0).slice(17).map(c => c.id));
+  const again = new Set(
+    standings(0)
+      .slice(17)
+      .map(c => c.id)
+  );
   step();
   for (const id of down) if (!again.has(id)) assert.equal(club(id).pc, undefined, 'gone after two seasons');
 });
@@ -129,9 +156,13 @@ test('the summer forecast matches what happens', () => {
   chooseSpon(0);
   toWeek(20);
   const cupsBy = () => ['cg', 'cp', 'po'].reduce((s, k) => s + (S.f[k] || 0), 0),
+    posOf = () => standings(me().d).findIndex(x => x.id === S.hc) + 1,
     f20 = fcast(),
-    c20 = cupsBy();
+    c20 = cupsBy(),
+    p20 = posOf();
   toWeek(END);
+  // Nor can a change of league place after week 20 (prize money is paid by place): take it out.
+  const moved = (p20 - posOf()) * PZ[me().d];
   const f41 = fcast(),
     inc = ['gate', 'tv', 'com', 'spon', 'para', 'prize'].reduce((s, k) => s + (S.f[k] || 0), 0),
     // A cup run after week 20 can't be forecast: take its gates and prizes out.
@@ -139,7 +170,10 @@ test('the summer forecast matches what happens', () => {
   clearBids();
   assert.equal(advance().rollover, true);
   assert.ok(Math.abs(f41 - me().bal) < inc * 0.01, `week 41: ${f41} against ${me().bal}`);
-  assert.ok(Math.abs(f20 + cups - me().bal) < inc * 0.07, `week 20: ${f20} + cups ${cups} against ${me().bal}`);
+  assert.ok(
+    Math.abs(f20 + cups + moved - me().bal) < inc * 0.07,
+    `week 20: ${f20} + cups ${cups} + place ${moved} against ${me().bal}`
+  );
 });
 
 test('ground work: 20% now, the rest weekly, one project at a time, then it pays', () => {
@@ -173,9 +207,14 @@ test('a new stand adds seats and catering adds to the gate', () => {
   startPj('ct');
   for (let i = 0; i < PJ.ct.wks; i++) step();
   assert.equal(S.gr.ct, 1);
-  const home = S.my.filter(Boolean).filter(m => m.h === cid).at(-1);
+  const home = S.my
+    .filter(Boolean)
+    .filter(m => m.h === cid)
+    .at(-1);
   assert.ok(home);
-  const gateMsg = S.msg.find(m => /Gate receipts/.test(m.b) && m.b.includes(home.att.toLocaleString('en-GB')));
+  const gateMsg = S.msg.find(
+    m => /Gate receipts/.test(m.b) && m.b.includes(home.att.toLocaleString('en-GB'))
+  );
   if (gateMsg) assert.ok(gateMsg.b.includes('Gate receipts'));
   // Gate per spectator is the ticket plus £1.50.
   const g = S.f.gate;
@@ -217,7 +256,11 @@ test('the board warn you near the limit, and past it say how long they will wait
 test('a career saved before these finances loads, gets a sponsor and plays on', () => {
   const fake = () => {
     const m = new Map();
-    return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+    return {
+      getItem: k => m.get(k) ?? null,
+      setItem: (k, v) => m.set(k, String(v)),
+      removeItem: k => m.delete(k)
+    };
   };
   globalThis.localStorage = fake();
   toWeek(10);

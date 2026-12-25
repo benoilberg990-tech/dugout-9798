@@ -4,15 +4,15 @@
 import { DIV, FM, MT } from '../../core/data.js';
 import { clubEst } from '../../core/knowledge.js';
 import { formLine, standings } from '../../core/match.js';
-import { club, fmOf, me, nm } from '../../core/model.js';
+import { club, fiOf, fmOf, me, nm } from '../../core/model.js';
 import { oppOf, upNext } from '../../core/season.js';
 import { S } from '../../core/state.js';
 import { mtOf } from '../../core/tactics.js';
-import { fitOf, lineup, mySel, resolve, xi } from '../../core/team.js';
+import { fitOf, lineup, mySel, resolve, tired, xi } from '../../core/team.js';
 import { fmtD, ord } from '../../core/util.js';
 import { asReport, snm } from '../../core/staff.js';
 import { posS } from '../../core/model.js';
-import { esc } from '../dom.js';
+import { condS, esc } from '../dom.js';
 
 const FC = { W: 'ok', D: 'v', L: 'bad' };
 const form = cid => {
@@ -55,13 +55,18 @@ export function vPre() {
   for (const s of X.xi) if (s.p) marks[fitOf(s.p, s)] = (marks[fitOf(s.p, s)] || 0) + 1;
   const sel = mySel(),
     fills = sel ? resolve(sel, fm).fills : [],
+    tr = tired(X),
+    tw = tr.length
+      ? `<p class="pmt-w"><b class="bad">Tired:</b> ${tr.map(p => `${esc(nm(p))} ${condS(fiOf(p))}`).join(', ')}. A tired player plays below his best and tires sooner in the match.${sel ? '' : ' The coach picks the team, so he rests a tired player when someone fresher would do better.'}</p>${sel ? '<div class="row"><button class="bt" data-a="rest">Rest tired players</button></div>' : ''}`
+      : '',
+    rs = S.ui.rsr ? `<p class="resp" aria-live="polite">${esc(S.ui.rsr)}</p>` : '',
     mk = [
       marks.r ? `<b class="bad">${marks.r} red !</b>` : '',
       marks.a ? `<b class="amb">${marks.a} amber !</b>` : ''
     ]
       .filter(Boolean)
       .join(' and ');
-  return `<h2 class="hb">Match day</h2><div class="pad pre"><p class="pmc">${esc(up.lab)} · ${fmtD(up.t)}</p><h3 class="pmv">${esc((away ? o : c).nm)} <span class="mut">v</span> ${esc((away ? c : o).nm)}</h3><p class="pmc mut">${where}</p><div class="scroll"><table class="pmt"><thead><tr><th></th><th>${esc(c.nm)}</th><th>${esc(o.nm)}</th></tr></thead><tbody><tr><td>Rating</td><td class="v">${X.str.toFixed(1)}</td><td class="v">${est == null ? '?' : est.toFixed(1)}</td></tr><tr><td>Position</td><td>${place(c)}</td><td>${place(o)}</td></tr><tr><td>Form</td><td>${form(c.id)}</td><td>${form(o.id)}</td></tr></tbody></table></div><p class="small mut">Their rating is as far as you know their players${est == null ? ': you know too little about them. A scout watching their division would help' : ''}.</p>${report(o, X.str, est, up.h == null ? 0 : away ? -1 : 1)}<p>Your team: <b>${fm}</b>, ${MT[mt].n.toLowerCase()}. ${mk ? `${mk} in your eleven.` : 'Everyone in a position he knows.'}${fills.length ? ` The coach will fill gaps in your chosen team: ${fills.map(([lab, p]) => `${esc(nm(p))} at ${esc(lab)}`).join(', ')}.` : ''}</p><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
+  return `<h2 class="hb">Match day</h2><div class="pad pre"><p class="pmc">${esc(up.lab)} · ${fmtD(up.t)}</p><h3 class="pmv">${esc((away ? o : c).nm)} <span class="mut">v</span> ${esc((away ? c : o).nm)}</h3><p class="pmc mut">${where}</p><div class="scroll"><table class="pmt"><thead><tr><th></th><th>${esc(c.nm)}</th><th>${esc(o.nm)}</th></tr></thead><tbody><tr><td>Rating</td><td class="v">${X.str.toFixed(1)}</td><td class="v">${est == null ? '?' : est.toFixed(1)}</td></tr><tr><td>Position</td><td>${place(c)}</td><td>${place(o)}</td></tr><tr><td>Form</td><td>${form(c.id)}</td><td>${form(o.id)}</td></tr></tbody></table></div><p class="small mut">Their rating is as far as you know their players${est == null ? ': you know too little about them. A scout watching their division would help' : ''}.</p>${report(o, X.str, est, up.h == null ? 0 : away ? -1 : 1)}<p>Your team: <b>${fm}</b>, ${MT[mt].n.toLowerCase()}. ${mk ? `${mk} in your eleven.` : 'Everyone in a position he knows.'}${fills.length ? ` The coach will fill gaps in your chosen team: ${fills.map(([lab, p]) => `${esc(nm(p))} at ${esc(lab)}`).join(', ')}.` : ''}</p>${tw}${rs}<div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
     FM
   )
     .map(

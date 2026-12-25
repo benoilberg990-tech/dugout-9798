@@ -12,6 +12,17 @@ export const settle = p =>
 export const MOR = { eff: 0.5, vlow: 5 };
 export const moOf = p => p.mo ?? 10;
 export const moEff = p => (p.mo == null ? 0 : clamp((p.mo - 10) / 10, -1, 1) * MOR.eff);
+// Condition (p.fi, 0-100, missing = 100): fitness for his next match. Every match takes FIT.d
+// less FIT.ds a point of Stamina off it for 90 minutes (26 at Stamina 0, 14 at 20), pro rata;
+// each day back FIT.r plus FIT.rs a point of Stamina (a week is always enough after one match). Recovery is applied up to the next match
+// day as soon as a round is played (recover in season.js), so p.fi always reads as at his next
+// kick-off. Below 100 he plays FIT.k of ability a point lower (85% costs 0.75). During a match
+// he tires at the same rate (strNow in match.js). FIT.warn: Match day warns below it.
+export const FIT = { d: 26, ds: 0.6, r: 3.5, rs: 0.2, k: 0.05, min: 30, warn: 85 };
+export const fiOf = p => p.fi ?? 100;
+export const fiDrop = p => FIT.d - FIT.ds * p.a[A.sta];
+export const fiRec = p => FIT.r + FIT.rs * p.a[A.sta];
+export const fiEff = p => (p.fi == null ? 0 : (100 - p.fi) * FIT.k);
 export const moWord = mo =>
   mo >= 16 ? 'Superb' : mo >= 12.5 ? 'Good' : mo >= 8 ? 'Fine' : mo >= MOR.vlow ? 'Low' : 'Very low';
 export const fmOf = c => (FM[c.fm] ? c.fm : '4-4-2');

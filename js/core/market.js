@@ -22,6 +22,7 @@ import {
   yrsPref,
   kr,
   moEff,
+  fiEff,
   rich,
   isBg,
   tier,
@@ -87,8 +88,8 @@ export function complete(p, to, fee, w, y) {
   delete p.tq;
   clearKC();
 }
-// A starter's strength in his slot without his morale: AI clubs buy on ability, not mood.
-const base0 = s => (s.p ? s.eff - moEff(s.p) : s.eff);
+// A starter as the club judges him for buying and selling: without his morale or tiredness: AI clubs buy on ability, not mood or fitness.
+const base0 = s => (s.p ? s.eff - moEff(s.p) + fiEff(s.p) : s.eff);
 // One AI club (c, or one picked at random) tries to sign someone better than its weakest starter.
 export function aiBuy(c0) {
   const cs = c0 ? [c0] : S.cl.filter(c => c.id !== S.hc && c.tb >= 40000 && c.bal > -od(c) * 0.5);

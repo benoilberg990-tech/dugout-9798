@@ -1,5 +1,5 @@
 import { A, FM, MT, PRICE } from './data.js';
-import { base, byId, club, fmOf, me, msg, nm } from './model.js';
+import { FIT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm } from './model.js';
 import { clamp, gauss, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
@@ -148,7 +148,8 @@ function htSheet(sd, k, gf, ga, cm, sc) {
       ot,
       sv,
       yc: o.bk.has(p.id) ? 1 : 0,
-      fit: fitOf(p, s)
+      fit: fitOf(p, s),
+      fi: Math.round(Math.max(FIT.min, fiOf(p) - (fiDrop(p) * (45 - (s.on || 0))) / 90))
     };
   });
   return {
@@ -181,9 +182,29 @@ function sideOf(cid, X) {
     hs: []
   };
 }
-// Rating of a side as it stands: its starting rating moved by the changes since kick-off.
-export const strNow = o =>
-  o.X.str + (o.now.reduce((t, s) => t + s.eff, 0) - o.X.xi.reduce((t, s) => t + s.eff, 0)) / 11;
+// Rating of a side as it stands at minute t: its starting rating moved by the changes since
+// kick-off, less how far each man on the pitch has tired since he came on (s.on, 0 for a
+// starter; see FIT in model.js).
+const fade = (s, t) => (s.p ? (FIT.k * fiDrop(s.p) * Math.max(0, t - (s.on || 0))) / 90 : 0);
+export const strNow = (o, t = 0) =>
+  o.X.str + (o.now.reduce((n, s) => n + s.eff - fade(s, t), 0) - o.X.xi.reduce((n, s) => n + s.eff, 0)) / 11;
+// After the match, each man who played loses condition for his minutes on the pitch (L: 90, or 120
+// with extra time): from when he came on to when he went off (injured, substituted, sent off).
+function tire(sd, L) {
+  for (const o of sd) {
+    const off = new Map();
+    for (const [p, , m] of o.inj) off.set(p.id, m);
+    for (const [p, m, kd] of o.cd) if (kd !== 'y') off.set(p.id, m);
+    for (const [id] of o.hs) off.set(id, 45);
+    for (const s of o.played) {
+      const p = s.p;
+      if (!p) continue;
+      const mins = Math.max(0, (off.get(p.id) ?? L) - (s.on || 0));
+      if (!mins) continue;
+      p.fi = Math.max(FIT.min, Math.round(fiOf(p) - (fiDrop(p) * mins) / 90));
+    }
+  }
+}
 // A starter is hurt in minute m: the best-fitting substitute comes on (three at most),
 // otherwise the side plays on a man short.
 function hurt(o, i, m) {
@@ -203,7 +224,7 @@ function hurt(o, i, m) {
   if (sub) {
     o.used++;
     o.subs = o.subs.filter(x => x !== sub);
-    o.now[i] = { ...sl, p: sub, eff: be };
+    o.now[i] = { ...sl, p: sub, eff: be, on: m };
     o.played.push(o.now[i]);
   } else o.now[i] = { ...sl, p: null, eff: 0 };
   o.inj.push([p, w, m, sub]);
@@ -289,7 +310,8 @@ export function* playG(h, a, rd, d, cup, os) {
   const sc = [],
     period = to => {
       if (to <= t) return;
-      const [lh, la] = expGoals(strNow(sd[0]) - strNow(sd[1]), fh, fa, mh, ma, cup && cup.nu),
+      const mid = (t + to) / 2, // tiredness as at the middle of the period
+        [lh, la] = expGoals(strNow(sd[0], mid) - strNow(sd[1], mid), fh, fa, mh, ma, cup && cup.nu),
         k = (to - t) / 90,
         gh = pois(lh * k),
         ga = pois(la * k);
@@ -385,7 +407,7 @@ export function* playG(h, a, rd, d, cup, os) {
         const sl = o.now[i];
         o.used++;
         o.subs = o.subs.filter(x => x !== q);
-        o.now[i] = { ...sl, p: q, eff: effAt(q, sl) };
+        o.now[i] = { ...sl, p: q, eff: effAt(q, sl), on: 45 };
         o.played.push(o.now[i]);
         o.hs.push([off, on]);
       }
@@ -415,6 +437,7 @@ export function* playG(h, a, rd, d, cup, os) {
     else S.cm.push(e);
     cid = e.id;
   }
+  tire(sd, et ? 120 : 90);
   const H = { xi: sd[0].played, str: sd[0].X.str },
     A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
