@@ -78,6 +78,8 @@ function roll() {
   )}</tbody></table></div><p class="small mut">League titles by division, and cups won. ${since()}</p>`;
 }
 function records() {
+  if (S.hc < 0)
+    return '<p class="pad mut">Club records are for the club you manage. Out of work, you have none.</p>';
   const c = me(),
     r = S.cr && S.cr[c.id] ? crOf(c.id) : {},
     score = (x, win) =>

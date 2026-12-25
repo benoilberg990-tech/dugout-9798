@@ -127,12 +127,16 @@ export const PJ = {
   st: { n: 'New stand', max: 3, wks: 26 }
 };
 export const SEATS = 2000;
-const gr = () => S.gr || { bx: 0, ct: 0, st: 0, up: 0 };
+// The work belongs to the ground: c.gr what is built {bx, ct, st, up}, c.bld what is being built
+// {k, cost, left, wl} (missing = none). Only your club starts work, but a club you leave keeps
+// what you built and pays for what you started. Older saves kept them in S.gr and S.bld (migrate).
+const gr = c => c.gr || { bx: 0, ct: 0, st: 0, up: 0 };
 const boxW = c => [8000, 2500, 1000][c.d];
-export const boxes = c => (c.id === S.hc ? gr().bx * boxW(c) : 0); // a week
-export const head = c => (c.id === S.hc ? gr().ct * 1.5 : 0); // a spectator
-export const upkeep = c => (c.id === S.hc ? gr().up : 0); // a week, for finished work
-export const level = k => gr()[k];
+export const boxes = c => gr(c).bx * boxW(c); // a week
+export const head = c => gr(c).ct * 1.5; // a spectator
+export const upkeep = c => gr(c).up; // a week, for finished work
+export const level = k => gr(me())[k];
+export const bldOf = () => me().bld || null;
 export const estCrowd = c => Math.round(clamp(crowdEst(c, null), 800, c.cap));
 export function pjCost(k) {
   const c = me(),
@@ -152,10 +156,10 @@ export function pjGain(k) {
 export function pjWhy(k) {
   const c = me(),
     cost = pjCost(k);
-  if (S.bld)
-    return S.bld.k === k
-      ? `Being built now: ${S.bld.wl} week${S.bld.wl > 1 ? 's' : ''} to go.`
-      : `Work on the ${PJ[S.bld.k].n.toLowerCase()} must finish first.`;
+  if (c.bld)
+    return c.bld.k === k
+      ? `Being built now: ${c.bld.wl} week${c.bld.wl > 1 ? 's' : ''} to go.`
+      : `Work on the ${PJ[c.bld.k].n.toLowerCase()} must finish first.`;
   if (level(k) >= PJ[k].max) return 'Already fully built.';
   if (fcast() - cost < -od(c))
     return `The board won't allow it: after the summer the balance would be ${money(fcast() - cost)}, past the overdraft limit of ${money(-od(c))}.`;
@@ -170,7 +174,7 @@ export function startPj(k) {
     wks = PJ[k].wks;
   c.bal -= dep;
   book('bld', dep);
-  S.bld = { k, cost, left: cost - dep, wl: wks };
+  c.bld = { k, cost, left: cost - dep, wl: wks };
   msg(
     `Building work starts: ${PJ[k].n.toLowerCase()}`,
     `The board have approved ${PJ[k].n.toLowerCase()} for ${money(cost)}. You paid ${money(dep)} today, and the rest comes out at about ${money(Math.round((cost - dep) / wks))} a week for ${wks} weeks, when the work is finished.`
@@ -178,17 +182,18 @@ export function startPj(k) {
   return true;
 }
 function buildWeek(c) {
-  const b = S.bld,
+  const b = c.bld,
     pay = Math.round(b.left / b.wl);
   c.bal -= pay;
-  book('bld', pay);
+  if (c.id === S.hc) book('bld', pay);
   b.left -= pay;
   if (--b.wl > 0) return;
-  const g = (S.gr = gr());
+  const g = (c.gr = gr(c));
   g[b.k]++;
   g.up += Math.round((b.cost * 0.02) / 52);
   if (b.k === 'st') c.cap += SEATS;
-  S.bld = null;
+  delete c.bld;
+  if (c.id !== S.hc) return;
   msg(
     `Building work finished: ${PJ[b.k].n.toLowerCase()}`,
     b.k === 'st'
@@ -209,7 +214,10 @@ export function weekly(c, mw) {
     tv = mw ? TV[c.d] : 0,
     pa = mw ? para(c) : 0;
   c.bal += cm + sp + tv + pa - w - rn;
-  if (c.id !== S.hc) return;
+  if (c.id !== S.hc) {
+    if (c.bld) buildWeek(c); // work you started at a club you've left
+    return;
+  }
   book('com', cm);
   book('spon', sp);
   book('tv', tv);
@@ -220,7 +228,7 @@ export function weekly(c, mw) {
   book('stf', sw);
   book('sco', scw);
   book('run', rn);
-  if (S.bld) buildWeek(c);
+  if (c.bld) buildWeek(c);
 }
 // Average weekly income over a year at a given crowd and price: what the board budget from.
 export function wkIncome(c, att, price) {
@@ -245,7 +253,7 @@ export function fcast() {
     per = estCrowd(c) * (c.tp + head(c)),
     pos = standings(c.d).findIndex(x => x.id === c.id) + 1;
   let b = c.bal,
-    bl = S.bld ? { ...S.bld } : null;
+    bl = c.bld ? { ...c.bld } : null;
   const wk = (mw, home) => {
     b += comm(c) + boxes(c) + (c.sp ? c.sp.w : 0) - w - runC(c) - upkeep(c);
     if (mw) b += TV[c.d] + para(c) + (home ? per : 0);

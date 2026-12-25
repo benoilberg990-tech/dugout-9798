@@ -57,6 +57,9 @@ import { genWorld, setUsed } from '../core/world.js';
 import { $, closeModal, esc, modal, okBtn } from './dom.js';
 import { vFin } from './views/finances.js';
 import { vGame, vNew, vOver } from './views/home.js';
+import { jobOffers, vJobs } from './views/jobs.js';
+import { accept, apply, decline, noMove, repWord } from '../core/manager.js';
+import { inGame, out, resign, sackMe } from '../core/jobs.js';
 import { vInbox } from './views/inbox.js';
 import { vFix, vTable } from './views/league.js';
 import { vPlayer } from './views/player.js';
@@ -76,12 +79,16 @@ export const NAV = [
   ['finances', 'Finances'],
   ['table', 'Table'],
   ['fixtures', 'Fixtures'],
+  ['jobs', 'Jobs'],
   ['game', 'Game']
 ];
+// Out of work: no club screens.
+const NAVO = new Set(['inbox', 'table', 'fixtures', 'jobs', 'game']);
 let peeked = null; // the element the squad screen's player card is showing (pickCard)
 export function render() {
-  const ng = S.hc < 0 || S.over,
-    lv = !ng && live();
+  const ng = !inGame() || S.over,
+    lv = !ng && live(),
+    ow = out();
   // While your match plays out, the menu and Continue are hidden so the result isn't given away.
   $('#hd').hidden = ng;
   $('#nv').hidden = ng || lv;
@@ -90,30 +97,46 @@ export function render() {
     $('#mn').innerHTML = vOver();
     return;
   }
-  if (S.hc < 0) {
+  if (ng) {
     $('#mn').innerHTML = vNew();
     return;
   }
-  const c = me(),
-    pos = standings(c.d).findIndex(x => x.id === S.hc) + 1,
-    un = S.msg.filter(m => !m.rd).length;
-  $('#cn').textContent = c.nm;
-  $('#cs').innerHTML = [
-    DIV[c.d],
-    lv ? S.ui.mq.pos : S.wk >= 4 ? ord(pos) : 'Pre-season',
-    'Balance ' + money(lv ? S.ui.mq.bal : c.bal),
-    'Manager: ' + S.mgr
-  ]
-    .map(x => `<span>${esc(x)}</span>`)
-    .join(' · ');
+  if (ow && !NAVO.has(S.ui.v)) S.ui.v = 'jobs';
+  const un = S.msg.filter(m => !m.rd).length;
+  if (ow) {
+    $('#cn').textContent = S.mgr;
+    $('#cs').innerHTML = ['Out of work', 'Reputation: ' + repWord(S.mrep ?? 0)]
+      .map(x => `<span>${esc(x)}</span>`)
+      .join(' · ');
+  } else {
+    const c = me(),
+      pos = standings(c.d).findIndex(x => x.id === S.hc) + 1;
+    $('#cn').textContent = c.nm;
+    $('#cs').innerHTML = [
+      DIV[c.d],
+      lv ? S.ui.mq.pos : S.wk >= 4 ? ord(pos) : 'Pre-season',
+      'Balance ' + money(lv ? S.ui.mq.bal : c.bal),
+      'Manager: ' + S.mgr
+    ]
+      .map(x => `<span>${esc(x)}</span>`)
+      .join(' · ');
+  }
   $('#dt').textContent = fmtD(now());
-  $('#nvb').innerHTML = NAV.map(
-    ([k, l]) =>
-      `<button class="bt${S.ui.v === k || (k === 'transfers' && S.ui.v === 'player' && S.ui.prev === 'transfers') ? ' on' : ''}" data-a="view" data-v="${k}">${l}${k === 'inbox' && un ? ` (${un})` : ''}</button>`
-  ).join('');
-  const nr = S.wk + 1 - 4;
+  $('#nvb').innerHTML = NAV.filter(([k]) => !ow || NAVO.has(k))
+    .map(
+      ([k, l]) =>
+        `<button class="bt${S.ui.v === k || (k === 'transfers' && S.ui.v === 'player' && S.ui.prev === 'transfers') ? ' on' : ''}" data-a="view" data-v="${k}">${l}${k === 'inbox' && un ? ` (${un})` : ''}</button>`
+    )
+    .join('');
+  const nr = S.wk + 1 - 4,
+    c = ow ? null : me();
   let nx = '';
-  if (S.wk >= END) nx = '<b>Season over.</b> Next: the summer';
+  if (ow) {
+    const n = jobOffers().length;
+    nx = n
+      ? `<b>${n} job offer${n > 1 ? 's' : ''}</b> waiting on the Jobs screen`
+      : '<b>Out of work.</b> Continue to let the weeks pass while you wait for offers';
+  } else if (S.wk >= END) nx = '<b>Season over.</b> Next: the summer';
   else if (nr >= 38) {
     // After the last league round: your next play-off match, or the wait for the summer.
     const po = poOf(S.hc);
@@ -131,7 +154,7 @@ export function render() {
     nx = `Next: <b>${esc(club(h ? f[1] : f[0]).nm)} (${h ? 'H' : 'A'})</b> · ${fmtD(wkDate(S.yr, S.wk + 1))}`;
   }
   // A cup tie on the Wednesday before goes first.
-  const cn = myNext();
+  const cn = !ow && myNext();
   if (cn && cn.wk === S.wk + 1) {
     const [h, a] = venue(cn.t);
     nx = `Next: <b>${esc(club(h === S.hc ? a : h).nm)} (${h === S.hc ? 'H' : 'A'})</b> · ${CUP[cn.k].sn} · ${fmtD(midweek(cn.wk))}${nx.startsWith('Next: ') ? `<br>Then ${nx.slice(6)}` : ''}`;
@@ -159,6 +182,7 @@ export function render() {
     finances: vFin,
     table: vTable,
     fixtures: vFix,
+    jobs: vJobs,
     game: vGame,
     match: vMatch,
     pre: vPre,
@@ -280,9 +304,9 @@ export function next() {
     go('pre');
     return;
   }
-  const c0 = me(),
-    pos0 = S.wk >= 4 ? ord(standings(c0.d).findIndex(x => x.id === S.hc) + 1) : 'Pre-season',
-    bal0 = c0.bal,
+  const c0 = S.hc >= 0 ? me() : null,
+    pos0 = c0 && S.wk >= 4 ? ord(standings(c0.d).findIndex(x => x.id === S.hc) + 1) : 'Pre-season',
+    bal0 = c0 ? c0.bal : 0,
     seen = new Set((S.cm || []).map(e => e.id));
   if (S.ui.v === 'pre') S.ui.v = 'inbox';
   // With the Match day screen on, your matches also stop at half-time for changes.
@@ -829,6 +853,61 @@ document.addEventListener('click', e => {
         `<p>This replaces your current career in this browser. Download a save file first if you want to keep it.</p><div class="row"><button class="bt" data-a="dl">Download save file</button></div><p class="resp dlr" aria-live="polite"></p><div class="row"><button class="bt go" data-a="newgame">Start again</button><button class="bt" data-a="close">Cancel</button></div>`
       );
       break;
+    case 'japp': {
+      const why = apply(+b.dataset.c);
+      if (why) modal('Apply', `<p>${esc(why)}</p>${okBtn()}`);
+      save();
+      render();
+      break;
+    }
+    case 'jacc': {
+      const m = S.msg.find(x => x.id === id),
+        c = m && club(m.act.cid),
+        cur = S.hc >= 0 ? me() : null;
+      if (!m) break;
+      modal(
+        `Take the job at ${c.nm}?`,
+        `<p>You would take over at ${esc(c.nm)} (${DIV[c.d]}) at once${cur ? `, leaving ${esc(cur.nm)}. Your staff and scouts stay there; ${esc(c.nm)}'s are yours` : ''}. Your record there starts today.</p><div class="row"><button class="bt go" data-a="jacc2" data-id="${m.id}">Take the job</button><button class="bt" data-a="close">Cancel</button></div>`
+      );
+      break;
+    }
+    case 'jacc2': {
+      const m = S.msg.find(x => x.id === id),
+        why = m ? accept(m) : 'The offer has gone.';
+      closeModal();
+      if (why) modal('Job offer', `<p>${esc(why)}</p>${okBtn()}`);
+      else S.ui.v = 'inbox';
+      save();
+      render();
+      scrollTo(0, 0);
+      break;
+    }
+    case 'jdec': {
+      const m = S.msg.find(x => x.id === id);
+      if (m) decline(m);
+      save();
+      render();
+      break;
+    }
+    case 'resign':
+      modal(
+        `Resign from ${me().nm}?`,
+        `<p>You would leave now, with no pay-off, and be out of work until a club takes you on. Your reputation stays as it is.</p><div class="row"><button class="bt go" data-a="resign2">Resign</button><button class="bt" data-a="close">Cancel</button></div>`
+      );
+      break;
+    case 'resign2': {
+      const why = noMove();
+      closeModal();
+      if (why) modal('Resign', `<p>${esc(why)}</p>${okBtn()}`);
+      else {
+        resign();
+        S.ui.v = 'jobs';
+      }
+      save();
+      render();
+      scrollTo(0, 0);
+      break;
+    }
     case 'newgame':
       closeModal();
       clearSave();
@@ -988,7 +1067,7 @@ document.addEventListener('change', async e => {
     if (r) r.textContent = `${f.name} isn't a Dugout save file.`;
     return;
   }
-  if (S.hc < 0 || S.over) return useSave(s);
+  if (!inGame() || S.over) return useSave(s);
   upS = s;
   const i = saveInfo(s),
     cur = saveInfo(S);
@@ -1091,6 +1170,11 @@ window.dugout = {
     return S;
   },
   advance: next,
-  render
+  render,
+  // For the browser test: the board's verdict without waiting for it.
+  sack: t => {
+    sackMe(t);
+    render();
+  }
 };
 start();

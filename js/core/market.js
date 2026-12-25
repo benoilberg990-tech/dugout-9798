@@ -26,6 +26,7 @@ import {
   rich,
   isBg,
   isEu,
+  myD,
   tier,
   wageFor,
   wasMine,
@@ -140,7 +141,7 @@ export function aiBuy(c0) {
     y = yrsPref(best);
   complete(best, c.id, bf, w, y);
   if (out && out !== best) listAt(out);
-  const show = c.d === me().d || (from >= 0 && !isBg(club(from)) && club(from).d === me().d) || bf >= 1e6;
+  const show = c.d === myD() || (from >= 0 && !isBg(club(from)) && club(from).d === myD()) || bf >= 1e6;
   return show
     ? from < 0
       ? `${nm(best)} joins ${c.nm} on a free transfer.`
@@ -162,7 +163,7 @@ export function aiFree(c) {
   if (!fa) return '';
   const d = demand(fa, c);
   complete(fa, c.id, 0, r50(Math.max(d * FREECUT, Math.min(d, room))), yrsPref(fa));
-  return c.d === me().d ? `${nm(fa)} joins ${c.nm} on a free transfer.` : '';
+  return c.d === myD() ? `${nm(fa)} joins ${c.nm} on a free transfer.` : '';
 }
 // ---- AI clubs: surplus players, selling the listed, and wages ----
 // keep: squad size an AI club lists down to; bench and young: kept beyond the eleven; sale: chance
@@ -268,7 +269,7 @@ function aiSales() {
     weak.delete(c.id);
     keep(c.id);
     if (club(from)) keep(from);
-    if (c.d === me().d || club(from).d === me().d || fee >= 1e6)
+    if (c.d === myD() || club(from).d === myD() || fee >= 1e6)
       deals.push(`${nm(p)} moves from ${club(from).nm} to ${c.nm} for ${money(fee)}.`);
   }
   return deals;

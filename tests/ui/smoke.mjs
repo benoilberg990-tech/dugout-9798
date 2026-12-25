@@ -11,7 +11,7 @@ const url = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
-page.on('pageerror', e => errors.push(e.message));
+page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 4).join(' | ')));
 page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push(m.text()); });
 await page.route(/fonts\.g/, r => r.abort());
 const step = async (name, fn) => { try { await fn(); console.log(`ok - ${name}`); } catch (e) { console.log(`not ok - ${name}`); throw e; } };
@@ -691,6 +691,27 @@ try {
     await page.click('[data-v=game]');
     await page.click('#f-mgr [type=submit]');
     assert.equal(await page.locator('.savew').count(), 0, 'gone once a save works');
+  });
+  await step('jobs: the list, sacked, out of work, an offer taken', async () => {
+    await page.click('[data-v=jobs]');
+    assert.match(await page.textContent('#mn'), /Your reputation as a manager[\s\S]*Vacancies[\s\S]*Your career[\s\S]*Managers in/);
+    assert.equal(await page.locator('[data-a=resign]').count(), 1);
+    await page.evaluate(() => window.dugout.sack('Results have not been good enough.'));
+    assert.match(await page.textContent('#cs'), /Out of work/);
+    assert.equal(await page.locator('[data-v=squad]').count(), 0, 'no club screens');
+    for (const v of ['inbox', 'table', 'fixtures', 'game', 'jobs']) await page.click(`[data-v=${v}]`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+    // Weeks pass until a club calls.
+    for (let i = 0; i < 30 && !(await page.locator('[data-a=jacc]').count()); i++) {
+      await page.click('#go');
+      await page.click('[data-v=jobs]');
+    }
+    await page.click('[data-a=jacc] >> nth=0');
+    await page.click('[data-a=jacc2]');
+    assert.doesNotMatch(await page.textContent('#cs'), /Out of work/);
+    await page.click('[data-v=squad]');
+    await page.click('[data-v=finances]');
+    assert.match(await page.textContent('#mn'), /since you took over/);
   });
   assert.deepEqual(errors, [], 'no page errors');
   console.log('UI smoke test passed');

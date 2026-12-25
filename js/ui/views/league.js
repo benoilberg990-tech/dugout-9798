@@ -4,7 +4,7 @@ import { bgTable, LGS } from '../../core/bg.js';
 import { PO, poOn } from '../../core/playoff.js';
 import { standings } from '../../core/match.js';
 import { cmOf } from '../../core/commentary.js';
-import { club, divs, me } from '../../core/model.js';
+import { club, divs, me, myD } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { fmtD, now, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
@@ -133,7 +133,15 @@ export function vTable() {
 // A button to read your match's commentary, while it is kept (this season).
 const cmLink = id =>
   id && cmOf(id) ? ` <button class="lk cml" data-a="cmv" data-c="${esc(id)}">Commentary</button>` : '';
+// Out of work: the latest results in the division you last managed in.
+function fixOut() {
+  const d = myD(),
+    lr = Math.min(S.wk - 4, 37),
+    lat = lr >= 0 ? S.res[d][lr] : [];
+  return `<h2 class="hb">Latest results · ${DIV[d]}</h2><div class="pad">${lat.length ? `<table><tbody>${lat.map(([h, a, hg, ag]) => `<tr><td>${esc(club(h).nm)}</td><td class="n v">${hg}-${ag}</td><td>${esc(club(a).nm)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">No matches played yet.</p>'}</div>`;
+}
 export function vFix() {
+  if (S.hc < 0) return fixOut();
   const c = me(),
     lr = Math.min(S.wk - 4, 37),
     wdl = (mf, of, pen) => {

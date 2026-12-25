@@ -88,7 +88,11 @@ export function seasonRecord(T, upOf) {
     }),
     cu
   };
-  // Your season: club, division, place, points, and what you won.
+  // Your season: club, division, place, points, and what you won (none if out of work at the end).
+  if (S.hc < 0) {
+    S.hi.push(h);
+    return h;
+  }
   const c = me(),
     t = T[c.d],
     pos = t.findIndex(x => x.id === S.hc) + 1,

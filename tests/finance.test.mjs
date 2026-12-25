@@ -188,13 +188,13 @@ test('ground work: 20% now, the rest weekly, one project at a time, then it pays
   assert.match(pjWhy('bx'), /Being built now: 16 weeks to go/);
   assert.equal(startPj('ct'), false);
   for (let i = 0; i < PJ.bx.wks - 1; i++) step();
-  assert.ok(S.bld, 'still building a week before the end');
+  assert.ok(me().bld, 'still building a week before the end');
   step();
-  assert.equal(S.bld, null);
+  assert.equal(me().bld, undefined);
   assert.equal(S.f.bld, cost, 'paid in full, no more');
-  assert.equal(S.gr.bx, 1);
+  assert.equal(me().gr.bx, 1);
   assert.ok(boxes(me()) > w0);
-  assert.ok(S.gr.up > 0, 'upkeep');
+  assert.ok(me().gr.up > 0, 'upkeep');
   assert.ok(pjCost('bx') > cost, 'the next level costs more');
 });
 
@@ -206,7 +206,7 @@ test('a new stand adds seats and catering adds to the gate', () => {
   assert.equal(me().cap, cap + SEATS);
   startPj('ct');
   for (let i = 0; i < PJ.ct.wks; i++) step();
-  assert.equal(S.gr.ct, 1);
+  assert.equal(me().gr.ct, 1);
   const home = S.my
     .filter(Boolean)
     .filter(m => m.h === cid)

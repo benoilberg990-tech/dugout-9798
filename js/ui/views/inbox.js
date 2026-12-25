@@ -1,6 +1,6 @@
 import { pending } from '../../core/market.js';
 import { cmOf } from '../../core/commentary.js';
-import { byId, fmtR, formOf, joined, nm } from '../../core/model.js';
+import { byId, fmtR, formOf, joined, nm, wkAbs } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { money } from '../../core/util.js';
 import { esc } from '../dom.js';
@@ -35,6 +35,11 @@ export function acts(m) {
     return cmOf(a.id)
       ? `<div class="row"><button class="bt" data-a="cmv" data-c="${esc(a.id)}">Read commentary</button></div>`
       : '';
+  if (a.k === 'job') {
+    if (a.done) return `<p class="note">${esc(a.done)}</p>`;
+    if (wkAbs() > a.exp) return '<p class="note">The offer has lapsed.</p>';
+    return `<div class="row"><button class="bt go" data-a="jacc" data-id="${m.id}">Take the job</button><button class="bt" data-a="jdec" data-id="${m.id}">Turn it down</button></div>`;
+  }
   if (a.k === 'treq') {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;
     return `<div class="row"><button class="bt go" data-a="tlist" data-id="${m.id}">List him</button><button class="bt" data-a="tref" data-id="${m.id}">Refuse</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;
