@@ -476,9 +476,13 @@ try {
     assert.equal(await row.locator('.pkc button').isDisabled(), true, 'an injured player cannot be picked');
     await row.locator('.lk').click();
     assert.match(await page.textContent('body'), /Injured: a hamstring strain\. Back around /);
-    await cont();
+    // Play on until the week has moved (a bid waiting for an answer holds it up: reject and go on).
+    const wk0 = await page.evaluate(() => window.dugout.S.wk);
+    for (let i = 0; i < 4 && (await page.evaluate(() => window.dugout.S.wk)) === wk0; i++) {
+      while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
+      await cont();
+    }
     while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
-    if (/^Reply/.test(await page.textContent('#go'))) { await cont(); await page.locator('[data-a=brej]').first().click(); }
     const S = () => page.evaluate(() => window.dugout.S);
     assert.ok(!(await S()).sel.xi.includes(id), 'the coach replaced him in your team');
     assert.ok((await S()).msg.some(m => /\(.+ is injured\)/.test(m.b)), 'you were told who replaced him');
