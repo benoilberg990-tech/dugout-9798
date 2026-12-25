@@ -415,8 +415,11 @@ try {
     await press('[data-a=msp][data-k=q]');
     assert.equal(await speed(), 'q');
     await press('[data-a=mskip]');
+    // Skipping stops at half-time (the panel) or the end; wait for one of them to be drawn.
+    await page.waitForFunction(() => document.querySelector('[data-a=sh2]') || /Full-time|on penalties/.test(document.querySelector('.cm')?.textContent || ''));
     // Half-time: the panel, a substitution, the other scores; then the second half.
     if (await page.locator('[data-a=sh2]').count()) {
+      assert.match(await page.textContent('.htt'), /Rating/, 'the half-time team sheet');
       assert.match(await page.textContent('.cm'), /Half-time/);
       assert.doesNotMatch(await page.textContent('.cm'), /Full-time/);
       assert.equal(await page.evaluate(() => window.dugout.S.htp), 1, 'stopped, unsaved');
@@ -437,6 +440,7 @@ try {
         assert.match(await page.textContent('.ost'), /\d-\d/, 'other scores at half-time');
       await press('[data-a=sh2]');
       await press('[data-a=mskip]');
+      await page.waitForFunction(() => /Full-time|on penalties/.test(document.querySelector('.cm')?.textContent || ''));
       if (onName) assert.match(await page.textContent('.cm'), new RegExp(onName));
       assert.equal(await page.evaluate(() => window.dugout.S.htp), undefined);
     }

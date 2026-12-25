@@ -110,3 +110,24 @@ test('other scores: the round in your division, with goal minutes', () => {
     assert.ok([...hm, ...am].every(m => m >= 1 && m <= 90));
   }
 });
+
+test('the half-time sheet: a first-half rating and its reasons for each of your players on the pitch', () => {
+  start();
+  const seen = run(true, () => null, 6);
+  assert.ok(seen.length > 0);
+  for (const h of seen) {
+    const on = h.now.filter(s => s.id);
+    assert.ok(on.length >= 9);
+    for (const s of on) {
+      assert.ok(s.r >= 3 && s.r <= 10, `rating ${s.r}`);
+      assert.ok(s.ot <= s.sh && s.g <= s.ot, 'goals are shots on target');
+      assert.ok(['n', 'x', 'a', 'r'].includes(s.fit));
+    }
+    for (const x of h.inj) assert.ok(x.m <= 45);
+  }
+  // Scorers rate higher than the rest on average.
+  const all = seen.flatMap(h => h.now.filter(s => s.id)),
+    avg = a => a.reduce((t, s) => t + s.r, 0) / a.length,
+    sc = all.filter(s => s.g);
+  if (sc.length) assert.ok(avg(sc) > avg(all.filter(s => !s.g)));
+});

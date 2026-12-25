@@ -41,7 +41,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   - `world.js` world generation. `match.js` matches (in periods between injuries, with
     substitutes, always broken at half-time), ratings, crowds, tables. `playG` is the match as a
     generator: with `setHT(true)` your league or cup match yields at half-time for your changes
-    (`{mt, subs: [[off, on]]}`, 's' events); `play` runs it straight through. Headers come from
+    (`{mt, subs: [[off, on]]}`, 's' events); `play` runs it straight through. What it yields
+    carries a half-time team sheet (`htSheet`, `HTR`: a first-half rating per player from his fit
+    and what he did, no `rnd` and no noise; injuries and red cards so far). Headers come from
     `hsh`, not `rnd`, so the half-time commentary matches the full-time one. Missed chances (`CH`: saved, woodwork, blocked or
     wide; a better keeper saves more) follow the same strengths as the goals but never change
     the score. Your matches record their events in `S.cm` for the commentary.
@@ -289,7 +291,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   see bg.js).
   `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
-  never).
+  never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

@@ -264,3 +264,19 @@ test('an older save gets a vacant assistant post and a message, once', () => {
   migrate();
   assert.equal(S.msg.filter(m => m.t === 'New: assistant manager').length, 1);
 });
+
+test('an older save gets candidates for the assistant post, once, and can hire one', () => {
+  genWorld(9);
+  startCareer(S.cl.filter(c => c.d === 2)[3].id, 'Test');
+  // As saves upgraded by the first version were: the post, but no list of candidates.
+  delete S.sm.as;
+  delete S.asv;
+  migrate();
+  assert.equal(S.sm.as.length, SM.n);
+  me().wb = bill(S.hc) + 5000;
+  const s = S.sm.as.find(x => x.q <= reach(me()));
+  assert.equal(hire('as', s.id, 2), '');
+  assert.equal(S.st.as.id, s.id);
+  migrate();
+  assert.equal(S.sm.as.length, SM.n - 1, 'not refilled after hiring');
+});

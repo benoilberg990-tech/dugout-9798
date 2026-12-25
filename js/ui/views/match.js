@@ -2,7 +2,7 @@
 // (S.ui.mq: the week's matches in order, the clock t and which one i), or read back later
 // (S.ui.mv: one match's id). Speed S.ui.msp: 'n' Normal (about 30 seconds) or 'q' Quick.
 import { MT } from '../../core/data.js';
-import { byId, club, nm, posS } from '../../core/model.js';
+import { byId, club, moWord, nm, posS } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { cmOf, lines } from '../../core/commentary.js';
 import { esc } from '../dom.js';
@@ -48,11 +48,61 @@ export function vMatch() {
 }
 // The half-time panel: up to the substitutions left (who comes off, who comes on) and the
 // mentality for the second half. S.ui.htc holds the choices; Second half plays on.
+// Average of a player's last five match ratings (missing = none yet).
+const formOf = p => (p.mr && p.mr.length ? (p.mr.reduce((t, v) => t + v, 0) / p.mr.length).toFixed(1) : '-');
+const HT_T = 0.4;
+const FIT = { a: 'a little out of position', r: 'out of position' };
+// Your side at half-time: each player's first-half rating and what lies behind it, who went off,
+// and the bench (form and morale), so you can see whom to change.
+function htSheet(h) {
+  const notes = s => {
+      const n = [];
+      if (s.g) n.push(`${s.g} goal${s.g > 1 ? 's' : ''}`);
+      if (s.sh) n.push(`${s.sh} shot${s.sh > 1 ? 's' : ''}, ${s.ot} on target`);
+      if (s.sv) n.push(`${s.sv} save${s.sv > 1 ? 's' : ''}`);
+      if (s.yc) n.push('<span class="bad">booked: another yellow and he is off</span>');
+      if (FIT[s.fit]) n.push(`<span class="amb">${FIT[s.fit]}</span>`);
+      return n.join(' · ');
+    },
+    on = h.now.filter(s => s.id),
+    avg = on.reduce((t, s) => t + s.r, 0) / (on.length || 1),
+    // Against the side's own average, so a side being outplayed still shows who is doing worst.
+    tone = r => (r >= avg + HT_T ? 'ok' : r <= avg - HT_T ? 'bad' : ''),
+    rows = h.now
+      .map(s =>
+        s.id
+          ? `<tr><td class="small mut">${esc(s.lab)}</td><td>${esc(nm(byId(s.id)))} <span class="small mut">${posS(byId(s.id))}</span></td><td class="n v ${tone(s.r)}">${s.r.toFixed(1)}</td><td class="small">${notes(s)}</td></tr>`
+          : `<tr><td class="small mut">${esc(s.lab)}</td><td class="bad" colspan="3">Nobody: a man short</td></tr>`
+      )
+      .join(''),
+    gone = [
+      ...(h.inj || []).map(
+        x =>
+          `${esc(nm(byId(x.id)))} went off injured (${x.m}')${x.sub ? `, ${esc(nm(byId(x.sub)))} came on` : ', with nobody to replace him'}.`
+      ),
+      ...(h.off || []).map(x => `${esc(nm(byId(x.id)))} was sent off (${x.m}').`)
+    ],
+    bench = h.subs
+      .map(id => {
+        const p = byId(id);
+        return `<tr><td>${esc(nm(p))}</td><td class="small">${posS(p)}</td><td class="n">${formOf(p)}</td><td class="small">${moWord(p.mo ?? 10)}</td></tr>`;
+      })
+      .join('');
+  return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th>First half</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut">Ratings are for the first half only: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th>Morale</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut">Form: his last five match ratings.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
+}
 export function htPanel(h) {
   const c = S.ui.htc || (S.ui.htc = { mt: h.mt, subs: [] }),
     on = h.now.filter(s => s.id),
+    rOf = Object.fromEntries(on.map(s => [s.id, s])),
+    lab = id => {
+      const p = byId(id),
+        s = rOf[id];
+      return s
+        ? `${nm(p)} (${posS(p)}) ${s.r.toFixed(1)}${s.yc ? ', booked' : ''}`
+        : `${nm(p)} (${posS(p)}) form ${formOf(p)}`;
+    },
     opt = (ids, sel, none) =>
-      `<option value="">${none}</option>${ids.map(id => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(nm(byId(id)))} (${posS(byId(id))})</option>`).join('')}`,
+      `<option value="">${none}</option>${ids.map(id => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(lab(id))}</option>`).join('')}`,
     rows = Array.from({ length: h.left }, (_, i) => {
       const [off, in_] = c.subs[i] || [];
       return `<div class="hts"><label class="vh" for="hso${i}">Substitution ${i + 1}: off</label><select id="hso${i}" data-i="${i}" data-w="0">${opt(
@@ -61,7 +111,7 @@ export function htPanel(h) {
         'Nobody off'
       )}</select><span>for</span><label class="vh" for="hsi${i}">Substitution ${i + 1}: on</label><select id="hsi${i}" data-i="${i}" data-w="1">${opt(h.subs, in_, 'Nobody on')}</select></div>`;
     }).join('');
-  return `<div class="htp"><h3>Half-time</h3>${h.left ? `<p class="small">Up to ${h.left} change${h.left > 1 ? 's' : ''}: each player coming on takes the place of the one going off.</p>${rows}` : '<p class="small mut">You have no substitutions left.</p>'}<div class="fmp" role="group" aria-label="Second-half mentality">${Object.keys(
+  return `<div class="htp"><h3>Half-time</h3>${htSheet(h)}${h.left ? `<p class="small">Up to ${h.left} change${h.left > 1 ? 's' : ''}: each player coming on takes the place of the one going off.</p>${rows}` : '<p class="small mut">You have no substitutions left.</p>'}<div class="fmp" role="group" aria-label="Second-half mentality">${Object.keys(
     MT
   )
     .map(

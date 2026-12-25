@@ -2,7 +2,7 @@ import { SIDEP } from './data.js';
 import { startFin } from './finance.js';
 import { byId, fwdSide, me, msg, scoutW, secondPos, staffW } from './model.js';
 import { clearKC } from './team.js';
-import { initScouts, initStaff, market } from './staff.js';
+import { SM, fillPost, initScouts, initStaff, market } from './staff.js';
 import { money, now, wkDate } from './util.js';
 import { S } from './state.js';
 
@@ -44,7 +44,12 @@ export function migrate() {
     }
   // Every player carries his reputation now; before, a missing one meant his true ability.
   for (const p of S.pl) if (p.pr == null) p.pr = p.r;
-  // Careers from before the assistant manager: the post starts vacant.
+  // Careers from before the assistant manager: the post starts vacant, with a full list of
+  // candidates (saves upgraded before this fix had none, or one every eight weeks). Once (S.asv).
+  if (!S.asv && S.sm) {
+    if ((S.sm.as || []).length < SM.n) fillPost('as');
+    S.asv = 1;
+  }
   if (S.st && !('as' in S.st)) {
     S.st.as = null;
     msg(

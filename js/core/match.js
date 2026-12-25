@@ -5,7 +5,7 @@ import { S } from './state.js';
 import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
 import { moMatch } from './morale.js';
 import { physio, injure, length, risk } from './injury.js';
-import { bench, benchFor, effAt, lineup } from './team.js';
+import { bench, benchFor, effAt, fitOf, lineup } from './team.js';
 import { mtOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 import { seen } from './knowledge.js';
@@ -111,6 +111,51 @@ const gkOf = o => o.now.find(s => s.p && s.pos === 'G')?.p;
 const headed = (p, pos, m) =>
   hsh(p.id * 7919 + m * 131 + S.wk * 17 + S.yr) <
   clamp(0.12 + (p.a[A.hea] - p.a[A.sho]) * 0.025 + (pos === 'D' ? 0.25 : 0), 0.03, 0.6);
+// Half-time ratings for one side (k) from the first half: the match-rating sum without its random
+// part (so stopping draws nothing from rnd, and nothing on show is noise): how well he suits his
+// slot against the opposition, the score so far counting half, goals, shots on target and, for a
+// keeper, saves. Only an indication: the full-time rating is worked out afresh at the end.
+export const HTR = { res: 0.25, g: 0.8, ot: 0.15, sv: 0.2, cs: 0.25, con: 0.3 };
+function htSheet(sd, k, gf, ga, cm, sc) {
+  const o = sd[k],
+    O = sd[1 - k],
+    os = strNow(O),
+    res = (gf > ga ? 1 : gf < ga ? -1 : 0) * HTR.res;
+  const now = o.now.map(s => {
+    const p = s.p;
+    if (!p) return { lab: s.lab, pos: s.pos, id: null };
+    const g = sc.filter(x => x[0] === p.id && x[2] === k).length,
+      mine = cm.filter(x => x[1] === 'c' && x[2] === k && x[3] === p.id),
+      ot = mine.filter(x => x[4][0] === 's').length + g,
+      sv = s.pos === 'G' ? cm.filter(x => x[1] === 'c' && x[2] !== k && x[4][0] === 's').length : 0,
+      back = s.pos === 'G' || s.pos === 'D',
+      r =
+        6.2 +
+        (s.eff - os) * 0.22 +
+        res +
+        g * HTR.g +
+        ot * HTR.ot +
+        sv * HTR.sv +
+        (back ? (ga === 0 ? HTR.cs : -ga * HTR.con) : 0);
+    return {
+      lab: s.lab,
+      pos: s.pos,
+      id: p.id,
+      r: Math.round(clamp(r, 3, 10) * 10) / 10,
+      g,
+      sh: mine.length + g,
+      ot,
+      sv,
+      yc: o.bk.has(p.id) ? 1 : 0,
+      fit: fitOf(p, s)
+    };
+  });
+  return {
+    now,
+    inj: o.inj.map(([p, , m, sub]) => ({ id: p.id, m, sub: sub ? sub.id : 0 })),
+    off: o.cd.filter(([, , kd]) => kd !== 'y').map(([p, m]) => ({ id: p.id, m }))
+  };
+}
 function outcome(def) {
   const g = gkOf(def),
     ps = g ? clamp(CH.save + ((g.a[A.han] + g.a[A.ref]) / 2 - 10) * CH.kq, 0.2, 0.5) : 0,
@@ -322,7 +367,7 @@ export function* playG(h, a, rd, d, cup, os) {
     const ch = yield {
       id: `${S.yr}.${S.wk}.${h}.${a}`,
       side: me0,
-      now: o.now.map(s => ({ lab: s.lab, pos: s.pos, id: s.p ? s.p.id : null })),
+      ...htSheet(sd, me0, me0 ? ag : hg, me0 ? hg : ag, cm, sc),
       subs: o.subs.map(p => p.id),
       left: 3 - o.used,
       mt: me0 ? ma : mh

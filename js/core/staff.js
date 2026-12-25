@@ -30,7 +30,11 @@ function person(q) {
 const candidate = () => person(clamp(Math.round(2 + rnd() * 17), 1, 20));
 export function market() {
   S.sm = {};
-  for (const k of POSTS) S.sm[k] = Array.from({ length: SM.n }, candidate).sort((a, b) => b.q - a.q);
+  for (const k of POSTS) fillPost(k);
+}
+// A full list of candidates for post k (also for a post an older save's list lacks; see migrate).
+export function fillPost(k) {
+  S.sm[k] = Array.from({ length: SM.n }, candidate).sort((a, b) => b.q - a.q);
 }
 // A new career, or an older save: staff of the standard a club of yours would have.
 export function initStaff() {
