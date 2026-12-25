@@ -8,6 +8,7 @@ import { club, divs, me } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { fmtD, now, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
+import { vHistory } from './history.js';
 
 // A result as the score line shows it.
 export const cupScore = r =>
@@ -71,9 +72,11 @@ export function vTable() {
       ...(S.bg ? LGS.map(lg => [`b:${lg}:0`, BG.lg[lg].nm]) : []),
       ...KEYS.slice()
         .reverse()
-        .map(k => [k, CUP[k].n])
+        .map(k => [k, CUP[k].n]),
+      ['h', 'History']
     ];
   const head = `<h2 class="hb">${cup ? CUP[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x || (bg && String(x).split(':')[1] === d.split(':')[1]) ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
+  if (d === 'h') return `${head.replace('League tables', 'History')}<div class="pad">${vHistory()}</div>`;
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
   if (bg) return `${head}<div class="pad">${vBg(d)}</div>`;
   return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 2 ? 'zp' : d > 0 && i < 6 ? 'zo' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top two go up to ${theDiv(d - 1)}; 3rd to 6th play off for the third place.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p>${vPo(d)}</div>`;

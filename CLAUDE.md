@@ -174,6 +174,16 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     week 29), then breaks until the summer. Older saves gain whichever leagues they lack at
     their next summer (`missing()`, `genBg(lgs)` in `rollover`). `NOGO` (data.js) lists real
     footballers' names that `pname` never puts together.
+  - `history.js` history: `seasonRecord` (from `review` at `END`, once a season) writes `S.hi`:
+    each division's champions, runners-up, promoted (play-off winner marked) and relegated clubs,
+    the cup finals, the awards (`HI`: player of the season, best average league rating at 20+
+    league games; young player, 21 or under and not the same man; top scorer, league goals) and
+    your season (`me`: club, place, points, honours). Club records `S.cr` for English clubs from
+    `S.crs`: `clubRec` after every match (biggest win and defeat by margin, record crowd),
+    `feeRec` in `complete` (record fee paid and received), and each summer `tally` your club's
+    league and cup appearances and goals per player (kept to `HI.keep`). Names are stored as text.
+    `honours()` the roll of honour. Shown on the Table screen's History tab (`views/history.js`).
+    No `rnd` and no effect on results.
   - `save.js` save, load, upgrades for older saves (`migrate`). A save the browser refuses (full
     storage, a private window) sets `SV.err` and every screen warns (`saveWarn` in app.js) with
     the date of the last good save (`SV.at`). A career as a file: `readSave` (checks a file or
@@ -291,7 +301,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   see bg.js).
   `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
-  never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`).
+  never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
+  `S.hi` past seasons (see history.js; missing = an older save, told once with `S.hin`), `S.cr`
+  club records by club id and `S.crs` the season they began (missing = none yet).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

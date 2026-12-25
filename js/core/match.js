@@ -9,6 +9,7 @@ import { bench, benchFor, effAt, fitOf, lineup } from './team.js';
 import { mtOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 import { seen } from './knowledge.js';
+import { clubRec } from './history.js';
 
 export function rateGame(X, O, gf, ga, sc, side, lg = true) {
   const res = gf > ga ? 0.5 : gf === ga ? 0 : -0.4;
@@ -420,6 +421,7 @@ export function* playG(h, a, rd, d, cup, os) {
     ca = club(a),
     att = crowd(ch, ca, cup ? cup.f : 1),
     gate = Math.round(att * (ch.tp + (h === S.hc && S.gr ? S.gr.ct * 1.5 : 0)));
+  clubRec(h, a, hg, ag, att, cup ? (cup.po ? 'po' : cup.k) : 'lg');
   const mom = (b1, b2) => (!b1 ? b2 : !b2 ? b1 : b1[1] >= b2[1] ? b1 : b2);
   if (cup) {
     const half = Math.round(gate * 0.45);

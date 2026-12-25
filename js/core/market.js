@@ -1,3 +1,4 @@
+import { feeRec } from './history.js';
 import { DAY, DM, REP, WRATE } from './data.js';
 import { afford, estCrowd } from './finance.js';
 import {
@@ -57,6 +58,7 @@ export function complete(p, to, fee, w, y) {
     tc = club(to);
   if (from === S.hc && S.hc >= 0) wasMine(p);
   ev(p, { f: from >= 0 ? club(from).nm : '', to: tc.nm, fee });
+  feeRec(p, from, to, fee);
   if (from >= 0) {
     const fc = club(from);
     fc.bal += fee;
