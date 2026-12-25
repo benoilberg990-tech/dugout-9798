@@ -108,7 +108,7 @@ function vSpon(c) {
 }
 
 function vGround(c, est) {
-  const b = S.bld,
+  const b = c.bld,
     full = est >= c.cap;
   return `<h2 class="hb">Ground</h2><div class="pad"><p class="small">Capacity <b class="v">${c.cap.toLocaleString('en-GB')}</b>, ordinary crowd about <b class="v">${est.toLocaleString('en-GB')}</b>.${b ? ` Building now: ${PJ[b.k].n.toLowerCase()}, ${b.wl} week${b.wl > 1 ? 's' : ''} to go and ${money(b.left)} still to pay.` : ''} Projects cost 20% up front and the rest weekly while they're built. Finished work adds a little to running costs.</p>${Object.keys(
     PJ

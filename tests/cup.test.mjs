@@ -12,6 +12,7 @@ import { INJ } from '../js/core/injury.js';
 import { planWeek, endWeek, weekXI } from '../js/core/tactics.js';
 import { club, fmOf, me, squad } from '../js/core/model.js';
 import { migrate } from '../js/core/save.js';
+import { out } from '../js/core/jobs.js';
 import { cupTied, pool, setCT } from '../js/core/team.js';
 import { setC } from '../js/core/model.js';
 import { r50 } from '../js/core/rng.js';
@@ -260,7 +261,7 @@ test('a relegated manager the board keep starts on 30 or more; a disaster still 
   assert.ok(S.conf >= 30);
   assert.ok(S.msg.find(m => m.t.startsWith('Welcome to the')).b.includes('Relegation clauses'));
   run(5);
-  assert.equal(S.over, true, 'too little confidence left: sacked');
+  assert.ok(out(), 'too little confidence left: sacked, out of work');
 });
 
 test('an older save has no cups this season, is told, and gets them next summer', () => {

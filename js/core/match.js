@@ -10,6 +10,7 @@ import { mtOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 import { seen } from './knowledge.js';
 import { clubRec } from './history.js';
+import { head } from './finance.js';
 
 export function rateGame(X, O, gf, ga, sc, side, lg = true) {
   const res = gf > ga ? 0.5 : gf === ga ? 0 : -0.4;
@@ -447,7 +448,7 @@ export function* playG(h, a, rd, d, cup, os) {
     ca = club(a),
     // A European tie abroad or a final at a neutral ground brings in no gate for an English club.
     att = cup && cup.att0 ? cup.att0 : crowd(ch, ca, cup ? cup.f : 1),
-    gate = cup && cup.att0 ? 0 : Math.round(att * (ch.tp + (h === S.hc && S.gr ? S.gr.ct * 1.5 : 0)));
+    gate = cup && cup.att0 ? 0 : Math.round(att * (ch.tp + head(ch)));
   clubRec(h, a, hg, ag, att, cup ? (cup.po ? 'po' : cup.eu && cup.nu ? 'ef' : cup.k) : 'lg');
   const mom = (b1, b2) => (!b1 ? b2 : !b2 ? b1 : b1[1] >= b2[1] ? b1 : b2);
   if (cup) {
@@ -560,7 +561,7 @@ export function myResult(rd) {
   const inj = (m.inj || []).filter(x => x[3] === (home ? 0 : 1));
   msg(
     `${club(m.h).nm} ${m.hg}-${m.ag} ${club(m.a).nm}`,
-    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(m.cd, home ? 0 : 1, opp.nm)}${shotLine(m.st, home ? 0 : 1)}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * (me().tp + (S.gr ? S.gr.ct * 1.5 : 0))) : ''}${mf > of && me().sp && me().sp.k === 'w' ? `\nWin bonus from ${me().sp.nm}: ${money(me().sp.b)}` : ''}`,
+    `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(m.cd, home ? 0 : 1, opp.nm)}${shotLine(m.st, home ? 0 : 1)}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * (me().tp + head(me()))) : ''}${mf > of && me().sp && me().sp.k === 'w' ? `\nWin bonus from ${me().sp.nm}: ${money(me().sp.b)}` : ''}`,
     m.cid ? { k: 'cm', id: m.cid } : null
   );
 }

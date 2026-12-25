@@ -29,6 +29,8 @@ export const fmOf = c => (FM[c.fm] ? c.fm : '4-4-2');
 // English clubs are S.cl[id]; background clubs (bg.js) S.bg[id - BG.base].
 export const club = id => (id >= BG.base ? S.bg[id - BG.base] : S.cl[id]),
   me = () => S.cl[S.hc],
+  // The division whose news you follow: yours, or out of work the one you last managed in (S.ld).
+  myD = () => (S.hc >= 0 ? S.cl[S.hc].d : (S.ld ?? 0)),
   byId = id => ix().id.get(id),
   nm = p => p.f + ' ' + p.l;
 // Who plays for whom, so squad(), bill() and byId() needn't scan every player. Built from S.pl

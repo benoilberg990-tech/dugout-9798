@@ -43,6 +43,7 @@ import { cardSummer } from './cards.js';
 import { moWeek } from './morale.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
+import { inGame, sackMe } from './jobs.js';
 import { euDue, euG, euIntro, euLines, euNext, euQual, euSummer, startEu } from './europe.js';
 import {
   CUP,
@@ -151,7 +152,7 @@ export const dropHT = () => {
   setHT(false);
 };
 function* weekG(o) {
-  if (S.over || S.hc < 0) return { ok: false, why: 'over' };
+  if (S.over || !inGame()) return { ok: false, why: 'over' };
   if (S.hw) {
     delete S.hw;
     planWeek();
@@ -168,7 +169,7 @@ function* weekG(o) {
     prep();
     return { ok: true, rollover: true };
   }
-  if (squad(S.hc).length < 13) {
+  if (S.hc >= 0 && squad(S.hc).length < 13) {
     endWeek();
     return { ok: false, why: 'squad' };
   }
@@ -211,7 +212,7 @@ function* restG() {
         if (h === S.hc || a === S.hc) mine = [h, a, d];
         else {
           const r = play(h, a, rd, d);
-          if (d === me().d)
+          if (S.hc >= 0 && d === me().d)
             os.push([
               h,
               a,
@@ -242,8 +243,11 @@ function* restG() {
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';
   aiWeek(mw || S.wk > LW); // play-off weeks: the in-season market, not the summer's
   loanWeek();
-  bidsForMe();
-  humanChecks();
+  if (S.hc >= 0) {
+    // Yours alone: bids for your players, the board and your contracts (none out of work).
+    bidsForMe();
+    humanChecks();
+  }
   if (S.wk === LW) startPo();
   if (S.wk === END) review();
   prep();
@@ -300,10 +304,8 @@ export function humanChecks() {
       `The bank balance of ${money(c.bal)} is close to the agreed overdraft limit of ${money(-od(c))}. Go past it and the board's confidence will fall every week until the balance recovers. The Finances screen shows where the balance should be after the summer.`
     );
   }
-  if (S.conf <= 0) {
-    S.over = true;
-    S.overT = `The board of ${c.nm} have lost confidence in you and you have been relieved of your duties.`;
-  }
+  if (S.conf <= 0)
+    sackMe(`The board of ${c.nm} have lost confidence in you and you have been relieved of your duties.`);
 }
 // The lowest division (older saves gain it at their next summer, so relegation into it is shown).
 const LAST = DIV.length - 1;
@@ -330,7 +332,17 @@ export function review() {
       divs().map(d => standings(d)),
       upOf
     ),
-    c = me(),
+    champs = `Champions: ${divs()
+      .map(d => `${standings(d)[0].nm} (${DIV[d]})`)
+      .join(', ')}.${[...cupLines(), ...euLines()].map(l => '\n' + l).join('')}`;
+  if (S.hc < 0) {
+    msg(
+      'Season review',
+      `A season out of the game. ${champs}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nPress Start next season to move to the summer. Clubs change managers over the summer too: keep an eye on the Jobs list.`
+    );
+    return;
+  }
+  const c = me(),
     t = standings(c.d),
     pos = t.findIndex(x => x.id === S.hc) + 1,
     top = squad(S.hc).sort((a, b) => b.sg - a.sg)[0],
@@ -347,6 +359,7 @@ export function review() {
   );
 }
 export function setTarget() {
+  if (S.hc < 0) return;
   const c = me(),
     rk = S.cl
       .filter(x => x.d === c.d)
@@ -419,16 +432,19 @@ export function rollover() {
   // keeps the club he played for.
   for (const p of S.pl) if (p.lo) p.ln = `${club(p.c).nm} (loan)`;
   // Your club's appearances and goals under you (before loans end: a loan player counts for you).
-  for (const p of squad(S.hc)) tally(p, S.hc);
-  trimTally(S.hc);
+  const em = S.hc >= 0; // in a job (out of work, the summer is the world's alone)
+  if (em) {
+    for (const p of squad(S.hc)) tally(p, S.hc);
+    trimTally(S.hc);
+  }
   loanSummer();
-  const c = me(),
+  const c = em ? me() : null,
     T = divs().map(d =>
       fresh && d === LAST ? S.cl.filter(x => x.d === d).sort((a, b) => b.rep - a.rep) : standings(d)
     ),
-    pos = T[c.d].findIndex(x => x.id === S.hc) + 1,
-    pro = upOf(c.d, T[c.d]).includes(c),
-    rel = c.d < LAST && pos >= 18,
+    pos = em ? T[c.d].findIndex(x => x.id === S.hc) + 1 : 0,
+    pro = em && upOf(c.d, T[c.d]).includes(c),
+    rel = em && c.d < LAST && pos >= 18,
     gap = summerWks(S.yr),
     notes = [],
     qs = {};
@@ -447,20 +463,21 @@ export function rollover() {
       x.rep = clamp(x.rep + (10.5 - (i + 1)) * 0.05, 1, 20);
     });
   });
-  if (c.sp && c.sp.k === 't' && metT(pos, pro)) {
+  if (em && c.sp && c.sp.k === 't' && metT(pos, pro)) {
     c.bal += c.sp.b;
     book('spon', c.sp.b);
     notes.push(`${c.sp.nm} paid a bonus of ${money(c.sp.b)} for meeting the board's target.`);
   }
   for (const x of S.cl) for (let i = 0; i < gap; i++) weekly(x, false);
-  S.conf = clamp(
-    S.conf +
-      (metT(pos, pro) ? 10 + Math.max(0, S.tgt - pos) * 2 : -5 - (pos - S.tgt) * 5) +
-      (pro ? 25 : 0) -
-      (rel ? 10 : 0),
-    0,
-    100
-  );
+  if (em)
+    S.conf = clamp(
+      S.conf +
+        (metT(pos, pro) ? 10 + Math.max(0, S.tgt - pos) * 2 : -5 - (pos - S.tgt) * 5) +
+        (pro ? 25 : 0) -
+        (rel ? 10 : 0),
+      0,
+      100
+    );
   // A relegated manager the board keep gets a fresh start (they decide below whether to keep you).
   if (rel && S.conf > 0) S.conf = Math.max(S.conf, 30);
   for (const x of S.cl) if (x.pc && !--x.pc) delete x.pc;
@@ -648,9 +665,15 @@ export function rollover() {
   startEu(eq);
   clearKC();
   setTarget();
-  if (S.conf <= 0) {
-    S.over = true;
-    S.overT = `After finishing ${ord(pos)}, the board of ${c.nm} have decided to make a change. You have been sacked.`;
+  if (em && S.conf <= 0)
+    sackMe(
+      `After finishing ${ord(pos)}, the board of ${c.nm} have decided to make a change. You have been sacked.`
+    );
+  if (S.hc < 0) {
+    msg(
+      `The ${S.yr}/${String(S.yr + 1).slice(2)} season`,
+      `A new season starts, and you are still out of work. Clubs that make a bad start often change their manager in the autumn: watch the Jobs list.${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
+    );
     return;
   }
   const att = Math.min(c.cap, base(c)),

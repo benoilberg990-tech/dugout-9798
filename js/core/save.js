@@ -5,6 +5,7 @@ import { clearKC } from './team.js';
 import { SM, fillPost, initScouts, initStaff, market } from './staff.js';
 import { money, now, wkDate } from './util.js';
 import { S } from './state.js';
+import { inGame, initSpells, sackMe } from './jobs.js';
 
 export const KEY = 'dugout9798.save.v2',
   OLDKEY = 'dugout9798.save.v1';
@@ -13,7 +14,7 @@ export const KEY = 'dugout9798.save.v2',
 // that worked. The screens warn while it fails: never lose a career silently.
 export const SV = { err: '', at: 0 };
 export function save() {
-  if (!S || S.hc < 0) return true;
+  if (!S || !inGame()) return true;
   // Stopped at half-time (season.js advance): the saved career stays at the start of the week.
   if (S.htp) return true;
   try {
@@ -34,7 +35,7 @@ export function oldSave() {
   }
 }
 export function migrate() {
-  if (S.hc < 0) return;
+  if (!inGame()) return;
   delete S.htp; // a career is never loaded mid-match
   // Hidden gems used to carry g, how far the world under-rated them; that is now reputation.
   for (const p of S.pl)
@@ -44,6 +45,12 @@ export function migrate() {
     }
   // Every player carries his reputation now; before, a missing one meant his true ability.
   for (const p of S.pl) if (p.pr == null) p.pr = p.r;
+  // A career sacked before you could be out of work (S.over) carries on, out of work.
+  if (S.over && S.hc >= 0) sackMe(S.overT || `The board of ${me().nm} have relieved you of your duties.`);
+  delete S.overT;
+  initSpells();
+  // Out of work: no club of yours to upgrade (every step below is about your club).
+  if (S.hc < 0) return;
   // Careers from before the assistant manager: the post starts vacant, with a full list of
   // candidates (saves upgraded before this fix had none, or one every eight weeks). Once (S.asv).
   if (!S.asv && S.sm) {
@@ -73,6 +80,13 @@ export function migrate() {
       'New: wide forwards',
       `Forwards now have a side: most play through the middle, some are left or right-sided (FL, FR). Any forward can play striker or centre forward, but 4-3-3's wide forwards and 4-2-4's wingers cost a centre forward ${SIDEP.CW} of his rating out on the flank. Check your shape on the Squad screen.`
     );
+  // Ground work used to be yours (S.gr, S.bld); now it belongs to the club (finance.js).
+  if ((S.gr || S.bld) && S.hc >= 0) {
+    if (S.gr) me().gr = S.gr;
+    if (S.bld) me().bld = S.bld;
+  }
+  delete S.gr;
+  delete S.bld;
   // Careers from before backroom staff: staff of your club's standard, paid out of the running
   // costs as before. The wage bill now includes them, so the wage budget rises by the same.
   if (!S.st) {
