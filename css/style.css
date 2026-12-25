@@ -1298,3 +1298,15 @@ label.chk input {
   text-align: center;
   white-space: nowrap;
 }
+.htt {
+  width: 100%;
+  margin: 4px 0;
+}
+.htt td,
+.htt th {
+  padding: 3px 6px;
+  vertical-align: top;
+}
+.htp h4 {
+  margin: 10px 0 2px;
+}
