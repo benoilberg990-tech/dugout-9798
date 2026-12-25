@@ -1,0 +1,361 @@
+// Managers: every English club's (S.mg), the AI boards that sack them, vacancies (S.vac) and
+// who fills them; your reputation as a manager (S.mrep) and the job market (offers, applications).
+// AI managers are names and reputations only: they never change a result.
+// A manager: {id, f, l, rep (1-20), by (year of birth), c (club id, -1 = out of work), s (wkAbs he
+// started)}. A vacancy: {c, o (wkAbs it opened), f (wkAbs it is filled), np (no poaching: it
+// was left by a manager poached from it)}. S.ap your applications [{c, due}].
+import { DIV, LW, NAT, NOGO, END } from './data.js';
+import { club, me, msg, myD, wkAbs } from './model.js';
+import { standings } from './match.js';
+import { clamp, hsh, ri, rnd } from './rng.js';
+import { S } from './state.js';
+import { takeOver } from './jobs.js';
+import { upNext } from './season.js';
+
+export const MGR = {
+  pool: 16, // managers out of work the game keeps on hand
+  from: 12, // AI boards judge from this week
+  every: 4, // ... every four weeks
+  grace: 12, // weeks a new manager is safe
+  gap: 4, // places below where his club's standing says it should be before he's at risk
+  per: 0.02, // chance of the sack per check for each place past that
+  cap: 0.25,
+  bot: 0.05, // and more in the bottom three after Christmas
+  rel: 0.35, // the summer: relegated
+  far: 0.3, // the summer: well below expectation (gap + 2 places)
+  fill: [2, 4], // weeks a vacancy stays open
+  poach: 0.35, // chance a club looks for an employed manager first
+  retire: 66,
+  // You: considered for a job within `look` of its club's reputation; approached by a club at
+  // least `up` above yours; a summer moves your reputation `w` of the way to your club's plus
+  // your record.
+  look: 2,
+  up: 1,
+  w: 0.4,
+  sack: 2, // reputation lost when sacked
+  offer: 2, // weeks an offer stays open
+  apN: 3, // applications at once
+  wide: 6 // weeks out of work before smaller clubs come in (twice that: the smallest will)
+};
+const YRS = 1997;
+// A name from the English pool, by seed (no rnd: the same world makes the same managers whether
+// it is new or an older save gaining them).
+function mname(seed) {
+  const [, F, L] = NAT.ENG,
+    used = new Set((S.mg || []).map(m => m.f + ' ' + m.l));
+  for (let k = 0; k < 20; k++) {
+    const f = F[Math.floor(hsh(seed * 31 + k) * F.length)],
+      l = L[Math.floor(hsh(seed * 37 + k + 7) * L.length)],
+      n = f + ' ' + l;
+    if (f !== l && !used.has(n) && !NOGO.has(n)) return [f, l];
+  }
+  return [F[seed % F.length], L[(seed * 7) % L.length]];
+}
+function newMgr(rep, c = -1) {
+  S.mgid = (S.mgid || 0) + 1;
+  const id = S.mgid,
+    [f, l] = mname(id + 5000),
+    m = {
+      id,
+      f,
+      l,
+      rep: +clamp(rep, 1, 20).toFixed(1),
+      by: (S.yr || YRS) - 36 - Math.floor(hsh(id + 99) * 22),
+      c,
+      s: wkAbs()
+    };
+  (S.mg ||= []).push(m);
+  return m;
+}
+export const mgName = m => (m ? m.f + ' ' + m.l : '');
+export const mgOf = cid => (S.mg || []).find(m => m.c === cid) || null;
+export const vacOf = cid => (S.vac || []).find(v => v.c === cid) || null;
+const pool = () => (S.mg || []).filter(m => m.c < 0);
+const spread = id => (hsh(id * 13 + 1) - 0.5) * 2; // -1 to 1
+// Every English club's manager, and a pool out of work (a new world, or an older save).
+export function genMgrs() {
+  S.mg = [];
+  S.vac = [];
+  for (const c of S.cl) if (c.id !== S.hc) newMgr(c.rep - 0.5 + spread(c.id), c.id);
+  for (let i = 0; i < MGR.pool; i++) newMgr(2 + hsh(i * 17 + 3) * 11);
+}
+
+// ---- Your reputation ----
+// A new career: just below the club you start at.
+export function startRep(c) {
+  S.mrep = +clamp(c.rep - MGR.sack, 1, 20).toFixed(1);
+}
+// An older save: your club's level, and a little for each title or promotion on record.
+export function oldRep() {
+  if (S.mrep != null) return;
+  const hon = (S.hi || []).reduce(
+    (t, h) => t + (h.me ? h.me.hon.filter(x => /champions|Promoted|winners/.test(x)).length : 0),
+    0
+  );
+  S.mrep = +clamp((S.hc >= 0 ? me().rep : 5) - 1 + Math.min(2, hon), 1, 20).toFixed(1);
+}
+export const repWord = r =>
+  r >= 17
+    ? 'World class'
+    : r >= 14
+      ? 'Highly rated'
+      : r >= 11
+        ? 'Respected'
+        : r >= 8
+          ? 'Known'
+          : r >= 5
+            ? 'Promising'
+            : 'Unknown';
+// The summer: your club's level plus your record (hon: honours this season, gap: places above
+// the target, out: out of work all season).
+export function repSummer(c, gap, hon) {
+  if (S.mrep == null) oldRep();
+  if (!c) {
+    S.mrep = +clamp(S.mrep - 0.5, 1, 20).toFixed(1);
+    return;
+  }
+  const rec = clamp(gap * 0.2, -2, 2) + hon;
+  S.mrep = +clamp(S.mrep + MGR.w * (c.rep + rec - S.mrep), 1, 20).toFixed(1);
+}
+export const hurt = () => {
+  if (S.mrep == null) oldRep();
+  S.mrep = +clamp(S.mrep - MGR.sack, 1, 20).toFixed(1);
+};
+
+// ---- AI boards ----
+// Where a club's standing says it should finish (1 = top), from reputation within its division.
+const expOf = (c, t) =>
+  t
+    .slice()
+    .sort((a, b) => b.rep - a.rep || a.id - b.id)
+    .findIndex(x => x.id === c.id) + 1;
+export function open(cid, np = false) {
+  const m = mgOf(cid);
+  if (m) m.c = -1;
+  if (vacOf(cid)) return;
+  (S.vac ||= []).push({ c: cid, o: wkAbs(), f: wkAbs() + ri(MGR.fill[0], MGR.fill[1]), np });
+}
+// News of your division (or the Premier Division).
+const news = c => c.d === myD() || c.d === 0;
+function sackAI(c, m, why) {
+  open(c.id);
+  m.rep = +clamp(m.rep - 0.5, 1, 20).toFixed(1);
+  if (news(c))
+    msg(
+      `${c.nm} sack ${mgName(m)}`,
+      `${c.nm} have sacked their manager, ${mgName(m)}, ${why}. The job is on the Jobs list.`
+    );
+}
+// Once a month in the season: boards of clubs well below where they should be may act.
+function boards() {
+  if (S.wk < MGR.from || S.wk > LW || (S.wk - MGR.from) % MGR.every) return;
+  for (const d of [...new Set(S.cl.map(c => c.d))]) {
+    const t = standings(d);
+    t.forEach((c, i) => {
+      const m = mgOf(c.id);
+      if (!m || c.id === S.hc || wkAbs() - m.s < MGR.grace) return;
+      const gap = i + 1 - expOf(c, t) - MGR.gap,
+        p = clamp(gap * MGR.per, 0, MGR.cap) + (i >= 17 && S.wk >= 24 ? MGR.bot : 0);
+      if (p > 0 && rnd() < p) sackAI(c, m, `with the club ${ordS(i + 1)} in ${DIV[d]}`);
+    });
+  }
+}
+const ordS = n =>
+  n +
+  (n % 10 === 1 && n !== 11
+    ? 'st'
+    : n % 10 === 2 && n !== 12
+      ? 'nd'
+      : n % 10 === 3 && n !== 13
+        ? 'rd'
+        : 'th');
+// The summer, from the final tables T (before clubs move): sackings, managers' reputations,
+// retirements.
+export function mgSummer(T, upOf) {
+  T.forEach((t, d) => {
+    const last = d === T.length - 1;
+    t.forEach((c, i) => {
+      const m = mgOf(c.id);
+      if (!m) return;
+      const exp = expOf(c, t),
+        rel = !last && i >= 17,
+        up = upOf(d, t).includes(c);
+      m.rep = +clamp(m.rep + (exp - (i + 1)) * 0.05 + (i === 0 ? 0.8 : up ? 0.5 : 0), 1, 20).toFixed(1);
+      if (S.yr - m.by >= MGR.retire) {
+        m.c = -2; // retired
+        open(c.id);
+        return;
+      }
+      if (wkAbs() - m.s < MGR.grace / 2) return;
+      const p = rel ? MGR.rel : i + 1 - exp >= MGR.gap + 2 ? MGR.far : 0;
+      if (p && rnd() < p) sackAI(c, m, rel ? 'after relegation' : `after finishing ${ordS(i + 1)}`);
+    });
+  });
+  // Retired and too many: the pool keeps its best.
+  S.mg = S.mg.filter(m => m.c !== -2);
+  const pl = pool().sort((a, b) => b.rep - a.rep);
+  if (pl.length > MGR.pool * 2) {
+    const cut = new Set(pl.slice(MGR.pool * 2).map(m => m.id));
+    S.mg = S.mg.filter(m => !cut.has(m.id));
+  }
+  for (const m of pool()) if (S.yr - m.by >= MGR.retire) m.c = -2;
+  S.mg = S.mg.filter(m => m.c !== -2);
+}
+// A vacancy due to be filled: the best manager who'd come, from the pool or (one level only) from
+// a smaller club. Held while an offer to you is open.
+function fill(v) {
+  const c = club(v.c),
+    best = a => a.sort((x, y) => y.rep - x.rep || x.id - y.id)[0],
+    free = best(pool().filter(m => m.rep <= c.rep + 1.5));
+  let m = free;
+  if (!v.np && rnd() < MGR.poach) {
+    const emp = best(
+      S.mg.filter(
+        x =>
+          x.c >= 0 &&
+          x.rep <= c.rep + 1.5 &&
+          club(x.c).rep < c.rep - 2 &&
+          !vacOf(x.c) &&
+          (!free || x.rep > free.rep - 0.5)
+      )
+    );
+    if (emp) {
+      const from = club(emp.c);
+      m = emp;
+      open(from.id, true);
+      if (news(from))
+        msg(`${from.nm} lose their manager`, `${mgName(emp)} has left ${from.nm} to take over at ${c.nm}.`);
+    }
+  }
+  if (!m) m = newMgr(c.rep - 1 + spread(c.id + S.yr));
+  m.c = c.id;
+  m.s = wkAbs();
+  S.vac = S.vac.filter(x => x !== v);
+  if (news(c))
+    msg(`${c.nm} appoint ${mgName(m)}`, `${c.nm} have appointed ${mgName(m)} as their new manager.`);
+  while (pool().length < MGR.pool) newMgr(2 + rnd() * 11);
+}
+
+// ---- You and the market ----
+// Why you can't move now ('' if you can): matches still to play at the end of the season, or a
+// match stopped half-way.
+export function noMove() {
+  if (S.htp || S.hw) return 'Finish the week first.';
+  if (S.hc >= 0 && S.wk > LW && S.wk <= END && upNext())
+    return 'You still have matches to play this season. Talk to clubs once they are over.';
+  return '';
+}
+// Would club c consider you? ('' = yes.)
+// any: whatever your reputation (a club taking a chance on you).
+export function lookWhy(c, any = false) {
+  if (S.mrep == null) oldRep();
+  if (c.id === S.hc) return "It's your club.";
+  if (!vacOf(c.id)) return 'They have a manager.';
+  // A club that sacked you (or that you walked out on) won't have you back within two seasons.
+  const gone = (S.sp || []).find(s => s.c === c.id && s.y1 != null && S.yr - s.y1 < 2 && s.why !== 'move');
+  if (gone) return gone.why === 'sack' ? `${c.nm} sacked you.` : `You walked out on ${c.nm}.`;
+  if (!any && S.mrep < c.rep - MGR.look) return `${c.nm} want a manager with a bigger name than yours.`;
+  return '';
+}
+const offerOpen = cid =>
+  S.msg.some(m => m.act && m.act.k === 'job' && m.act.cid === cid && !m.act.done && wkAbs() <= m.act.exp);
+function offer(c, why) {
+  msg(
+    `Job offer: ${c.nm}`,
+    `${why} The board of ${c.nm} (${DIV[c.d]}) would like you as their manager. The offer stands for ${MGR.offer} weeks.`,
+    {
+      k: 'job',
+      cid: c.id,
+      exp: wkAbs() + MGR.offer
+    }
+  );
+}
+// Apply for the job at club cid.
+export function apply(cid) {
+  const c = club(cid),
+    why = lookWhy(c) || noMove();
+  if (why) return why;
+  S.ap ||= [];
+  if (S.ap.some(a => a.c === cid)) return 'You have already applied.';
+  if (S.ap.length >= MGR.apN) return `You can have ${MGR.apN} applications in at once.`;
+  S.ap.push({ c: cid, due: wkAbs() + 1 });
+  return '';
+}
+// Accept an offer (from its message): you take over now.
+export function accept(m) {
+  const a = m.act,
+    c = club(a.cid),
+    why = !vacOf(c.id)
+      ? `${c.nm} have appointed someone else.`
+      : wkAbs() > a.exp
+        ? 'The offer has lapsed.'
+        : noMove();
+  if (why) return why;
+  a.done = 'Accepted.';
+  takeOver(c.id);
+  S.ap = [];
+  for (const x of S.msg)
+    if (x.act && x.act.k === 'job' && !x.act.done) x.act.done = `You took the job at ${c.nm}.`;
+  return '';
+}
+export function decline(m) {
+  m.act.done = 'Declined.';
+}
+// The week: boards, vacancies filled, your applications answered, and clubs that want you.
+// Every English club has a manager or a vacancy, and every manager's club exists (an older save's
+// Division Two arrives at a summer; clubs never go away, but a test may take them away).
+function tidy() {
+  for (const m of S.mg) if (m.c >= 0 && !S.cl[m.c]) m.c = -1;
+  S.vac = (S.vac || []).filter(v => S.cl[v.c] && v.c !== S.hc);
+  for (const c of S.cl)
+    if (c.id !== S.hc && !mgOf(c.id) && !vacOf(c.id)) newMgr(c.rep - 0.5 + spread(c.id), c.id);
+}
+export function mgWeek() {
+  if (!S.mg) return;
+  tidy();
+  boards();
+  for (const v of (S.vac || []).slice()) if (wkAbs() >= v.f && !offerOpen(v.c)) fill(v);
+  for (const a of (S.ap || []).slice()) {
+    if (wkAbs() < a.due) continue;
+    S.ap = S.ap.filter(x => x !== a);
+    const c = club(a.c);
+    if (!vacOf(c.id)) {
+      msg(`${c.nm}: no interview`, `${c.nm} have appointed someone else before seeing you.`);
+      continue;
+    }
+    const yes = rnd() < clamp(0.4 + (S.mrep - c.rep) * 0.2, 0.1, 0.9);
+    if (yes) offer(c, `${c.nm} interviewed you, and they were impressed.`);
+    else msg(`${c.nm} turn you down`, `${c.nm} interviewed you but have decided to look elsewhere.`);
+  }
+  if (noMove() || S.wk > END) return;
+  // Clubs that come to you: once for each vacancy.
+  const outW = S.hc < 0 && S.ue != null ? wkAbs() - S.ue : -1;
+  for (const v of S.vac || []) {
+    if (v.ask || offerOpen(v.c)) continue;
+    const c = club(v.c);
+    if (lookWhy(c)) continue;
+    // Employed: only a bigger club. Out of work: a club at your level, or after a while smaller.
+    const fit =
+      S.hc >= 0
+        ? c.rep >= me().rep + MGR.up
+        : c.rep <= S.mrep + 1.5 && (c.rep >= S.mrep - 4 || outW >= MGR.wide);
+    if (!fit) continue;
+    v.ask = 1;
+    if (rnd() < (S.hc >= 0 ? 0.4 : 0.7))
+      offer(c, S.hc >= 0 ? `${c.nm} have made an approach for you.` : `${c.nm} have been in touch.`);
+  }
+  // A long time out of work: the smallest club looking for a manager will take a chance on you.
+  if (
+    outW >= 2 * MGR.wide &&
+    !S.msg.some(m => m.act && m.act.k === 'job' && !m.act.done && wkAbs() <= m.act.exp)
+  ) {
+    const v = (S.vac || [])
+      .map(x => [x, club(x.c)])
+      .filter(([, c]) => !lookWhy(c, true))
+      .sort((a, b) => a[1].rep - b[1].rep || a[1].id - b[1].id)[0];
+    if (v) {
+      v[0].ask = 1;
+      offer(v[1], `${v[1].nm} are willing to give you a chance.`);
+    }
+  }
+}

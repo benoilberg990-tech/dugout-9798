@@ -1,4 +1,5 @@
 import { genEu, startEu } from './europe.js';
+import { genMgrs } from './manager.js';
 import { A, CN, DM, FOREIGN, NOGO, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
 import {
   bill,
@@ -244,4 +245,5 @@ export function genWorld(seed) {
   genBg();
   genEu();
   startEu(null);
+  genMgrs();
 }

@@ -44,6 +44,7 @@ import { moWeek } from './morale.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
 import { inGame, sackMe } from './jobs.js';
+import { mgOf, mgSummer, mgWeek, repSummer, startRep } from './manager.js';
 import { euDue, euG, euIntro, euLines, euNext, euQual, euSummer, startEu } from './europe.js';
 import {
   CUP,
@@ -243,6 +244,7 @@ function* restG() {
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';
   aiWeek(mw || S.wk > LW); // play-off weeks: the in-season market, not the summer's
   loanWeek();
+  mgWeek();
   if (S.hc >= 0) {
     // Yours alone: bids for your players, the board and your contracts (none out of work).
     bidsForMe();
@@ -316,6 +318,13 @@ const upOf = (d, t) => {
   return w != null ? [...t.slice(0, 2), club(w)] : t.slice(0, 3);
 };
 // Did you meet the board's target? Promotion always counts when promotion was the target.
+// Your honours this season, for your reputation: a title, promotion, a cup, the European Cup.
+function honPts(c, pos, pro) {
+  let n = pos === 1 ? [2, 1.5, 1][c.d] || 1 : pro ? 1.5 : 0;
+  if (S.cup) for (const k of ['l', 'c']) if (S.cup[k] && S.cup[k].rd[fin()]?.[0]?.w === S.hc) n += 1;
+  if (S.eu && S.eu.yr === S.yr && S.eu.w === S.hc) n += 2;
+  return n;
+}
 const metT = (pos, pro) => pos <= S.tgt || (pro && S.tgt <= 3);
 // Condition (p.fi; FIT in model.js) comes back by fiRec a day, for everyone, so between rounds
 // each player's condition reads as at his next match.
@@ -424,6 +433,7 @@ export function budgets(c) {
 }
 export function rollover() {
   const eq = euQual(); // the champions, before the tables are cleared
+  delete S.fs; // a new season's money counts in full
   // Older saves: Division Two is formed now, from 20 new clubs. They haven't played, so they're
   // ranked by reputation and the three strongest are elected to Division One.
   const fresh = !S.cl.some(x => x.d === LAST);
@@ -478,6 +488,9 @@ export function rollover() {
       0,
       100
     );
+  // Managers: AI boards' summer verdicts, and your reputation from the season (manager.js).
+  if (S.mg) mgSummer(T, upOf);
+  repSummer(c, em ? S.tgt - pos : 0, em ? honPts(c, pos, pro) : 0);
   // A relegated manager the board keep gets a fresh start (they decide below whether to keep you).
   if (rel && S.conf > 0) S.conf = Math.max(S.conf, 30);
   for (const x of S.cl) if (x.pc && !--x.pc) delete x.pc;
@@ -762,6 +775,11 @@ export function startCareer(cid, name, mode = 'classic') {
   S.mgr = n.slice(0, 24);
   const c = me();
   S.hi = []; // history starts now (an older save has none; see migrate)
+  // The club's manager makes way (manager.js); your name is as good as the club you start at.
+  const m0 = mgOf(cid);
+  if (m0) m0.c = -1;
+  startRep(c);
+  S.sp = [{ c: cid, n: c.nm, y0: S.yr, w0: S.wk }];
   initStaff();
   if (mode === 'classic') {
     c.tb = classicTb(c);

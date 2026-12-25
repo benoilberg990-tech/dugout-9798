@@ -84,6 +84,16 @@ change the golden test on purpose (see CLAUDE.md).
    the nations have a new champion each summer. Their players can be scouted ("European Cup
    clubs") but not bought or borrowed. Left for later: transfers from abroad, more than one club
    for the big nations, and a second competition.
+10. ~~**The manager job market.**~~ Done: every English club has a fictional manager, boards sack
+   them when results fall well short of the club's standing (about seven a season across 60
+   clubs, more after relegation) and vacancies are filled two to four weeks later, from managers
+   out of work or by poaching from a smaller club. Your reputation (1-20, shown as a word) follows
+   the level of club you manage and what you win, and drops when you're sacked. Jobs screen:
+   vacancies, applications (an interview answer within a week), offers, resigning, your career
+   spells, the managers of your division. Bigger clubs approach you. Sacked, you're out of work in
+   the same world until a club takes you on. Staff and scouts stay with their club. Left for
+   later: manager of the season, AI managers' own tactics or transfer styles, a pay-off for a
+   sacked manager, and the Table screen naming managers (they're on Jobs and Match day).
 
 ## Smaller improvements
 

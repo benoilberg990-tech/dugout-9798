@@ -7,6 +7,7 @@ import { END } from './data.js';
 import { endLoan } from './loan.js';
 import { bill, blankF, me, moved, msg, squad, wasMine, wkAbs } from './model.js';
 import { setTarget } from './season.js';
+import { hurt, mgOf, open } from './manager.js';
 import { S } from './state.js';
 import { initStaff } from './staff.js';
 import { money } from './util.js';
@@ -26,6 +27,7 @@ export function initSpells() {
 function leave(why) {
   const c = me(),
     id = c.id;
+  if (S.mg) open(id); // the club looks for a new manager
   initSpells();
   const sp = spell();
   if (sp) Object.assign(sp, { y1: S.yr, w1: S.wk, why });
@@ -52,6 +54,7 @@ function leave(why) {
 // Sacked (or resigned): out of work in the same world.
 export function sackMe(text, why = 'sack') {
   const c = leave(why);
+  if (why === 'sack') hurt();
   S.ld = c.d;
   S.hc = OUT;
   S.ue = wkAbs();
@@ -82,6 +85,10 @@ function myResults(c) {
 // (the club's usual standard); the board start afresh with you.
 export function takeOver(cid, how = 'move') {
   if (S.hc >= 0) leave(how);
+  // Its manager (if it had one) is out of work, and the vacancy is filled: by you.
+  const m = mgOf(cid);
+  if (m) m.c = -1;
+  S.vac = (S.vac || []).filter(v => v.c !== cid);
   S.hc = cid;
   delete S.ue;
   const c = me();

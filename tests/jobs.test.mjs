@@ -12,6 +12,8 @@ import { startLoan } from '../js/core/loan.js';
 import { kBase, mine } from '../js/core/knowledge.js';
 import { OUT, inGame, out, resign, sackMe, takeOver } from '../js/core/jobs.js';
 import { rnd } from '../js/core/rng.js';
+import { MGR, accept, apply, lookWhy, mgName, mgOf, open, vacOf } from '../js/core/manager.js';
+import { migrate } from '../js/core/save.js';
 
 const clearBids = () => {
   for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
@@ -146,4 +148,108 @@ test('stress: two seasons moving clubs every few weeks; the lists, the bills and
   }
   assert.ok(k >= 12, `${k} moves`);
   assert.ok(S.sp.length >= 8);
+});
+
+// ---- Managers and the market (manager.js) ----
+test('every club has a manager but yours; a pool out of work; your name from your club', () => {
+  assert.equal(S.cl.filter(c => mgOf(c.id)).length, S.cl.length - 1);
+  assert.equal(mgOf(cid), null);
+  assert.ok(S.mg.filter(m => m.c < 0).length >= MGR.pool);
+  assert.equal(new Set(S.mg.map(m => mgName(m))).size, S.mg.length, 'names unique');
+  assert.equal(S.mrep, +Math.max(1, me().rep - MGR.sack).toFixed(1));
+});
+
+test('AI boards sack managers and clubs appoint new ones; no club is left without either', () => {
+  const who = () => new Map(S.mg.filter(m => m.c >= 0).map(m => [m.c, m.id]));
+  let last = who(),
+    n = 0;
+  for (let w = 0; w <= END; w++) {
+    step();
+    const now = who();
+    for (const [c, id] of now) if (last.get(c) !== id) n++;
+    last = now;
+    for (const c of S.cl)
+      if (c.id !== S.hc) assert.ok(mgOf(c.id) || vacOf(c.id), `${c.nm} has a manager or a vacancy`);
+    for (const v of S.vac) assert.ok(v.f - v.o >= MGR.fill[0] && v.f - v.o <= MGR.fill[1]);
+  }
+  assert.ok(n >= 3, `${n} appointments`);
+  assert.ok(S.msg.some(m => / sack /.test(m.t)));
+});
+
+test('apply, interview, offer, accept: you take over and your old club looks for a manager', () => {
+  toWeek(10);
+  S.mrep = 20;
+  const cs = S.cl.filter(c => c.id !== cid && c.d === 0).slice(0, MGR.apN);
+  for (const c of cs) open(c.id);
+  for (const c of cs) assert.equal(apply(c.id), '');
+  assert.ok(/already/.test(apply(cs[0].id)));
+  step();
+  const m = S.msg.find(x => x.act && x.act.k === 'job' && !x.act.done);
+  assert.ok(m, 'at 0.9 a time, an offer from one of three');
+  assert.equal(accept(m), '');
+  assert.equal(S.hc, m.act.cid);
+  assert.ok(vacOf(cid), 'your old club has a vacancy');
+  assert.ok(!vacOf(S.hc));
+});
+
+test('a bigger club may approach you; a smaller one never does while you are in a job', () => {
+  toWeek(10);
+  S.mrep = 20;
+  const big = S.cl.filter(c => c.rep >= me().rep + MGR.up).slice(0, 8),
+    small = S.cl.filter(c => c.rep < me().rep && c.id !== cid).slice(0, 8);
+  for (const c of [...big, ...small]) open(c.id);
+  step();
+  const offers = S.msg.filter(x => x.act && x.act.k === 'job').map(x => x.act.cid);
+  assert.ok(offers.length >= 1);
+  assert.ok(offers.every(id => big.some(c => c.id === id)));
+});
+
+test('sacked: your name suffers, and out of work an offer comes', () => {
+  toWeek(8);
+  const r0 = S.mrep;
+  sackMe('Test.');
+  assert.equal(S.mrep, +Math.max(1, r0 - MGR.sack).toFixed(1));
+  assert.ok(vacOf(cid));
+  let w = 0;
+  while (!S.msg.some(m => m.act && m.act.k === 'job') && w < 26) {
+    step();
+    w++;
+  }
+  assert.ok(w < 26, `an offer within ${w} weeks`);
+  const m = S.msg.find(x => x.act && x.act.k === 'job');
+  assert.equal(accept(m), '');
+  assert.ok(!out() && S.hc === m.act.cid);
+});
+
+test('the summer: your name moves towards the level of the club you manage', () => {
+  S.mrep = 1;
+  toWeek(END);
+  clearBids();
+  advance();
+  assert.ok(S.mrep > 1 + 0.3 * (club(cid).rep - 1) - 2, `${S.mrep}`);
+});
+
+test('an older save gains managers and a reputation; one already sacked carries on out of work', () => {
+  delete S.mg;
+  delete S.vac;
+  delete S.mrep;
+  migrate();
+  assert.ok(S.mg.length > 60 && mgOf(cid) === null);
+  assert.ok(S.mrep >= 1);
+  assert.ok(S.msg.some(m => m.t === 'New: managers and the job market'));
+  S.over = true;
+  S.overT = 'The board have had enough.';
+  migrate();
+  assert.ok(out() && !S.over);
+  assert.ok(S.msg.some(m => m.t === `Sacked by ${club(cid).nm}` && /had enough/.test(m.b)));
+  assert.ok(vacOf(cid));
+});
+
+test('the club that sacked you will not have you back', () => {
+  toWeek(6);
+  S.mrep = 20;
+  sackMe('Test.');
+  assert.ok(vacOf(cid));
+  assert.match(lookWhy(club(cid)), /sacked you/);
+  assert.match(apply(cid), /sacked you/);
 });

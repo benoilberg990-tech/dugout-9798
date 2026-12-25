@@ -201,6 +201,22 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     club's players are removed, never free agents) or, in an older save, creates the clubs.
     History: `S.hi[].cu.e` (`wf`/`rf` mark a foreign winner or runner-up), `e` in the roll of
     honour for English winners. Scout assignment `{k: 'e'}` watches the clubs still in it.
+  - `jobs.js` your jobs: `sackMe` (out of work: `S.hc = OUT` = -2, `S.ue` the week it began,
+    `S.ld` the division you left; `inGame()`, `out()`), `resign`, `takeOver(cid)` (loans end
+    both ways, staff and scouts stay with the old club, `initStaff` for the new one, `S.f` from
+    zero with `S.fs` = the week, so Finances says "since you took over"; ground work in progress
+    stays with its club, `c.bld`, `c.gr`), spells `S.sp`. **Out of work, `me()` is undefined**:
+    anything that runs in the week or on a screen you can see out of work checks `S.hc >= 0`
+    (`myD()` for your division). `tests/jobs.test.mjs` moves clubs every five weeks for two seasons.
+  - `manager.js` managers (`MGR`): every English club's `S.mg` `{id, f, l, rep, by, c, s}` (names
+    from `hsh`; `c` -1 = out of work), vacancies `S.vac` `{c, o, f, np}` (opened by `open(cid)`,
+    filled by `fill` in `mgWeek`: the pool, or a one-level poach), AI boards (`boards`, monthly
+    from `MGR.from`; `mgSummer` after relegation or a poor finish). Your reputation `S.mrep`
+    (`startRep`, `repSummer`, `hurt` when sacked, `oldRep` for older saves; `repWord`). The
+    market: `lookWhy(c)` (considered within `MGR.look`; never the club that sacked you), `apply`
+    (`S.ap`, answered a week later), offers as messages `act: {k: 'job', cid, exp}`, `accept`,
+    `decline`, `noMove` (not mid-week or with your season's matches still to play). Out of work,
+    clubs at your level come to you, smaller ones after `MGR.wide` weeks. No effect on results.
   - `history.js` history: `seasonRecord` (from `review` at `END`, once a season) writes `S.hi`:
     each division's champions, runners-up, promoted (play-off winner marked) and relegated clubs,
     the cup finals, the awards (`HI`: player of the season, best average league rating at 20+
@@ -329,6 +345,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
   never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
+  `S.mg`, `S.vac`, `S.mrep`, `S.ap`, `S.sp`, `S.ue`, `S.ld`, `S.fs`: managers and your jobs (see
+  manager.js and jobs.js; missing in an older save, `migrate` adds them and tells the player once;
+  a saved `S.over` career becomes out of work).
   `S.hi` past seasons (see history.js; missing = an older save, told once with `S.hin`), `S.cr`
   club records by club id and `S.crs` the season they began (missing = none yet).
   `S.eu` this season's European Cup `{yr, rd: [ties a round, the final last], w, hd: holders, q:

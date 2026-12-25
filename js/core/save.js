@@ -6,6 +6,7 @@ import { SM, fillPost, initScouts, initStaff, market } from './staff.js';
 import { money, now, wkDate } from './util.js';
 import { S } from './state.js';
 import { inGame, initSpells, sackMe } from './jobs.js';
+import { genMgrs, mgOf, oldRep, repWord } from './manager.js';
 
 export const KEY = 'dugout9798.save.v2',
   OLDKEY = 'dugout9798.save.v1';
@@ -45,6 +46,18 @@ export function migrate() {
     }
   // Every player carries his reputation now; before, a missing one meant his true ability.
   for (const p of S.pl) if (p.pr == null) p.pr = p.r;
+  // Managers (manager.js) are new: every club's, a pool out of work, and your reputation from
+  // your record so far. Before anything below can open a vacancy.
+  if (!S.mg) {
+    genMgrs();
+    const m0 = mgOf(S.hc);
+    if (m0) m0.c = -1;
+    oldRep();
+    msg(
+      'New: managers and the job market',
+      `Every club now has a manager, and their boards sack them when results go badly. Vacancies are on the Jobs list (Game screen), where you can apply for any job you're considered for, and bigger clubs may approach you. If you're sacked you're out of work, not out of the game: offers come in, or you can apply. Your reputation as a manager: ${repWord(S.mrep)} (${S.mrep.toFixed(1)} out of 20), from the level of club you manage and what you've won.`
+    );
+  }
   // A career sacked before you could be out of work (S.over) carries on, out of work.
   if (S.over && S.hc >= 0) sackMe(S.overT || `The board of ${me().nm} have relieved you of your duties.`);
   delete S.overT;
