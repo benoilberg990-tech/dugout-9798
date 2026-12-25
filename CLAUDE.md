@@ -159,7 +159,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     screen. The golden test fails if a two-season save passes
     2 million characters (browsers keep about 5 million a site).
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
-  under `views/`. UI may read and change `S`, but game rules belong in `core`.
+  under `views/`. UI may read and change `S`, but game rules belong in `core`. The squad
+  screen's player card (`pickCard` in views/squad.js, `#pcd`) shows the player under the pointer
+  or the one picked to move (`S.ui.sw`), pinned above the Continue bar (`--cbh`); hovering
+  redraws only the card, never the buttons.
 - `css/style.css` the retro look. `index.html` the page shell.
 - `legacy/dugout-v0.4.1.html` the original single-file version, kept for reference only.
 

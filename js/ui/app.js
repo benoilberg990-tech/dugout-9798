@@ -49,7 +49,7 @@ import { vGame, vNew, vOver } from './views/home.js';
 import { vInbox } from './views/inbox.js';
 import { vFix, vTable } from './views/league.js';
 import { vPlayer } from './views/player.js';
-import { vSquad } from './views/squad.js';
+import { pickCard, vSquad } from './views/squad.js';
 import { SPEED, live, vMatch } from './views/match.js';
 import { vStaff } from './views/staff.js';
 import { RN, hire, payOff, renew, sack, snm } from '../core/staff.js';
@@ -67,6 +67,7 @@ export const NAV = [
   ['fixtures', 'Fixtures'],
   ['game', 'Game']
 ];
+let peeked = null; // the element the squad screen's player card is showing (pickCard)
 export function render() {
   const ng = S.hc < 0 || S.over,
     lv = !ng && live();
@@ -153,6 +154,9 @@ export function render() {
     staff: vStaff
   };
   $('#mn').innerHTML = saveWarn() + (V[S.ui.v] || vInbox)();
+  peeked = null;
+  // The squad screen's player card sits just above the Continue bar.
+  document.documentElement.style.setProperty('--cbh', `${$('#cb').hidden ? 0 : $('#cb').offsetHeight}px`);
 }
 // While saving fails, every screen says so (save.js SV).
 function saveWarn() {
@@ -905,6 +909,26 @@ document.addEventListener('change', async e => {
     'Load this career?',
     `<p><b>${esc(i.club)}</b>, managed by ${esc(i.mgr)}, ${fmtD(i.at)}.</p><p>It replaces the career in this browser: <b>${esc(cur.club)}</b>, managed by ${esc(cur.mgr)}, ${fmtD(cur.at)}. Download that one first if you want to keep it.</p><div class="row"><button class="bt" data-a="dl">Download current career</button></div><p class="resp dlr" aria-live="polite"></p><div class="row"><button class="bt go" data-a="uplgo">Load ${esc(i.club)}</button><button class="bt" data-a="close">Cancel</button></div>`
   );
+});
+// The squad screen's player card (pickCard): the player under the pointer, or the one picked to
+// move when the pointer is on nothing else. Only the card is redrawn, never the buttons.
+document.addEventListener('mouseover', e => {
+  if (S?.ui?.v !== 'squad') return;
+  const el = e.target.closest?.('[data-a=sw], tr[data-pid]');
+  if (el === peeked) return;
+  peeked = el;
+  const cd = $('#pcd');
+  if (!cd) return;
+  const r = !el
+      ? S.ui.sw
+      : el.matches('tr')
+        ? { k: 'p', id: +el.dataset.pid }
+        : el.dataset.k === 'p'
+          ? { k: 'p', id: +el.dataset.id }
+          : { k: el.dataset.k, i: +el.dataset.i },
+    h = r ? pickCard(r) : '';
+  cd.innerHTML = h;
+  cd.hidden = !h;
 });
 // A ready-made or saved search fills in the filters.
 document.addEventListener('change', e => {

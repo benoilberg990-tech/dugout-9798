@@ -1,4 +1,4 @@
-import { A, BENCH, DIV, FM, HOMEADV, LINE, MT, PN, theDiv } from '../../core/data.js';
+import { A, AT, BENCH, DIV, FM, HOMEADV, LINE, MT, PN, theDiv } from '../../core/data.js';
 import {
   bill,
   club,
@@ -11,12 +11,13 @@ import {
   moWord,
   nm,
   posS,
+  showA,
   squad
 } from '../../core/model.js';
 import { teamMo } from '../../core/morale.js';
 import { oppOf, upNext } from '../../core/season.js';
 import { S } from '../../core/state.js';
-import { clubEst } from '../../core/knowledge.js';
+import { clubEst, isKey } from '../../core/knowledge.js';
 import { endDate, loansOut, pct } from '../../core/loan.js';
 import { backOn } from '../../core/injury.js';
 import { mtOf } from '../../core/tactics.js';
@@ -110,7 +111,7 @@ ${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:
   )}</div><p class="small mut" style="text-align:center;margin:4px 0 0">If a player is injured during a match, the best-suited substitute comes on (three at most).</p>
 <div class="lines">${lines.map(([k, m, gp]) => `<div class="ln"><span>${LINE[k]}</span><b style="color:${RC[band(gp)]}">${m.toFixed(1)}</b><span class="mut">avg ${avg[k].toFixed(1)}</span><b style="color:${RC[band(gp)]}">${gp >= 0 ? '+' : ''}${gp.toFixed(1)}</b></div>`).join('')}</div>
 ${weak && weak.gap < 0 ? `<p class="weak">Weakest spot: <b>${esc(weak.lab)}</b>, where ${esc(nm(weak.p))} rates ${weak.eff.toFixed(1)} against a division average of ${avg[weak.pos].toFixed(1)}. <button class="bt" data-a="need" data-p="${weak.pos}">Find a ${PN[weak.pos].toLowerCase()}</button></p>` : ''}<p class="sum small">${X.cap ? `<span>Captain: <b>${esc(nm(X.cap))}</b> (Influence ${X.cap.a[A.inf]})</span>` : ''}${X.spt ? `<span>Set pieces: <b>${esc(nm(X.spt))}</b> (${X.spt.a[A.set]})</span>` : ''}</p><p class="mut small" style="text-align:center">${man ? 'You pick the team. It stays the same each week until you change it; if a player leaves, the coach fills the gap.' : 'The coach picks the strongest players for your chosen shape each week, matching left and right-sided players to their sides.'}</p></div>
-<div class="pad scroll"><table><thead><tr><th class="pkc">Pick</th><th>Player</th><th>Ability</th><th class="n">Wage</th><th class="n">Apps/<wbr>Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr><td class="pkc">${p.iw || p.sb ? `<button class="bt pk res" disabled aria-label="${esc(nm(p))}: ${p.iw ? 'injured' : 'suspended'}">${p.iw ? 'Inj' : 'Ban'}</button>` : `<button class="bt pk${ON(sw, { k: 'p', id: p.id })}${where.has(p.id) ? '' : ' res'}" data-a="sw" data-k="p" data-id="${p.id}" aria-pressed="${!!ON(sw, { k: 'p', id: p.id })}" aria-label="${esc(nm(p))}: ${where.get(p.id) || 'not picked'}">${where.get(p.id) || '-'}</button>`}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${p.lo ? '<span class="tag y">Loan</span>' : ''}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.la ? '<span class="tag">For loan</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)} · ${moWord(moOf(p))}${p.iw ? ` · ${esc(p.in)}, back ${backOn(p)}` : ''}</small></button></td><td>${stars(p.r)}</td><td class="n">${money(p.lo ? loanW(p) : p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>${outL()}`;
+<div class="pad scroll"><table><thead><tr><th class="pkc">Pick</th><th>Player</th><th>Ability</th><th class="n">Wage</th><th class="n">Apps/<wbr>Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr data-pid="${p.id}"><td class="pkc">${p.iw || p.sb ? `<button class="bt pk res" disabled aria-label="${esc(nm(p))}: ${p.iw ? 'injured' : 'suspended'}">${p.iw ? 'Inj' : 'Ban'}</button>` : `<button class="bt pk${ON(sw, { k: 'p', id: p.id })}${where.has(p.id) ? '' : ' res'}" data-a="sw" data-k="p" data-id="${p.id}" aria-pressed="${!!ON(sw, { k: 'p', id: p.id })}" aria-label="${esc(nm(p))}: ${where.get(p.id) || 'not picked'}">${where.get(p.id) || '-'}</button>`}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${p.lo ? '<span class="tag y">Loan</span>' : ''}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.la ? '<span class="tag">For loan</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)} · ${moWord(moOf(p))}${p.iw ? ` · ${esc(p.in)}, back ${backOn(p)}` : ''}</small></button></td><td>${stars(p.r)}</td><td class="n">${money(p.lo ? loanW(p) : p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>${outL()}<div id="pcd" class="pcd" aria-live="polite"${sw ? '' : ' hidden'}>${sw ? pickCard(sw) : ''}</div>`;
 }
 
 // Your players out on loan.
@@ -118,4 +119,56 @@ function outL() {
   const ps = loansOut(S.hc);
   if (!ps.length) return '';
   return `<h3 class="pad">Out on loan</h3><div class="pad scroll"><table><tbody>${ps.map(p => `<tr><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}<small>${posS(p)} · at ${esc(club(p.c).nm)} until ${endDate(p)} · they pay ${pct(p.lo.ws)}</small></button></td><td>${stars(p.r)}</td><td class="n">${p.sa}/${p.sg}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// The player card while you pick the team: the player under the pointer (Mac) or the one you
+// tapped to move (iPad), pinned to the bottom of the screen so the pitch and the list can be
+// scrolled without losing him. r is a pick target as in S.ui.sw: a shirt {k: 'x', i}, a
+// substitute {k: 'b', i} or a squad player {k: 'p', id}. His most important attributes for his
+// position come first, in bold.
+const SH = {
+  Adaptability: 'Adapt',
+  Aggression: 'Aggr',
+  Creativity: 'Creat',
+  Determination: 'Deter',
+  Dribbling: 'Dribb',
+  Handling: 'Handl',
+  Heading: 'Head',
+  Influence: 'Infl',
+  'Injury proneness': 'Inj prn',
+  'Off the ball': 'Off ball',
+  Positioning: 'Posit',
+  Reflexes: 'Refl',
+  'Set pieces': 'Set pcs',
+  Shooting: 'Shoot',
+  Stamina: 'Stam',
+  Strength: 'Str',
+  Tackling: 'Tackl',
+  Technique: 'Tech'
+};
+export function pickCard(r) {
+  const X = lineup(S.hc);
+  rowsOf(X); // gives each slot its label, as on the pitch
+  const slot = r.k === 'x' ? X.xi[r.i] : null,
+    p = slot
+      ? slot.p
+      : r.k === 'b'
+        ? bench()[r.i]
+        : r.k === 'p'
+          ? squad(S.hc).find(x => x.id === r.id)
+          : null;
+  if (!p) return '';
+  const fit = slot && fitOf(p, slot),
+    at = slot
+      ? `<span>At ${esc(slot.lab)} <b class="v">${slot.eff.toFixed(1)}</b>${fit === 'r' ? ' <b class="bad">out of position</b>' : fit === 'a' ? ' <b class="amb">can do a job</b>' : fit === 'x' ? ' (second position)' : ''}</span>`
+      : '',
+    ats = showA(p).sort((a, b) => isKey(p, b) - isKey(p, a) || a - b);
+  return `<div class="pch"><b class="pcn">${esc(nm(p))}</b><span>${posS(p)} · ${age(p)}</span><span>${stars(p.r)}</span>${at}<span>Form <b class="v">${fmtR(p)}</b></span><span>Morale ${moWord(moOf(p))}</span>${p.iw ? `<span class="bad">Injured: out for ${p.iw} more ${p.iw === 1 ? 'match' : 'matches'}</span>` : ''}${p.sb ? `<span class="bad">Banned for ${p.sb} more ${p.sb === 1 ? 'match' : 'matches'}</span>` : ''}</div><div class="pca">${ats
+    .map(i => {
+      const v = p.a[i],
+        good = i === A.inj ? v <= 6 : v >= 15,
+        poor = i === A.inj ? v >= 15 : v <= 6;
+      return `<div class="at${isKey(p, i) ? ' ky' : ''}" title="${AT[i]}"><span>${SH[AT[i]] || AT[i]}</span><b class="${good ? 'hi' : poor ? (i === A.inj ? 'rd' : 'lo') : ''}">${v}</b></div>`;
+    })
+    .join('')}</div>`;
 }
