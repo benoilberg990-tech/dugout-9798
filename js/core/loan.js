@@ -1,14 +1,16 @@
 // Loans. A player on loan plays for the club that borrowed him (p.c), so selection, matches,
 // injuries and appearances work as for any player there; his own club keeps his contract.
 // p.lo = {f: his own club, s: week the loan began, e: the week it ends (after that week's
-// matches), ws: the share of his wage the borrowing club pays}. p.la: you have made him
+// matches), ws: the share of his wage the borrowing club pays, fee: the loan fee paid (missing =
+// none), ob: the price agreed for an option to buy (yours only; missing = none)}. p.la: you have made him
 // available for loan. Every loan ends by the summer. Nobody can buy a player while he is on loan.
 import { END, FM } from './data.js';
-import { bill, club, ev, fmOf, isBg, me, msg, nm, squad, wasMine, setC } from './model.js';
+import { complete } from './market.js';
+import { askOf, bill, club, ev, fmOf, isBg, me, msg, nm, squad, value, wasMine, setC } from './model.js';
 import { hsh, pick, rnd } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
-import { age, fmtD, money, wkDate } from './util.js';
+import { age, fmtD, money, roundFee, wkDate } from './util.js';
 
 export const LOAN = {
   max: 4, // players on loan in at one club at a time
@@ -16,8 +18,14 @@ export const LOAN = {
   last: 37, // the last week a loan can begin
   recall: 4, // weeks before a player can be recalled
   shares: [0.5, 0.75, 1], // the wage shares that can be offered
-  offer: 0.3 // chance a week of an offer for a player you've made available
+  offer: 0.3, // chance a week of an offer for a player you've made available
+  // Loan fee, a share of his value by length; none for a player of 21 or under.
+  fee: { m3: 0.03, end: 0.06 },
+  young: 21,
+  opt: 1.1 // an option to buy: his asking price now, plus a tenth
 };
+export const loanFee = (p, len) => (age(p) <= LOAN.young ? 0 : roundFee(value(p) * LOAN.fee[len]));
+export const optPrice = p => roundFee(askOf(p) * LOAN.opt);
 export const loansIn = cid => S.pl.filter(p => p.lo && p.c === cid);
 export const loansOut = cid => S.pl.filter(p => p.lo && p.lo.f === cid);
 export const endWk = len => Math.min(END, S.wk + (len === 'm3' ? LOAN.m3 : 99));
@@ -42,9 +50,15 @@ export function noLoan(p) {
 }
 // The smallest share of his wage his club will take: half for a young player, more for others.
 export const need = p => Math.min(1, (age(p) <= 21 ? 0.5 : 0.75) + (hsh(p.id * 13 + S.yr) < 0.35 ? 0.25 : 0));
-export function loanResp(p, ws) {
+export function loanResp(p, ws, len = 'm3') {
   const why = noLoan(p);
   if (why) return { k: 'no', t: why };
+  const fee = loanFee(p, len);
+  if (fee > me().tb)
+    return {
+      k: 'no',
+      t: `The loan fee of ${money(fee)} is more than your ${money(me().tb)} transfer budget.`
+    };
   const n = need(p);
   if (ws < n)
     return {
@@ -61,10 +75,24 @@ export function loanResp(p, ws) {
     };
   return { k: 'yes', n };
 }
-export function startLoan(p, to, ws, len) {
-  const from = p.c;
+// o: {fee, ob}, the loan fee the borrower pays and an agreed option to buy.
+export function startLoan(p, to, ws, len, o = {}) {
+  const from = p.c,
+    fee = o.fee || 0;
   ev(p, { f: club(from).nm, to: club(to).nm, fee: 0, ln: 1 });
   p.lo = { f: from, s: S.wk, e: endWk(len), ws };
+  if (fee) {
+    p.lo.fee = fee;
+    const tc = club(to),
+      fc = club(from);
+    tc.bal -= fee;
+    tc.tb = Math.max(0, tc.tb - fee);
+    fc.bal += fee;
+    fc.tb += Math.round(fee * (from === S.hc ? 0.75 : 0.5));
+    if (to === S.hc) S.f.buy += fee;
+    if (from === S.hc) S.f.sale += fee;
+  }
+  if (o.ob) p.lo.ob = o.ob;
   setC(p, to);
   p.ls = false;
   delete p.lw;
@@ -75,9 +103,37 @@ export function startLoan(p, to, ws, len) {
   if (to === S.hc || from === S.hc)
     msg(
       to === S.hc ? `${nm(p)} joins on loan` : `${nm(p)} goes on loan`,
-      `${nm(p)} ${to === S.hc ? `has joined on loan from ${club(from).nm}` : `has joined ${club(to).nm} on loan`} until ${endDate(p)}. ${club(to).id === S.hc ? 'You pay' : `${club(to).nm} pay`} ${pct(ws)} of his wage.`,
+      `${nm(p)} ${to === S.hc ? `has joined on loan from ${club(from).nm}` : `has joined ${club(to).nm} on loan`} until ${endDate(p)}. ${club(to).id === S.hc ? 'You pay' : `${club(to).nm} pay`} ${pct(ws)} of his wage${fee ? `, and a loan fee of ${money(fee)}` : ''}.${o.ob ? ` You can buy him for ${money(o.ob)} at any time during the loan.` : ''}`,
       { k: 'pl', pid: p.id }
     );
+}
+// Using an option to buy: why not (null when you can).
+export function optWhy(p) {
+  if (!p.lo || p.c !== S.hc || !p.lo.ob) return 'There is no option to buy.';
+  const c = me();
+  if (p.lo.ob > c.tb)
+    return `The agreed price of ${money(p.lo.ob)} is more than your ${money(c.tb)} transfer budget.`;
+  const add = p.w - Math.round(p.w * p.lo.ws),
+    spare = c.wb - bill(S.hc);
+  if (add > spare)
+    return `His full wage would add ${money(add)} a week, more than the ${money(Math.max(0, spare))} a week left in your wage budget.`;
+  return null;
+}
+// He joins at the agreed price, on his current contract (at least to next summer but one).
+export function buyOut(p) {
+  if (optWhy(p)) return false;
+  const from = p.lo.f,
+    fee = p.lo.ob;
+  setC(p, from);
+  delete p.lo;
+  complete(p, S.hc, fee, p.w, Math.max(1, p.ce - S.yr));
+  clearKC();
+  msg(
+    `${nm(p)} signs`,
+    `You have used the option to buy ${nm(p)} from ${club(from).nm} for ${money(fee)}. He stays on his current wage of ${money(p.w)} a week.`,
+    { k: 'pl', pid: p.id }
+  );
+  return true;
 }
 // why: 'end' (time is up), 'recall' (his own club wants him back), 'summer'.
 export function endLoan(p, why) {
@@ -117,11 +173,12 @@ function offers() {
       room = c.wb * 1.05 - bill(c.id),
       ok = LOAN.shares.filter(s => p.w * s <= room),
       ws = ok[Math.floor(rnd() * ok.length)],
-      len = rnd() < 0.5 ? 'm3' : 'end';
+      len = rnd() < 0.5 ? 'm3' : 'end',
+      fee = Math.min(loanFee(p, len), Math.max(0, c.tb));
     msg(
       `${c.nm} want ${nm(p)} on loan`,
-      `${c.nm} would like ${nm(p)} on loan ${len === 'm3' ? 'for three months' : 'until the end of the season'}. They would pay ${pct(ws)} of his ${money(p.w)} a week wage. The offer stands for two weeks.`,
-      { k: 'loan', pid: p.id, cid: c.id, ws, len, exp: S.wk + 2 }
+      `${c.nm} would like ${nm(p)} on loan ${len === 'm3' ? 'for three months' : 'until the end of the season'}. They would pay ${pct(ws)} of his ${money(p.w)} a week wage${fee ? `, and a loan fee of ${money(fee)}` : ''}. The offer stands for two weeks.`,
+      { k: 'loan', pid: p.id, cid: c.id, ws, len, exp: S.wk + 2, fee }
     );
   }
 }
@@ -132,7 +189,7 @@ export function loanAccept(m) {
   if (!p || p.c !== S.hc || p.lo) a.done = 'He is no longer available.';
   else if (squad(S.hc).length <= 16) a.done = 'You need at least 16 players of your own to lend one out.';
   else {
-    startLoan(p, a.cid, a.ws, a.len);
+    startLoan(p, a.cid, a.ws, a.len, { fee: a.fee || 0 });
     a.done = `Done: ${nm(p)} has gone on loan to ${club(a.cid).nm}.`;
   }
   m.rd = true;

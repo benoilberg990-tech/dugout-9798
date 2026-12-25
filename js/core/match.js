@@ -1,6 +1,6 @@
 import { A, FM, MT, PRICE } from './data.js';
 import { base, byId, club, fmOf, me, msg, nm } from './model.js';
-import { clamp, gauss, ri, rnd } from './rng.js';
+import { clamp, gauss, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
 import { moMatch } from './morale.js';
@@ -106,8 +106,11 @@ export function expGoals(df, fh, fa, mh, ma, nu) {
 // from expGoals as before, and the chances follow the same strengths.
 export const CH = { base: 6, per: 3.6, save: 0.36, kq: 0.012, post: 0.05, block: 0.22 };
 const gkOf = o => o.now.find(s => s.p && s.pos === 'G')?.p;
-const headed = (p, pos) =>
-  rnd() < clamp(0.12 + (p.a[A.hea] - p.a[A.sho]) * 0.025 + (pos === 'D' ? 0.25 : 0), 0.03, 0.6);
+// Header or not: fixed per player and minute through hsh (no draw from rnd), so the half-time
+// commentary already reads as the full-time one will.
+const headed = (p, pos, m) =>
+  hsh(p.id * 7919 + m * 131 + S.wk * 17 + S.yr) <
+  clamp(0.12 + (p.a[A.hea] - p.a[A.sho]) * 0.025 + (pos === 'D' ? 0.25 : 0), 0.03, 0.6);
 function outcome(def) {
   const g = gkOf(def),
     ps = g ? clamp(CH.save + ((g.a[A.han] + g.a[A.ref]) / 2 - 10) * CH.kq, 0.2, 0.5) : 0,
@@ -120,7 +123,17 @@ export const shotLine = (st, side) =>
 function sideOf(cid, X) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
     subs = (cid === S.hc ? bench() : benchFor(cid, X)).filter(p => p && !p.iw && !p.sb && !inXI.has(p.id));
-  return { X, now: X.xi.slice(), subs, used: 0, played: X.xi.slice(), inj: [], bk: new Set(), cd: [] };
+  return {
+    X,
+    now: X.xi.slice(),
+    subs,
+    used: 0,
+    played: X.xi.slice(),
+    inj: [],
+    bk: new Set(),
+    cd: [],
+    hs: []
+  };
 }
 // Rating of a side as it stands: its starting rating moved by the changes since kick-off.
 export const strNow = o =>
@@ -185,12 +198,28 @@ export function shootout(sd, kk = []) {
 // A league match (cup missing) or a cup tie (cup = { et: extra time and penalties if level,
 // f: crowd compared with a league match }). Cup ties leave the table alone, give each club 45% of
 // the gate (10% goes to the competition) and count apart from league games.
-export function play(h, a, rd, d, cup) {
+// Half-time changes (setHT): while on, your league and cup matches stop at half-time. playG
+// yields what you need to decide (the score so far, your side on the pitch, substitutes left)
+// and takes back {mt: mentality for the second half, subs: [[off, on], ...] player ids}.
+// Without it, or for anyone else's match, playG runs straight through; play() does that.
+let HT = false;
+export const setHT = on => {
+  HT = !!on;
+};
+export function play(h, a, rd, d, cup, os) {
+  const g = playG(h, a, rd, d, cup, os);
+  let r = g.next();
+  while (!r.done) r = g.next(null);
+  return r.value;
+}
+export function* playG(h, a, rd, d, cup, os) {
   const fh = fmOf(club(h)),
-    fa = fmOf(club(a)),
-    mh = mtOf(club(h)),
-    ma = mtOf(club(a)),
-    sd = [sideOf(h, weekXI(h, fh) || lineup(h)), sideOf(a, weekXI(a, fa) || lineup(a))],
+    fa = fmOf(club(a));
+  let mh = mtOf(club(h)),
+    ma = mtOf(club(a));
+  const // A side with a cup-tied player picks afresh for the tie (the week's elevens include him).
+    wx = (cid, f) => (cup && cup.ct ? null : weekXI(cid, f)),
+    sd = [sideOf(h, wx(h, fh) || lineup(h)), sideOf(a, wx(a, fa) || lineup(a))],
     ev = [],
     rec = h === S.hc || a === S.hc,
     cm = [],
@@ -230,7 +259,7 @@ export function play(h, a, rd, d, cup) {
         for (const [pid, m] of scorers(sd[j].now, pois((CH.base + CH.per * l) * k), t + 1, to)) {
           const sl = sd[j].now.find(s => s.p && s.p.id === pid),
             [o, gk] = outcome(sd[1 - j]),
-            hd = sl && headed(sl.p, sl.pos);
+            hd = sl && headed(sl.p, sl.pos, m);
           st[j]++;
           if (o === 's') st[j + 2]++;
           if (rec) cm.push([m, 'c', j, pid, o + (hd ? 'h' : ''), gk]);
@@ -240,15 +269,84 @@ export function play(h, a, rd, d, cup) {
       ag += ga;
       t = to;
     };
-  for (const [m, k, i, c] of ev) {
-    if (!sd[k].now[i].p) continue; // sent off, or injured with no substitute
+  // The commentary record of your match (S.cm): at half-time (htp, the first half only) or at the
+  // end. [minute, kind, side, player, ...]: g goal (1 = header), c chance (outcome, h = header;
+  // keeper), y/r/r2 cards, i injury (substitute or 0), s a half-time substitution (who came on).
+  // os: the other matches of the round, [home, away, home goal minutes, away goal minutes].
+  function entry(htp) {
+    const ev2 = cm.slice();
+    for (const [pid, m, k] of sc) {
+      const sl = sd[k].played.find(s => s.p && s.p.id === pid);
+      ev2.push([m, 'g', k, pid, sl && headed(sl.p, sl.pos, m) ? 1 : 0]);
+    }
+    sd.forEach((o, k) => o.cd.forEach(([p, mi, kd]) => ev2.push([mi, kd, k, p.id])));
+    sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => ev2.push([m, 'i', k, p.id, sub ? sub.id : 0])));
+    sd.forEach((o, k) => o.hs.forEach(([off, on]) => ev2.push([45.5, 's', k, off, on])));
+    const e = {
+      id: `${S.yr}.${S.wk}.${h}.${a}`,
+      wk: S.wk,
+      k: cup ? (cup.po ? 'p' : 'c') : 'l',
+      h,
+      a,
+      hg,
+      ag,
+      st: st.slice(),
+      ev: ev2.sort((x, y) => x[0] - y[0])
+    };
+    if (htp) e.htp = 1;
+    if (cup && cup.nm) e.nm = cup.nm;
+    if (!cup) e.rd = rd;
+    if (os) e.os = os;
+    if (et) e.et = 1;
+    if (pen) {
+      e.pen = pen;
+      e.pk = kk;
+    }
+    return e;
+  }
+  let et = false,
+    pen = null;
+  const step = ([m, k, i, c]) => {
+    if (!sd[k].now[i].p) return; // sent off, or injured with no substitute
     period(m);
     if (c) cardFor(sd[k], i, m);
     else hurt(sd[k], i, m);
+  };
+  // The first half, then half-time (always a break in the goal periods, paused or not).
+  for (const x of ev) if (x[0] <= 45) step(x);
+  period(45);
+  if (rec && HT && !(cup && cup.po)) {
+    const me0 = h === S.hc ? 0 : 1,
+      o = sd[me0];
+    (S.cm || (S.cm = [])).push(entry(true));
+    const ch = yield {
+      id: `${S.yr}.${S.wk}.${h}.${a}`,
+      side: me0,
+      now: o.now.map(s => ({ lab: s.lab, pos: s.pos, id: s.p ? s.p.id : null })),
+      subs: o.subs.map(p => p.id),
+      left: 3 - o.used,
+      mt: me0 ? ma : mh
+    };
+    if (ch) {
+      if (MT[ch.mt]) {
+        if (me0) ma = ch.mt;
+        else mh = ch.mt;
+      }
+      for (const [off, on] of (ch.subs || []).slice(0, 3 - o.used)) {
+        const i = o.now.findIndex(s => s.p && s.p.id === off),
+          q = o.subs.find(p => p.id === on);
+        if (i < 0 || !q) continue;
+        const sl = o.now[i];
+        o.used++;
+        o.subs = o.subs.filter(x => x !== q);
+        o.now[i] = { ...sl, p: q, eff: effAt(q, sl) };
+        o.played.push(o.now[i]);
+        o.hs.push([off, on]);
+      }
+    }
   }
+  for (const x of ev) if (x[0] > 45) step(x);
   period(90);
-  let et = false,
-    pen = null;
   // Level after 90 minutes (or, in a second leg, level on aggregate: lv is the home side's
   // goal difference that would square the tie) means extra time, then penalties.
   const lv = (cup && cup.lv) || 0;
@@ -264,32 +362,11 @@ export function play(h, a, rd, d, cup) {
   // cards, i injury (substitute or 0).
   let cid = null;
   if (rec) {
-    for (const [pid, m, k] of sc) {
-      const sl = sd[k].played.find(s => s.p && s.p.id === pid);
-      cm.push([m, 'g', k, pid, sl && headed(sl.p, sl.pos) ? 1 : 0]);
-    }
-    for (const [, m, k, kd, pid] of cd) cm.push([m, kd, k, pid]);
-    sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => cm.push([m, 'i', k, p.id, sub ? sub.id : 0])));
-    const kind = cup ? (cup.po ? 'p' : 'c') : 'l',
-      e = {
-        id: `${S.yr}.${S.wk}.${h}.${a}`,
-        wk: S.wk,
-        k: kind,
-        h,
-        a,
-        hg,
-        ag,
-        st,
-        ev: cm.sort((x, y) => x[0] - y[0])
-      };
-    if (cup && cup.nm) e.nm = cup.nm;
-    if (!cup) e.rd = rd;
-    if (et) e.et = 1;
-    if (pen) {
-      e.pen = pen;
-      e.pk = kk;
-    }
-    (S.cm || (S.cm = [])).push(e);
+    const e = entry(false),
+      i = (S.cm || (S.cm = [])).findIndex(x => x.id === e.id);
+    if (i >= 0)
+      S.cm[i] = e; // replaces the half-time one
+    else S.cm.push(e);
     cid = e.id;
   }
   const H = { xi: sd[0].played, str: sd[0].X.str },
@@ -306,7 +383,12 @@ export function play(h, a, rd, d, cup) {
     if (h === S.hc || a === S.hc) S.f[cup.po ? 'po' : 'cg'] = (S.f[cup.po ? 'po' : 'cg'] || 0) + half;
     // Play-off matches (po) count as neither league nor cup appearances.
     if (!cup.po) {
-      for (const X of [H, A]) for (const s of X.xi) if (s.p) s.p.ca = (s.p.ca || 0) + 1;
+      for (const X of [H, A])
+        for (const s of X.xi)
+          if (s.p) {
+            s.p.ca = (s.p.ca || 0) + 1;
+            if (cup.k) (s.p.cu ??= {})[cup.k] ??= s.p.c;
+          }
       for (const [pid] of sc) {
         const p = byId(pid);
         if (p) p.cg = (p.cg || 0) + 1;
@@ -378,6 +460,7 @@ export function play(h, a, rd, d, cup) {
     [hg, ag],
     null
   );
+  return { h, a, hg, ag, sc: sc.map(([, m, s]) => [null, m, s]) }; // goal minutes, for other scores
 }
 // A sponsor's win bonus (the deal every AI club signs, and one of yours to choose from).
 function winBonus(c) {

@@ -30,7 +30,7 @@ const natIn = (p, sl) =>
   (p.p === sl.pos && (!sl.s || !p.s || p.s === sl.s)) ||
   (sl.wb && p.s === sl.s && (p.p === 'D' || p.p === 'M'));
 // One of his second positions (p.x).
-const secIn = (p, sl) => !!p.x && p.x.includes(sl.pos + sl.s);
+const secIn = (p, sl) => !!p.x && p.x.includes(sl.pos === 'F' ? 'F' : sl.pos + sl.s);
 // His rating in a slot before settling in and morale: his ability where he is natural; in a second
 // position POS.x off (rated on that line's attributes if it is another line); anywhere else a
 // tenth off for the wrong line and less for the wrong side.
@@ -149,8 +149,16 @@ const FL = Object.fromEntries(
 );
 // Players who can be picked: fit and not suspended. A club with fewer than eleven has to use
 // the injured players closest to fitness; a suspended player can never play.
+// Cup-tied: while a cup tie is played (CT = its cup, l or c), a player who has already played in
+// that cup this season for another club (p.cu[CT], cleared each summer) can't be picked.
+let CT = null;
+export const setCT = k => {
+  CT = k;
+};
+export const cupTied = (p, k = CT) => !!k && !!p.cu && p.cu[k] != null && p.cu[k] !== p.c;
+export const tiedAt = (cid, k) => squad(cid).some(p => cupTied(p, k));
 export function pool(cid) {
-  const sq = squad(cid).filter(p => !p.sb),
+  const sq = squad(cid).filter(p => !p.sb && !cupTied(p)),
     fit = sq.filter(p => !p.iw);
   if (fit.length >= 11) return fit;
   return fit.concat(
@@ -186,7 +194,7 @@ export const mySel = () => (S.sel && S.sel.cid === S.hc && !S.sel.auto ? S.sel :
 // Five substitutes for any club: a goalkeeper if there is one, then the best fit players left.
 function benchP(X, sq) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
-    rest = sq.filter(p => !inXI.has(p.id) && !p.iw && !p.sb).sort((a, b) => b.r - a.r),
+    rest = sq.filter(p => !inXI.has(p.id) && !p.iw && !p.sb && !cupTied(p)).sort((a, b) => b.r - a.r),
     gk = rest.find(p => p.p === 'G'),
     b = gk ? [gk] : [];
   for (const p of rest) if (b.length < BENCH && p !== gk) b.push(p);

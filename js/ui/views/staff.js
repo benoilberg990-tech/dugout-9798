@@ -44,7 +44,7 @@ export function vStaff() {
     return `<section class="stf"><h3>${RN[k]}</h3>${
       s
         ? `<p class="snm">${esc(snm(s))} ${sStars(s.q)}</p><p class="small">Age ${s.ag} · ${money(s.w)} a week · contract to ${to(s.ce)}${finalYear(s) ? ' <span class="tag">Final year</span>' : ''}</p><p class="small mut">${esc(effText(k, s.q))}</p><div class="row">${finalYear(s) ? `<button class="bt" data-a="sren" data-k="${k}">Renew</button>` : ''}<button class="bt" data-a="ssack" data-k="${k}">Sack${payOff(s) ? ` (${money(payOff(s))})` : ''}</button></div>`
-        : `<p class="snm bad">Vacant</p><p class="small mut">With nobody in post: ${esc(effText(k, STF.vac).toLowerCase())}</p>`
+        : `<p class="snm bad">Vacant</p><p class="small mut">${k === 'as' ? 'An extra post: without one there is no report on your opponents.' : `With nobody in post: ${esc(effText(k, STF.vac).toLowerCase())}`}</p>`
     }${cands(k, false)}</section>`;
   }).join('');
   return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${posts}${scouts()}</div>`;

@@ -23,11 +23,14 @@ const fake = (p, s, r) => ({ id: nid++, p, s, r, a: Array(21).fill(10), c: -1 })
 const ids = () => S.sel.xi.slice();
 const clearBids = () => { for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'Rejected in test.'; };
 
-test('formations have eleven slots with sides only in defence and midfield', () => {
+test('formations have eleven slots; sides in defence, midfield and on the wings up front', () => {
   for (const fm in FS) {
     assert.equal(FS[fm].length, 11, fm);
-    for (const s of FS[fm]) assert.equal(!!s.s, s.pos === 'D' || s.pos === 'M', `${fm} ${s.lab}`);
+    for (const s of FS[fm])
+      assert.equal(!!s.s, s.pos === 'D' || s.pos === 'M' || /^(left|right)/.test(s.lab), `${fm} ${s.lab}`);
   }
+  assert.deepEqual(FS['4-3-3'].filter(s => s.pos === 'F').map(s => s.s), ['L', '', 'R']);
+  assert.deepEqual(FS['4-2-4'].filter(s => s.pos === 'F').map(s => s.s), ['L', '', '', 'R']);
   assert.deepEqual(FS['4-4-2'].filter(s => s.pos === 'D').map(s => s.s), ['L', 'C', 'C', 'R']);
 });
 
@@ -39,6 +42,9 @@ test('side penalties: centre out wide, wide in the centre, wrong flank', () => {
   assert.equal(sideCost({ s: 'L' }, rb), SIDEP.LR);
   assert.equal(sideCost({ s: '' }, lb), 0, 'forwards have no side');
   assert.equal(sideCost({ s: 'R' }, slot('4-4-2', 'striker')), 0, 'striker slots have no side');
+  assert.equal(sideCost({ s: 'C' }, slot('4-3-3', 'left forward')), SIDEP.CW, 'a centre forward out wide');
+  assert.equal(sideCost({ s: 'L' }, slot('4-2-4', 'left winger')), 0);
+  assert.equal(sideCost({ s: 'L' }, slot('4-3-3', 'centre forward')), 0, 'any forward through the middle');
 });
 
 test('wrong line still costs a tenth, on top of any side penalty', () => {

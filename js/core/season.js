@@ -2,9 +2,9 @@ import { A, AT, BG, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theD
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poOf, poWeek, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
-import { initStaff, staffSummer, staffWeek } from './staff.js';
+import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
-import { play, standings } from './match.js';
+import { play, playG, setHT, standings } from './match.js';
 import {
   base,
   bill,
@@ -41,7 +41,7 @@ import { cardSummer } from './cards.js';
 import { moWeek } from './morale.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
-import { CUP, cupIntro, cupLines, cupWeek, fin, midweek, myNext, rnOf, startCups, venue } from './cup.js';
+import { CUP, cupIntro, cupLines, cupG, fin, midweek, myNext, rnOf, startCups, venue } from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
 import { clearKC, fixSel, key, xi } from './team.js';
 import { age, andList, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
@@ -100,13 +100,46 @@ export const oppOf = m => m.o ?? (m.h === S.hc ? m.a : m.h);
 // your midweek cup tie and another match of yours on Saturday stops after the cup tie (S.hw)
 // and the next call plays the rest; tests and the golden run play the week in one go, with the
 // same results.
+// With {ht: true} your league and cup matches also stop at half-time (playG in match.js): the
+// result is {ok: true, ht: what you can change}, and the next call, advance({hc: your changes}),
+// plays on. Nothing is saved meanwhile (S.htp; see save.js), so a reload goes back to the start
+// of the week, which plays out the same again. Without ht a week never stops at half-time, and
+// gives the same result as stopping and changing nothing.
+let WG = null;
+export const atHT = () => !!WG;
 export function advance(o = {}) {
+  if (WG) {
+    const g = WG,
+      r = g.next(o.hc || null);
+    if (!r.done) return { ok: true, ht: r.value };
+    WG = null;
+    setHT(false);
+    delete S.htp;
+    return r.value;
+  }
+  setHT(!!o.ht);
+  const g = weekG(o),
+    r = g.next();
+  if (!r.done) {
+    WG = g;
+    S.htp = 1;
+    return { ok: true, ht: r.value };
+  }
+  setHT(false);
+  return r.value;
+}
+// Leave a week stopped at half-time (a new or loaded career): S is no longer that week.
+export const dropHT = () => {
+  WG = null;
+  setHT(false);
+};
+function* weekG(o) {
   if (S.over || S.hc < 0) return { ok: false, why: 'over' };
   if (S.hw) {
     delete S.hw;
     planWeek();
     fixSel();
-    return restOfWeek();
+    return yield* restG();
   }
   const pd = pending();
   if (pd.length) return { ok: false, why: 'offers', m: pd[pd.length - 1] };
@@ -115,6 +148,7 @@ export function advance(o = {}) {
   if (S.wk >= END) {
     endWeek();
     rollover();
+    prep();
     return { ok: true, rollover: true };
   }
   if (squad(S.hc).length < 13) {
@@ -127,26 +161,46 @@ export function advance(o = {}) {
   S.wk++;
   if (S.wk === 4) autoSpon();
   // Midweek cup ties first; anyone hurt in them misses Saturday.
-  if (cupWeek()) {
+  if (yield* cupG()) {
     endWeek();
     planWeek();
     fixSel();
     if (o.half && (S.cm || []).some(e => e.wk === S.wk && e.k === 'c')) {
       S.hw = 1;
-      if (upNext()) return { ok: true, half: true };
+      if (upNext()) {
+        prep();
+        return { ok: true, half: true };
+      }
       delete S.hw;
     }
   }
-  return restOfWeek();
+  return yield* restG();
 }
-function restOfWeek() {
+function* restG() {
   const rd = S.wk - 4,
     mw = rd >= 0 && rd < 38;
   // Weeks 42-44: the play-offs (after any cup tie that week).
   poWeek();
   if (mw) {
     setTactics(rd);
-    for (let d = 0; d < S.fx.length; d++) for (const [h, a] of S.fx[d][rd]) play(h, a, rd, d);
+    // Your match last, so the other scores are in when it is played (and shown with it).
+    let mine = null;
+    const os = [];
+    for (let d = 0; d < S.fx.length; d++)
+      for (const [h, a] of S.fx[d][rd]) {
+        if (h === S.hc || a === S.hc) mine = [h, a, d];
+        else {
+          const r = play(h, a, rd, d);
+          if (d === me().d)
+            os.push([
+              h,
+              a,
+              r.sc.filter(x => x[2] === 0).map(x => x[1]),
+              r.sc.filter(x => x[2] === 1).map(x => x[1])
+            ]);
+        }
+      }
+    if (mine) yield* playG(mine[0], mine[1], rd, mine[2], undefined, os);
   }
   bgWeek(mw ? rd : -1);
   endWeek();
@@ -169,8 +223,14 @@ function restOfWeek() {
   humanChecks();
   if (S.wk === LW) startPo();
   if (S.wk === END) review();
+  prep();
   return { ok: true };
 }
+// Your assistant manager's report on the next opponent (staff.js assist).
+const prep = () => {
+  const u = upNext();
+  if (u) assist(oppOf(u));
+};
 export function humanChecks() {
   const c = me(),
     mo = new Date(now()).getUTCMonth() + 1;
@@ -533,6 +593,7 @@ export function rollover() {
     p.rn = 0;
     delete p.ca;
     delete p.cg;
+    delete p.cu;
   }
   cardSummer();
   S.lf = S.f;

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld, addYouth } from '../js/core/world.js';
 import { startCareer, develop } from '../js/core/season.js';
-import { ROLES, STF, aiQ, bill, me, sQ, sWage, scoutW, squad, staffW } from '../js/core/model.js';
+import { AIR, ROLES, STF, aiQ, bill, me, sQ, sWage, scoutW, squad, staffW } from '../js/core/model.js';
 import { heal, risk } from '../js/core/injury.js';
 import { SM, finalYear, reach, hire, initStaff, payOff, renew, sack, staffSummer } from '../js/core/staff.js';
 import { migrate } from '../js/core/save.js';
@@ -27,7 +27,7 @@ test('AI staff follow reputation; your club starts with staff of its own standar
     hi = S.cl.filter(c => c.d === 0),
     mean = (cs, k) => cs.reduce((t, c) => t + aiQ(c, k), 0) / cs.length;
   for (const k of ROLES) assert.ok(mean(hi, k) - mean(lo, k) > 2, `${k}: Premier staff are better`);
-  for (const k of ROLES) {
+  for (const k of AIR) {
     assert.equal(S.st[k].q, aiQ(me(), k));
     assert.equal(sQ(S.hc, k), S.st[k].q);
     assert.ok(S.st[k].ce > S.yr);
@@ -41,7 +41,7 @@ test('a vacant post counts as a poor one, and staff wages are in your wage bill'
   career(2);
   const b = bill(S.hc),
     w = S.st.co.w;
-  assert.equal(staffW(), ROLES.reduce((t, k) => t + S.st[k].w, 0));
+  assert.equal(staffW(), ROLES.reduce((t, k) => t + (S.st[k] ? S.st[k].w : 0), 0));
   S.st.co = null;
   assert.equal(sQ(S.hc, 'co'), STF.vac);
   assert.equal(bill(S.hc), b - w);
@@ -219,4 +219,48 @@ test('a new career saves and the staff come back', () => {
   initStaff();
   const s = JSON.parse(JSON.stringify(S.st));
   assert.deepEqual(JSON.parse(JSON.stringify(S)).st, s);
+});
+
+test('assistant manager: vacant at the start, AI running costs unchanged, a report once hired', async () => {
+  const { assist, asK, asReport } = await import('../js/core/staff.js');
+  const { kOf } = await import('../js/core/knowledge.js');
+  const { typ } = await import('../js/core/model.js');
+  const { advance, upNext, oppOf } = await import('../js/core/season.js');
+  genWorld(9);
+  startCareer(S.cl.filter(c => c.d === 2)[3].id, 'Test');
+  assert.equal(S.st.as, null);
+  assert.equal(asReport(0, 10, 10, 1), null);
+  assert.deepEqual(AIR, ['co', 'ph', 'yo']);
+  assert.equal(typ(me()), AIR.reduce((t, k) => t + sWage(aiQ(me(), k)), 0) + 1 * sWage(aiQ(me(), 'sc')));
+  setQ('as', 14);
+  const go = () => {
+    for (const m of S.msg) if (m.act && m.act.k === 'bid') m.act.done = 'x';
+    S.conf = 100;
+    advance();
+  };
+  while (!upNext()) go();
+  const o = oppOf(upNext());
+  assist(o);
+  assert.ok(squad(o).every(p => kOf(p) >= asK(14) - 1e-9));
+  const r = asReport(o, 15, 10, 1);
+  assert.equal(r.mt, 'A');
+  assert.equal(asReport(o, 8, 12, -1).mt, 'D');
+  assert.equal(asReport(o, 10, 10.2, 0).mt, 'N');
+  assert.ok(r.dm && r.dm.c === o);
+  // Each week he reports on the next opponent.
+  go();
+  while (!upNext()) go();
+  const n = upNext();
+  if (n) assert.ok(squad(oppOf(n)).every(p => kOf(p) >= asK(14) - 1e-9));
+});
+
+test('an older save gets a vacant assistant post and a message, once', () => {
+  genWorld(9);
+  startCareer(S.cl.filter(c => c.d === 2)[3].id, 'Test');
+  delete S.st.as;
+  migrate();
+  assert.equal(S.st.as, null);
+  assert.equal(S.msg.filter(m => m.t === 'New: assistant manager').length, 1);
+  migrate();
+  assert.equal(S.msg.filter(m => m.t === 'New: assistant manager').length, 1);
 });

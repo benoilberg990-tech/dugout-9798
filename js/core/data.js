@@ -237,6 +237,11 @@ export const SC = {
   travel: { ENG: 0 },
   rec: 4,
   recN: 5,
+  // Ranking recommendations (recScore in scout.js): half a point off a year past 29, a quarter of the room
+  // to grow (up to 3) added for players under 24.
+  old: 0.5,
+  young: 0.25,
+  grow: 3,
   recK: 50,
   imp: 0.5,
   sq: 1.5
@@ -263,7 +268,7 @@ export const theDiv = d => (d === 0 ? 'the ' : '') + DIV[d];
 // players fit; these nudge games towards more or fewer goals.
 export const FM = {
   '4-4-2': { D: 4, M: 4, F: 2, a: 1, c: 1, t: 'Balanced' },
-  '4-3-3': { D: 4, M: 3, F: 3, a: 1.1, c: 1.08, t: 'More goals at both ends' },
+  '4-3-3': { D: 4, M: 3, F: 3, a: 1.07, c: 1.08, t: 'More goals at both ends' },
   '4-5-1': { D: 4, M: 5, F: 1, a: 0.9, c: 0.9, t: 'Tighter, lower-scoring games' },
   '3-5-2': { D: 3, M: 5, F: 2, a: 1.03, c: 1.04, t: 'Wing-backs and a packed midfield' },
   '5-3-2': { D: 5, M: 3, F: 2, a: 0.92, c: 0.9, t: 'Hard to break down, few goals' },
@@ -308,8 +313,9 @@ const LB = 'left back',
       ['left winger', 'centre forward', 'centre forward', 'right winger']
     ]
   };
-// Goalkeepers and forwards have no side; in defence and midfield, left and right slots want
-// left and right-sided players and the rest play in the centre.
+// Goalkeepers have no side. In defence and midfield, left and right slots want left and
+// right-sided players and the rest play in the centre. In attack only the wide slots (4-3-3's
+// wide forwards, 4-2-4's wingers) have a side: any forward can play centre forward or striker.
 export const FS = Object.fromEntries(
   Object.keys(FM).map(k => [
     k,
@@ -320,7 +326,7 @@ export const FS = Object.fromEntries(
           const pos = 'DMF'[j];
           return {
             pos,
-            s: pos === 'F' ? '' : /^left/.test(lab) ? 'L' : /^right/.test(lab) ? 'R' : 'C',
+            s: /^left/.test(lab) ? 'L' : /^right/.test(lab) ? 'R' : pos === 'F' ? '' : 'C',
             // A wing-back slot is natural for a full-back or a wide midfielder of that side.
             wb: /wing-back/.test(lab),
             lab
@@ -342,6 +348,8 @@ export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;
 // Playing a player on the wrong side: a centre player out wide, a wide player in the centre,
 // or a wide player on the other flank. Subtracted from his rating in that slot.
 export const SIDEP = { CW: 0.6, WC: 0.3, LR: 1 };
+// Forwards' sides (fwdSide in model.js): a quarter left, half centre, a quarter right.
+export const FWD = { L: 0.25, R: 0.25 };
 // Second positions (p.x, model.js secondPos): where else a player is comfortable. Goalkeepers have
 // none; of the rest, `none` have none, `one` one, the others two, fixed per player. They come from
 // his position's neighbours (`nb`, weights); one on another line only if his attributes rate him

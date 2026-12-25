@@ -8,7 +8,9 @@ import { genWorld } from '../js/core/world.js';
 import { advance, develop, DEV, startCareer } from '../js/core/season.js';
 import { bill, club, evText, joined, me, scoutW, squad, staffW } from '../js/core/model.js';
 import { aiWeek, noDeal } from '../js/core/market.js';
-import { LOAN, canRecall, endLoan, loanAccept, loanResp, loanWeek, loansIn, need, noLoan, startLoan } from '../js/core/loan.js';
+import { LOAN, buyOut, canRecall, endLoan, loanAccept, loanFee, loanResp, loanWeek, loansIn, need, noLoan, optPrice, optWhy, startLoan } from '../js/core/loan.js';
+import { age } from '../js/core/util.js';
+import { value } from '../js/core/model.js';
 import { key } from '../js/core/team.js';
 
 const clearBids = () => {
@@ -192,4 +194,54 @@ test('young players with 15 or more league games develop a little faster', () =>
     b = gain(DEV.games);
   assert.ok(b > a, `${b.toFixed(3)} > ${a.toFixed(3)}`);
   assert.ok(b < a * 1.3, 'a little, not a lot');
+});
+
+test('a loan fee for players over 21, from your transfer budget to his club', () => {
+  const old = loanable()
+      .filter(p => age(p) > LOAN.young)
+      .sort((a, b) => value(b) - value(a))[0],
+    young = loanable().find(p => age(p) <= LOAN.young);
+  assert.ok(old && young);
+  assert.equal(loanFee(young, 'end'), 0);
+  assert.ok(loanFee(old, 'end') > loanFee(old, 'm3') && loanFee(old, 'm3') > 0);
+  assert.ok(Math.abs(loanFee(old, 'end') - value(old) * LOAN.fee.end) <= value(old) * 0.02 + 1000);
+  me().tb = loanFee(old, 'end') - 1;
+  assert.match(loanResp(old, 1, 'end').t, /loan fee/);
+  me().tb = 5e6;
+  const tb = me().tb,
+    from = club(old.c),
+    bal = from.bal,
+    fee = loanFee(old, 'end');
+  startLoan(old, cid, 1, 'end', { fee });
+  assert.equal(me().tb, tb - fee);
+  assert.equal(from.bal, bal + fee);
+  assert.equal(old.lo.fee, fee);
+});
+
+test('an option to buy: his price is fixed at the start and he joins on his contract', () => {
+  const p = loanable().find(x => age(x) > LOAN.young);
+  me().tb = 5e6;
+  const ob = optPrice(p),
+    from = p.c;
+  startLoan(p, cid, 1, 'end', { fee: 0, ob });
+  assert.equal(optWhy(p), null);
+  const w = p.w,
+    tb = me().tb;
+  assert.equal(buyOut(p), true);
+  assert.equal(p.c, cid);
+  assert.equal(p.lo, undefined);
+  assert.equal(p.w, w);
+  assert.equal(me().tb, tb - ob);
+  assert.equal(p.h.at(-1).f, club(from).nm);
+  assert.equal(buyOut(p), false, 'only once');
+  wagesAddUp();
+});
+
+test('no option, no buying; an option out of budget says why', () => {
+  const [a, b] = loanable().filter(x => age(x) > LOAN.young);
+  startLoan(a, cid, 1, 'end');
+  assert.ok(optWhy(a));
+  assert.equal(buyOut(a), false);
+  startLoan(b, cid, 1, 'end', { ob: 9e9 });
+  assert.match(optWhy(b), /transfer budget/);
 });

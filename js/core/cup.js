@@ -11,10 +11,11 @@
 // Missing (older saves) or null: no cups this season; they start the next summer.
 import { cardLines } from './cards.js';
 import { DAY } from './data.js';
-import { play, shotLine } from './match.js';
+import { playG, shotLine } from './match.js';
 import { club, me, msg } from './model.js';
 import { clamp, shuf } from './rng.js';
 import { S } from './state.js';
+import { setCT, tiedAt } from './team.js';
 import { tieTactics } from './tactics.js';
 import { fmtD, money, wkDate } from './util.js';
 
@@ -129,6 +130,15 @@ const lowerDiv = (x, y) => club(x).d > club(y).d;
 // Play this week's cup matches. Run in advance() before the league round, after planWeek().
 // Returns true if any were played (the week's elevens then need building again).
 export function cupWeek() {
+  const g = cupG();
+  let r = g.next();
+  while (!r.done) r = g.next(null);
+  return r.value;
+}
+// The week's ties, yours last (so the other scores are in when it is played); yields at your
+// half-time when half-time changes are on (playG in match.js).
+const mineT = t => t.h === S.hc || t.a === S.hc;
+export function* cupG() {
   if (!on()) return false;
   const todo = [];
   for (const k of KEYS) {
@@ -137,15 +147,38 @@ export function cupWeek() {
     for (const t of rd[i]) if (tieWeek(k, i, t) === S.wk) todo.push([k, i, t]);
   }
   if (!todo.length) return false;
+  todo.sort((x, y) => mineT(x[2]) - mineT(y[2]));
+  const done = [];
   for (const [k, i, t] of todo) {
     const replay = !!(t.r && t.r.length),
       [h, a] = venue(t);
     tieTactics(h, a, S.wk * 7 + i);
-    const res = play(h, a, 0, 0, {
-      et: !CUP[k].rp || replay || i === fin(),
-      f: attOf(k, i),
-      nm: label(k, i, replay)
-    });
+    setCT(k);
+    const cup = {
+        et: !CUP[k].rp || replay || i === fin(),
+        f: attOf(k, i),
+        nm: label(k, i, replay),
+        k,
+        ct: tiedAt(h, k) || tiedAt(a, k)
+      },
+      os = mineT(t) ? done.filter(x => x[4] === k).map(x => x.slice(0, 4)) : null,
+      g = playG(h, a, 0, 0, cup, os);
+    let n = g.next();
+    while (!n.done) {
+      setCT(null);
+      const ch = yield n.value;
+      setCT(k);
+      n = g.next(ch);
+    }
+    const res = n.value;
+    setCT(null);
+    done.push([
+      h,
+      a,
+      res.sc.filter(x => x[2] === 0).map(x => x[1]),
+      res.sc.filter(x => x[2] === 1).map(x => x[1]),
+      k
+    ]);
     const r = { h, hg: res.hg, ag: res.ag, wk: S.wk, g: res.gate };
     if (res.et) r.et = 1;
     if (res.pen) r.pen = res.pen;

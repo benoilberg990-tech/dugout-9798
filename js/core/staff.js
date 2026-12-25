@@ -3,14 +3,16 @@
 // hiring, sacking, renewing, and the summer (contracts ending, retirements, new candidates).
 // What the roles do, wages and AI clubs' levels are in model.js (ROLES, sQ, sWage, aiQ).
 // k is a role, or 'sc' for a scout with i his place in S.sc.
-import { DAY, SC, theDiv } from './data.js';
-import { ROLES, aiQ, bill, coF, deF, me, msg, phR, phS, phX, sWage, yoP, yoQ } from './model.js';
+import { DAY, HOMEADV, KN, SC, theDiv } from './data.js';
+import { AIT } from './tactics.js';
+import { estR, kOf, learn } from './knowledge.js';
+import { AIR, ROLES, aiQ, bill, coF, deF, me, msg, phR, phS, phX, sWage, squad, yoP, yoQ } from './model.js';
 import { clamp, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { money, now } from './util.js';
 import { pname } from './world.js';
 
-export const RN = { co: 'Coach', ph: 'Physio', yo: 'Youth coach', sc: 'Scout' };
+export const RN = { co: 'Coach', ph: 'Physio', yo: 'Youth coach', as: 'Assistant manager', sc: 'Scout' };
 export const POSTS = [...ROLES, 'sc'];
 // How many scouts you may employ now.
 export const scSlots = () => SC.slots[me().d] ?? SC.slots[SC.slots.length - 1];
@@ -33,7 +35,8 @@ export function market() {
 // A new career, or an older save: staff of the standard a club of yours would have.
 export function initStaff() {
   S.st = {};
-  for (const k of ROLES) S.st[k] = { ...person(aiQ(me(), k)), ce: S.yr + 1 + ri(1, 2) };
+  for (const k of AIR) S.st[k] = { ...person(aiQ(me(), k)), ce: S.yr + 1 + ri(1, 2) };
+  S.st.as = null; // an extra post: vacant until you hire one
   initScouts();
   market();
 }
@@ -167,9 +170,33 @@ export function effText(k, q) {
       : q > 10
         ? `Injured players miss about ${pc(phX(q) / (1 + phX(q)))} fewer weeks, and injuries are ${pc(1 - phR(q))} less likely.`
         : `Injured players miss about ${pc(phS(q) / (1 - phS(q)))} more weeks, and injuries are ${pc(phR(q) - 1)} more likely.`;
+  if (k === 'as')
+    return `Reports on each opponent before you play them: you will know their players to at least ${asK(q)}%, judged ${q >= 15 ? 'very well' : q >= 11 ? 'soundly' : q >= 8 ? 'fairly' : 'poorly'}, with their danger man and a suggested mentality.`;
   if (k === 'sc')
     return `${q >= 15 ? 'A fine judge of a player' : q >= 11 ? 'A sound judge of a player' : q >= 8 ? 'An average judge of a player' : 'A poor judge of a player: his reports can be badly wrong'}. A report on one player takes ${q >= SC.wk[0] ? 'a week' : q >= SC.wk[1] ? 'two weeks' : 'three weeks'}.`;
   return q === 10
     ? 'An average youth coach.'
     : `Youth team graduates come through ${q > 10 ? 'better' : 'weaker'} than average (about ${Math.abs(yoQ(q)).toFixed(1)} ability and ${Math.abs(yoP(q)).toFixed(1)} potential).`;
+}
+
+// The assistant manager (S.st.as): before each of your matches, what you know of the opponent's
+// players rises to at least asK(q), judged at his quality, and he names their danger man and
+// suggests a mentality from the expected gap (as AI clubs choose theirs: AIT in tactics.js).
+export const AS = { base: 20, per: 3, cap: 80 };
+export const asK = q => Math.min(AS.cap, AS.base + AS.per * q);
+export function assist(cid) {
+  const s = S.st && S.st.as;
+  if (!s || cid == null || cid < 0) return;
+  for (const p of squad(cid)) if (kOf(p) < asK(s.q)) learn(p, 100, asK(s.q), s.q);
+}
+// The report: null without an assistant. str: your team's rating; est: theirs as you know it;
+// home: 1 at home, -1 away, 0 neutral.
+export function asReport(cid, str, est, home) {
+  const s = S.st && S.st.as;
+  if (!s) return null;
+  const known = squad(cid).filter(p => kOf(p) >= KN.q),
+    dm = known.sort((a, b) => estR(b) - estR(a))[0],
+    gap = est == null ? null : str - est + home * HOMEADV,
+    mt = gap == null ? null : gap < -AIT.t ? 'D' : gap > AIT.t ? 'A' : 'N';
+  return { s, dm, gap, mt };
 }

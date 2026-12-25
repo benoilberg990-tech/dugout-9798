@@ -13,7 +13,8 @@ import {
   yoQ,
   moved,
   setC,
-  secondPos
+  secondPos,
+  fwdSide
 } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
@@ -88,6 +89,7 @@ export function genPlayer(pos, q, ag, nat) {
     sa: 0,
     sg: 0
   };
+  if (pos === 'F') fwdSide(p);
   p.r = rate(p);
   p.pa = genPA(p.r, ag);
   // His reputation starts at his ability; a hidden gem starts under-rated (see kr()).

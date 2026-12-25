@@ -2,7 +2,7 @@
 // match.js). Nothing here changes the game; the words are picked with hsh, so the same match
 // always reads the same. A line: { m: when it appears (minutes; the shoot-out after 120),
 // lab: the minute shown, t: text, sc: the score after it, k: kind (g goal, c chance, y/r card,
-// i injury, x half-time, full-time and the like) }.
+// i injury, s a half-time substitution, x half-time, full-time and the like) }.
 import { byId, club } from './model.js';
 import { hsh } from './rng.js';
 import { S } from './state.js';
@@ -59,6 +59,7 @@ const T = {
   ],
   i: ['{P} is hurt and cannot carry on. {Q} comes on.', '{P} limps off, replaced by {Q}.'],
   i0: ['{P} is hurt, and {T} have nobody left to bring on. They are down to {N}.'],
+  sb: ['{T} make a change at the break: {Q} on for {P}.', '{Q} replaces {P} for the second half.'],
   pk1: ['{P} scores.', '{P} sends the keeper the wrong way.', '{P} makes no mistake.'],
   pk0: ['{P} misses!', '{P} hits it wide!', 'Saved! {P} is denied.']
 };
@@ -134,8 +135,13 @@ export function lines(e) {
     } else if (k === 'i') {
       if (!o) men[side]--;
       say(m, lab, fill(pick(o ? 'i' : 'i0', j)), 'i', side);
-    }
+    } else if (k === 's') say(m, 'HT', fill(pick('sb', j)), 's', side);
   });
+  // Stopped at half-time (htp): the commentary so far ends there.
+  if (e.htp) {
+    pause(46);
+    return out;
+  }
   pause(e.et ? 91 : 46);
   const st = e.st ? ` Shots: ${e.st[0]}-${e.st[1]} (on target ${e.st[2]}-${e.st[3]}).` : '';
   if (!e.et) say(90, 'FT', `Full-time: ${score()}${st}`, 'x');

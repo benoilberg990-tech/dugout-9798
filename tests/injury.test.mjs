@@ -45,6 +45,7 @@ test('most injuries are short and a few last months', () => {
 
 test('a three-week injury misses exactly three weeks, then the physio says he is fit', () => {
   const p = squad(cid)[0];
+  S.st.ph.q = 10; // an average physio keeps to the forecast exactly
   injure(p, 3);
   assert.ok(p.in, 'the injury has a name');
   heal(); // the end of the week he was hurt
