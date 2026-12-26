@@ -1,4 +1,6 @@
 import { pending } from '../../core/market.js';
+import { CT } from '../../core/data.js';
+import { soFee } from '../../core/contract.js';
 import { cmOf } from '../../core/commentary.js';
 import { byId, fmtR, formOf, joined, nm, wkAbs } from '../../core/model.js';
 import { S } from '../../core/state.js';
@@ -50,7 +52,7 @@ export function acts(m) {
       jn = p && joined(p),
       paid = jn && jn.f && jn.fee ? jn.fee : 0,
       pl = a.fee - paid;
-    return `${p ? `<p class="small sc">${jn ? (jn.w === 'youth' ? 'He came through your youth team.' : jn.f ? `You signed him from ${esc(jn.f)} ${jn.fee ? `for ${money(jn.fee)}` : 'on a free transfer'} (${esc(jn.d.split(' ').pop())}).` : `You signed him as a free agent (${esc(jn.d.split(' ').pop())}).`) : 'He was at the club before you arrived.'} This season: ${p.sa} apps, ${p.sg} goals${p.rn ? `, average rating ${fmtR(p)}` : ''}${formOf(p) ? `, form ${formOf(p).toLowerCase()}` : ''}.</p>` : ''}<div class="row"><button class="bt go" data-a="bacc" data-id="${m.id}">Accept ${money(a.fee)}${paid ? ` <small>(${pl >= 0 ? '+' : '-'}${money(Math.abs(pl))})</small>` : ''}</button><button class="bt" data-a="bctr" data-id="${m.id}">Counter</button><button class="bt" data-a="brej" data-id="${m.id}">Reject</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;
+    return `${p ? `<p class="small sc">${jn ? (jn.w === 'youth' ? 'He came through your youth team.' : jn.f ? `You signed him from ${esc(jn.f)} ${jn.fee ? `for ${money(jn.fee)}` : 'on a free transfer'} (${esc(jn.d.split(' ').pop())}).` : `You signed him as a free agent (${esc(jn.d.split(' ').pop())}).`) : 'He was at the club before you arrived.'} This season: ${p.sa} apps, ${p.sg} goals${p.rn ? `, average rating ${fmtR(p)}` : ''}${formOf(p) ? `, form ${formOf(p).toLowerCase()}` : ''}.</p>` : ''}<div class="row"><button class="bt go" data-a="bacc" data-id="${m.id}">Accept ${money(a.fee)}${paid ? ` <small>(${pl >= 0 ? '+' : '-'}${money(Math.abs(pl))})</small>` : ''}</button><button class="bt" data-a="bctr" data-id="${m.id}">Counter</button><button class="bt" data-a="brej" data-id="${m.id}">Reject</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div><div class="row sor"><span class="small mut">Or accept with a sell-on clause, paid when they sell him on:</span>${CT.so.map(pc => `<button class="bt" data-a="bso" data-id="${m.id}" data-k="${pc}">${Math.round(pc * 100)}% for ${money(soFee(a.fee, pc))}</button>`).join('')}</div>`;
   }
   return '';
 }

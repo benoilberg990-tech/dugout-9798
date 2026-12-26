@@ -343,6 +343,33 @@ export const MT = {
   N: { n: 'Normal', a: 1, c: 1, d: 'Normal: no change.' },
   A: { n: 'Attacking', a: 1.2, c: 1.25, d: 'Attacking: you score more and concede more.' }
 };
+// Contract extras (contract.js). A season of league and cup matches comes to CT.mpw a week of
+// the year; a player expects to play CT.st of them if a regular, CT.sub if not, and to score
+// CT.gpg a game by position. He values bonuses at CT.bv of what he expects; all extras are worth
+// at most CT.max of his demand. Release clauses rc: [multiple of his value, wage he gives up];
+// who triggers one: rcV, rcU, rcM, rcR, rcP, rcS, rcB (clauses in contract.js). Measured over a
+// season for a whole eleven: 1.5x took 14-43% (Division Two to the Premier), 2x 0-2%. A sell-on of so takes so x CT.soCut off the buying club's bid.
+export const CT = {
+  mpw: 0.81,
+  st: 0.85,
+  sub: 0.3,
+  gpg: { G: 0, D: 0.04, M: 0.1, F: 0.35 },
+  bv: 0.85,
+  max: 0.5,
+  rc: [
+    [1.5, 0.1],
+    [2, 0.03]
+  ],
+  rcV: 1.2,
+  rcU: 0.2,
+  rcM: 4,
+  rcR: 0.5,
+  rcP: 0.08,
+  rcS: 0.5,
+  rcB: 0.5,
+  so: [0.1, 0.2, 0.3],
+  soCut: 0.5
+};
 // Training focus for your squad (S.tf, missing = B; season.js develop). A focus makes its
 // attributes grow by up (and fall more slowly) and the rest by just enough less that the growth
 // of all a player's attributes adds up as before. Fitness also slows the age decline of pace and

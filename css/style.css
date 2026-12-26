@@ -1408,3 +1408,29 @@ label.chk input {
   min-height: 44px;
   min-width: 7.5em;
 }
+
+/* Contract extras in talks, and sell-on buttons on a bid. */
+.ctx {
+  margin: 10px 0;
+}
+.ctx summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--cy);
+}
+.ctg {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: center;
+}
+.ctg select {
+  min-width: 0;
+  max-width: 100%;
+}
+.sor {
+  align-items: center;
+  flex-wrap: wrap;
+}

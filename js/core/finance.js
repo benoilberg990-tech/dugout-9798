@@ -3,6 +3,7 @@
 // ground improvements are yours alone.
 import { DAY, END, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
+import { bonusBill } from './contract.js';
 import { bill, comm, me, msg, od, runC, scoutW, staffW, wkAbs } from './model.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
@@ -246,17 +247,19 @@ export const afford = (c, att, price) => wkIncome(c, att, price) - runC(c) - upk
 // ---- Forecast ----
 export const summerWks = y => Math.round((seasonStart(y + 1) - wkDate(y, END)) / (7 * DAY));
 // Your bank balance once the summer is paid for, if nothing changes: same wages, ordinary crowds,
-// prize money for where you are now. Win bonuses aren't counted.
+// prize money for where you are now, and your players' bonuses (contract.js) for each league
+// match left as he would expect them. Win bonuses and cup matches aren't counted.
 export function fcast() {
   const c = me(),
     w = bill(c.id),
+    bn = bonusBill(),
     per = estCrowd(c) * (c.tp + head(c)),
     pos = standings(c.d).findIndex(x => x.id === c.id) + 1;
   let b = c.bal,
     bl = c.bld ? { ...c.bld } : null;
   const wk = (mw, home) => {
     b += comm(c) + boxes(c) + (c.sp ? c.sp.w : 0) - w - runC(c) - upkeep(c);
-    if (mw) b += TV[c.d] + para(c) + (home ? per : 0);
+    if (mw) b += TV[c.d] + para(c) + (home ? per : 0) - bn;
     if (bl && bl.wl > 0) {
       const p = Math.round(bl.left / bl.wl);
       b -= p;

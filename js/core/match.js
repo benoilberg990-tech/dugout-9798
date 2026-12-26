@@ -11,6 +11,7 @@ import { money } from './util.js';
 import { seen } from './knowledge.js';
 import { clubRec } from './history.js';
 import { head } from './finance.js';
+import { payBonus } from './contract.js';
 
 export function rateGame(X, O, gf, ga, sc, side, lg = true) {
   const res = gf > ga ? 0.5 : gf === ga ? 0 : -0.4;
@@ -605,6 +606,7 @@ export function* playG(h, a, rd, d, cup, os) {
     cid = e.id;
   }
   tire(sd, et ? 120 : 90);
+  payBonus(sd, sc); // your appearance and goal bonuses (contract.js)
   const H = { xi: sd[0].played, str: sd[0].X.str },
     A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
