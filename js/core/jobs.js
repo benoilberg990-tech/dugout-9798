@@ -94,6 +94,7 @@ export function takeOver(cid, how = 'move') {
   S.hc = cid;
   delete S.ue;
   delete S.uw;
+  delete S.tk; // set-piece takers were the old club's
   delete S.mk;
   const c = me();
   initStaff();

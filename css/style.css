@@ -1367,3 +1367,17 @@ label.chk input {
 .stg table {
   width: 100%;
 }
+/* Set-piece takers on the Squad screen. */
+.tkg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 16px;
+}
+.tkr {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tkr select {
+  min-height: 44px;
+}

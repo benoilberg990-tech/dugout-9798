@@ -147,9 +147,12 @@ function htSheet(sd, k, gf, ga, cm, sc) {
     const p = s.p;
     if (!p) return { lab: s.lab, pos: s.pos, id: null };
     const g = sc.filter(x => x[0] === p.id && x[2] === k).length,
-      mine = cm.filter(x => x[1] === 'c' && x[2] === k && x[3] === p.id),
+      mine = cm.filter(x => (x[1] === 'c' || x[1] === 'pm') && x[2] === k && x[3] === p.id),
       ot = mine.filter(x => x[4][0] === 's').length + g,
-      sv = s.pos === 'G' ? cm.filter(x => x[1] === 'c' && x[2] !== k && x[4][0] === 's').length : 0,
+      sv =
+        s.pos === 'G'
+          ? cm.filter(x => (x[1] === 'c' || x[1] === 'pm') && x[2] !== k && x[4][0] === 's').length
+          : 0,
       back = s.pos === 'G' || s.pos === 'D',
       r =
         6.2 +
@@ -188,10 +191,60 @@ function outcome(def) {
 // Shots line for a result message: your side first.
 export const shotLine = (st, side) =>
   st ? `\nShots: ${st[side]} (${st[side + 2]} on target) against ${st[1 - side]} (${st[3 - side]})` : '';
+// Set pieces. A side's expected goals (expGoals) are split: SP.pen, SP.fk and SP.co of them come
+// from penalties, direct free kicks and corners, the rest from open play, so the total is unchanged
+// for an average side. Penalties are awarded at SP.pen / SP.conv of the expected goals and scored
+// with penP (the taker's shooting, set pieces and composure against the keeper); direct free kicks
+// scale with the taker (spF) and corners with the heading in the box (hdF).
+// Takers: yours from S.tk {p, f, c} (missing or off the pitch = the best available), every AI
+// club's the best available.
+export const SP = { pen: 0.1, conv: 0.77, fk: 0.04, co: 0.12, hw: { D: 1.3, M: 0.6, F: 1.2 } };
+export const TAKE = {
+  p: p => p.a[A.sho] * 0.5 + p.a[A.set] * 0.3 + p.a[A.tec] * 0.1 + p.a[A.det] * 0.1,
+  f: p => p.a[A.set] * 0.6 + p.a[A.tec] * 0.25 + p.a[A.sho] * 0.15,
+  c: p => p.a[A.set] * 0.6 + p.a[A.pas] * 0.25 + p.a[A.cre] * 0.15
+};
+// The best available taker of k among players (outfield first; a keeper only if nobody else).
+export const bestTaker = (ps, k) =>
+  ps.slice().sort((a, b) => (a.p === 'G') - (b.p === 'G') || TAKE[k](b) - TAKE[k](a) || a.id - b.id)[0];
+export function taker(o, k) {
+  const on = o.now.filter(s => s.p).map(s => s.p),
+    my = o.cid === S.hc && S.tk && S.tk[k] != null ? on.find(p => p.id === S.tk[k]) : null;
+  return my || bestTaker(on, k);
+}
+// How often a missed penalty is a save rather than the woodwork or wide.
+export const penSave = gk =>
+  gk ? clamp(0.55 + ((gk.a[A.ref] + gk.a[A.han]) / 2 - 10) * 0.03, 0.35, 0.8) : 0;
+// A side's edge at set piece k: its taker against the other side's, less the other keeper's edge
+// over its own. Zero on average in any division, so better players don't mean more goals overall.
+export const edge = (o, O, tk, k) => TAKE[k](tk) - TAKE[k](taker(O, k) || tk) - (gkQ(gkOf(O)) - gkQ(gkOf(o)));
+export const penP = e => clamp(SP.conv + e * 0.02, 0.55, 0.93);
+// Against the opposition, so a division's better players don't score more set pieces than its
+// better defenders stop: the free-kick taker against the keeper, the heading in each box.
+const gkQ = g => (g ? (g.a[A.ref] + g.a[A.han]) / 2 : 6),
+  top3 = o =>
+    o.now
+      .filter(s => s.p && s.pos !== 'G')
+      .map(s => s.p.a[A.hea])
+      .sort((a, b) => b - a)
+      .slice(0, 3)
+      .reduce((a, b, _, x) => a + b / x.length, 0),
+  spF = e => clamp(1 + e * 0.06, 0.5, 1.6),
+  hdF = (o, O) => clamp(1 + (top3(o) - top3(O)) * 0.06, 0.5, 1.6);
+// Who heads in a corner: weighted by heading, defenders and forwards most.
+function header(o, not) {
+  const cs = o.now.filter(s => s.p && s.pos !== 'G' && s.p.id !== not),
+    ws = cs.map(s => SP.hw[s.pos] * s.p.a[A.hea] ** 2),
+    tot = ws.reduce((a, b) => a + b, 0);
+  let x = rnd() * tot;
+  for (let j = 0; j < cs.length; j++) if ((x -= ws[j]) <= 0) return cs[j].p;
+  return cs.length ? cs[cs.length - 1].p : null;
+}
 function sideOf(cid, X) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
     subs = (cid === S.hc ? bench() : benchFor(cid, X)).filter(p => p && !p.iw && !p.sb && !inXI.has(p.id));
   return {
+    cid,
     X,
     now: X.xi.slice(),
     subs,
@@ -257,7 +310,11 @@ export function shootout(sd, kk = []) {
       o.now
         .filter(s => s.p && s.pos !== 'G')
         .map(s => s.p)
-        .sort((x, y) => y.a[A.sho] + y.a[A.set] - (x.a[A.sho] + x.a[A.set]))
+        .sort(
+          (x, y) =>
+            (o.cid === S.hc && S.tk && y.id === S.tk.p) - (o.cid === S.hc && S.tk && x.id === S.tk.p) ||
+            y.a[A.sho] + y.a[A.set] - (x.a[A.sho] + x.a[A.set])
+        )
     ),
     keeper = sd.map(o => o.now.find(s => s.p && s.pos === 'G')?.p),
     goes = (k, i) => {
@@ -334,8 +391,9 @@ export function* playG(h, a, rd, d, cup, os) {
       const mid = (t + to) / 2, // tiredness as at the middle of the period
         [lh, la] = expGoals(strNow(sd[0], mid) - strNow(sd[1], mid), fh, fa, mh, ma, cup && cup.nu),
         k = (to - t) / 90,
-        gh = pois(lh * k),
-        ga = pois(la * k);
+        op = 1 - SP.pen - SP.fk - SP.co,
+        gh = pois(lh * k * op),
+        ga = pois(la * k * op);
       sc.push(
         ...scorers(sd[0].now, gh, t + 1, to).map(x => [...x, 0, assist(sd[0].now, ...x)]),
         ...scorers(sd[1].now, ga, t + 1, to).map(x => [...x, 1, assist(sd[1].now, ...x)])
@@ -354,8 +412,52 @@ export function* playG(h, a, rd, d, cup, os) {
           if (rec) cm.push([m, 'c', j, pid, o + (hd ? 'h' : ''), gk]);
         }
       });
-      hg += gh;
-      ag += ga;
+      // Set pieces, side by side: [scored goals for j].
+      const sp = [lh, la].map((l, j) => {
+        const o = sd[j],
+          O = sd[1 - j],
+          lk = l * k,
+          gs = [];
+        for (let n = pois((lk * SP.pen) / SP.conv); n > 0; n--) {
+          const m = ri(t + 1, to),
+            tk = taker(o, 'p'),
+            gk = gkOf(O);
+          if (!tk) continue;
+          st[j]++;
+          const r = rnd(),
+            pg = penP(edge(o, O, tk, 'p'));
+          if (r < pg) {
+            st[j + 2]++;
+            gs.push([tk.id, m, j, 0, 'p']);
+          } else {
+            // A miss: saved (more often by a good keeper), off the woodwork or wide.
+            const sv = penSave(gk),
+              x = (r - pg) / (1 - pg),
+              oc = x < sv ? 's' : x < sv + (1 - sv) * 0.3 ? 'p' : 'w';
+            if (oc === 's') st[j + 2]++;
+            if (rec) cm.push([m, 'pm', j, tk.id, oc, gk ? gk.id : 0]);
+          }
+        }
+        const fk = taker(o, 'f');
+        if (fk)
+          for (let n = pois(lk * SP.fk * spF(edge(o, O, fk, 'f'))); n > 0; n--) {
+            gs.push([fk.id, ri(t + 1, to), j, 0, 'f']);
+            st[j]++;
+            st[j + 2]++;
+          }
+        const ck = taker(o, 'c');
+        for (let n = pois(lk * SP.co * hdF(o, O)); n > 0; n--) {
+          const hp = header(o, null);
+          if (!hp) continue;
+          gs.push([hp.id, ri(t + 1, to), j, ck && ck.id !== hp.id ? ck.id : 0, 'k']);
+          st[j]++;
+          st[j + 2]++;
+        }
+        return gs;
+      });
+      sc.push(...sp[0], ...sp[1]);
+      hg += gh + sp[0].length;
+      ag += ga + sp[1].length;
       t = to;
     };
   // The commentary record of your match (S.cm): at half-time (htp, the first half only) or at the
@@ -364,9 +466,10 @@ export function* playG(h, a, rd, d, cup, os) {
   // os: the other matches of the round, [home, away, home goal minutes, away goal minutes].
   function entry(htp) {
     const ev2 = cm.slice();
-    for (const [pid, m, k, as] of sc) {
-      const sl = sd[k].played.find(s => s.p && s.p.id === pid);
-      ev2.push([m, 'g', k, pid, sl && headed(sl.p, sl.pos, m) ? 1 : 0, 0, as || 0]);
+    for (const [pid, m, k, as, how] of sc) {
+      const sl = sd[k].played.find(s => s.p && s.p.id === pid),
+        hd = how === 'k' ? 1 : how ? 0 : sl && headed(sl.p, sl.pos, m) ? 1 : 0;
+      ev2.push([m, 'g', k, pid, hd, 0, as || 0, how || '']);
     }
     sd.forEach((o, k) => o.cd.forEach(([p, mi, kd]) => ev2.push([mi, kd, k, p.id])));
     sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => ev2.push([m, 'i', k, p.id, sub ? sub.id : 0])));

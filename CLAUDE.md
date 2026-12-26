@@ -102,6 +102,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     a sc entry is [scorer, minute, side, assist]. Clean sheets: the one keeper who played a whole
     league match without conceding. League only; background leagues record neither. The Table
     screen's Stats tab (`views/stats.js`, `S.ui.sd` its division) shows leaders and your squad.
+    Set pieces (`SP`, `TAKE`, `taker`, `edge`, `penP` in match.js): `SP.pen`, `SP.fk` and `SP.co`
+    of each side's expected goals come from penalties (awarded at `SP.pen / SP.conv`, scored by
+    `penP`, a miss saved, off the woodwork or wide), direct free kicks and corner headers; the
+    rest is open play. Each is scaled by the side's `edge` over the other (its taker against
+    theirs, keeper against keeper; heading in each box for corners), zero on average in any
+    division, so total goals are unchanged. Takers: yours `S.tk`, AI clubs `bestTaker` on the
+    pitch; your penalty taker goes first in a shoot-out.
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. Loan fees (`loanFee`, `LOAN.fee` of his value, none at 21 or under) and an
@@ -355,7 +362,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `{h: higher-placed, a, r: [{h, hg, ag, et, pen, wk}], w}` (missing = none yet),
   `S.cm` this season's commentary for your matches `{id: 'yr.wk.h.a', wk, k: l/c/p, h, a, hg,
   ag, st: [shots h, a, on target h, a], ev, nm, rd, et, pen, pk}` (cleared each summer; missing =
-  none); `ev` rows `[minute, kind, side, player, ...]`: g goal (1 = header; [6] who set it up, 0 = nobody), c chance
+  none); `ev` rows `[minute, kind, side, player, ...]`: g goal (1 = header; [6] who set it up, 0 = nobody; [7] p/f/k a penalty, free kick or corner), pm a
+  missed penalty (s/p/w; keeper), c chance
   (s/p/b/w, h = header; keeper), y/r/r2 cards, i injury (substitute or 0); `pk` shoot-out kicks
   `[side, player, scored]`. Result messages carry `act: {k: 'cm', id}`.
   `S.st` your staff `{co, ph, yo}`, each `{id, f, l, q, ag, w, ce}` or null if vacant (missing
@@ -364,7 +372,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   save, `migrate` adds one), `S.scf` ids in the last recommendations (missing = none).
   `S.bg` background clubs and `S.bgf` their fixtures (missing = older save, until its summer;
   see bg.js).
-  `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
+  `S.tk` your set-piece takers `{p, f, c}` player ids (missing = best available; cleared on a new
+  job), `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
   never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
   `S.mg`, `S.vac`, `S.mrep`, `S.ap`, `S.sp`, `S.ue`, `S.uw`, `S.mk`, `S.ld`, `S.fs`: managers and your jobs (see

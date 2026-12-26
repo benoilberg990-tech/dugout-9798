@@ -1160,6 +1160,20 @@ export function filt(e) {
 }
 document.addEventListener('input', filt);
 document.addEventListener('change', filt);
+// A set-piece taker on the Squad screen (S.tk; empty = the best available).
+document.addEventListener('change', e => {
+  if (!e.target.classList?.contains('tks') || !S) return;
+  const k = e.target.dataset.k,
+    v = e.target.value;
+  if (v) (S.tk ||= {})[k] = +v;
+  else if (S.tk) {
+    delete S.tk[k];
+    if (!Object.keys(S.tk).length) delete S.tk;
+  }
+  save();
+  render();
+  $('#tk-' + k)?.focus();
+});
 // A scout's assignment on the Staff screen.
 document.addEventListener('change', e => {
   if (!e.target.classList?.contains('sca') || !e.target.value) return;
