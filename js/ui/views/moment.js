@@ -1,4 +1,4 @@
-// Big moments: a full-screen card for a title, promotion, relegation, a cup or the European Cup,
+// Big moments: a full-screen card for a title, promotion, relegation, a cup or a European cup,
 // being sacked and a new job. Found by comparing the game before and after Continue (app.js
 // next), so nothing here touches the rules. The queue is S.ui.bmq.
 import { DIV, END } from '../../core/data.js';
@@ -57,7 +57,9 @@ export function moments(a) {
           ? 'up'
           : /Relegated/.test(x)
             ? 'down'
-            : 'eu';
+            : /Winners' Cup/.test(x)
+              ? 'cwc'
+              : 'eu';
       q.push({
         k,
         h:
@@ -67,7 +69,9 @@ export function moments(a) {
               ? 'Promoted'
               : k === 'down'
                 ? 'Relegated'
-                : 'European champions',
+                : k === 'cwc'
+                  ? "Cup Winners' Cup winners"
+                  : 'European champions',
         s: k === 'down' ? `${m.n} go down.` : `${m.n}: ${x}.`,
         l: [line, top()].filter(Boolean)
       });

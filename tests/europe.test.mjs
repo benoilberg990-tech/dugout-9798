@@ -3,7 +3,7 @@
 // English market.
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { BG, END, EU } from '../js/core/data.js';
+import { BG, CW, END, EU } from '../js/core/data.js';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, rollover, startCareer } from '../js/core/season.js';
@@ -27,18 +27,20 @@ const toWeek = w => {
   while (S.wk < w) assert.equal(step().ok, true);
 };
 const euPl = () => S.pl.filter(p => p.c >= 0 && isEu(club(p.c)));
-const ORIG = { ...EU };
+const ORIG = { ...EU },
+  ORIGW = { ...CW };
 let cid;
 // Your club: the strongest Premier club, which a new world puts in the European Cup.
 beforeEach(() => {
   Object.assign(EU, ORIG);
+  Object.assign(CW, ORIGW);
   genWorld(11);
   cid = S.cl.filter(c => c.d === 0).sort((a, b) => b.rep - a.rep || a.id - b.id)[0].id;
   startCareer(cid, 'Test', 'club');
 });
 
 test('one club for each of 28 nations, with squads, and 32 entrants with England and the leagues', () => {
-  const E = euClubs();
+  const E = euClubs().filter(c => !c.cw); // the champions (c.cw: the Cup Winners' Cup's clubs)
   assert.equal(E.length, EU.na.length);
   assert.equal(new Set(E.map(c => c.n)).size, E.length, 'one a nation');
   assert.ok(E.every(c => squad(c.id).length >= 18));
@@ -56,7 +58,7 @@ test('one club for each of 28 nations, with squads, and 32 entrants with England
   assert.equal(S.eu.rd[0].length, 16);
   for (const t of S.eu.rd[0]) assert.equal(top.has(t.h) + top.has(t.a), 1);
   // Big nations are stronger than small ones.
-  const rep = k => euClubs().find(c => c.n === k).rep;
+  const rep = k => E.find(c => c.n === k).rep;
   assert.ok(rep('ITA') > rep('ISL') + 5);
   // You're told, and you have the entry money.
   assert.ok(S.msg.some(m => m.t === 'The European Cup'));
@@ -153,6 +155,7 @@ test('your money: entry, a round won, and the home club keeps the whole gate', (
 
 test('replaced clubs: a nation can have a new champion; its old players retire', () => {
   EU.new = 1;
+  CW.new = 1;
   const old = new Set(euPl().map(p => p.id)),
     n = euClubs().length,
     ids = euClubs().map(c => c.id);
@@ -173,12 +176,13 @@ test('an older save gains the European Cup at its next summer', () => {
   S.pl = S.pl.filter(p => !out.has(p.c));
   S.bg = S.bg.filter(c => !isEu(c));
   delete S.eu;
+  delete S.cw;
   moved();
   assert.ok(!euOn());
   toWeek(END);
   clearBids();
   assert.equal(advance().rollover, true);
-  assert.equal(euClubs().length, EU.na.length);
+  assert.equal(euClubs().length, EU.na.length + CW.na);
   assert.ok(
     euClubs().every(c => c.id >= BG.base + 68),
     'after the background leagues'

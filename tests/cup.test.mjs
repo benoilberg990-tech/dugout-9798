@@ -1,7 +1,7 @@
 // Cups: draws, extra time and penalties, replays, money, midweek injuries, and the relegation
 // changes that came with them (contract clauses and the board's fresh start).
 import test, { beforeEach } from 'node:test';
-import { END } from '../js/core/data.js';
+import { END, EU, LW } from '../js/core/data.js';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
@@ -74,7 +74,11 @@ test('the two cups never need the same midweek', () => {
   const l = new Set(CUP.l.w7),
     c = CUP.c.w7.flatMap((w, i) => (i < 6 ? [w, w + 1] : [w])); // the Cup's replays are the week after
   assert.ok(c.every(w => !l.has(w)));
-  assert.ok(CUP.l.w7.every(w => w >= 3 && w <= 41) && c.every(w => w <= 41));
+  // The Cup final comes after the last league round (LW), before the season ends (END), and both
+  // cups stay clear of the European weeks (which the Cup Winners' Cup shares).
+  assert.ok(CUP.l.w7.every(w => w >= 3 && w <= LW) && c.slice(0, -1).every(w => w <= LW));
+  assert.ok(CUP.c.w7.at(-1) > LW && CUP.c.w7.at(-1) < END);
+  assert.ok([...l, ...c].every(w => !EU.wk.includes(w)));
 });
 
 test('a season of cups: every round drawn fairly and every tie settled', () => {
@@ -266,7 +270,8 @@ test('a relegated manager the board keep starts on 30 or more; a disaster still 
 
 test('an older save has no cups this season, is told, and gets them next summer', () => {
   delete S.cup;
-  delete S.eu; // an older save has no European Cup either
+  delete S.eu; // an older save has no European cups either
+  delete S.cw;
   for (const p of S.pl) delete p.ca;
   migrate();
   assert.equal(S.cup, null);

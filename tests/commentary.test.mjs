@@ -86,7 +86,7 @@ test('a shoot-out: every kick is there and they add up to the score', () => {
   career(4);
   let e = null;
   for (let i = 0; i < 200 && !e; i++) {
-    for (const p of S.pl) delete p.iw, delete p.sb;
+    for (const p of S.pl) delete p.iw, delete p.sb, delete p.fi; // whole and fresh each time
     play(cid, opp, 0, 0, { et: true, f: 1, nm: 'Test Cup final' });
     if (last().pen) e = last();
   }

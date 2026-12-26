@@ -1628,6 +1628,26 @@ export const EU = {
     ['ISL', [8.5, 6.5], 7, ['UMF Hekla', 'IF Esja', 'KF Snaefell']]
   ]
 };
+// CW: the Cup Winners' Cup, 16 clubs: England's Cup winners (the beaten finalists if the winners
+// are in the European Cup), the runners-up of Scotland, Sweden and Norway, and a cup-winning
+// club (c.cw) for each of the na nations with the highest coefficients, drop weaker than its
+// champions; the holders if not already in. No club plays in both. It shares the European Cup's
+// weeks from its second round on (wk: first round, quarter-finals, semi-finals over two legs, the
+// final in wk[6]), which keeps it clear of the domestic cups. Money as for the European Cup.
+export const CW = {
+  n: 16,
+  na: 12,
+  drop: 1,
+  wk: EU.wk.slice(2),
+  att: [1, 1.1, 1.2, 1.3],
+  pz: 25e4,
+  rd: 125e3,
+  win: 5e5,
+  rep: 0.2,
+  conf: 2,
+  new: 0.35,
+  fa: [30000, 20000] // the final's crowd: at least fa[0], up to fa[1] more
+};
 // The European clubs live in S.bg as a league of their own ('EU', one division), kept out of
 // LGS (bg.js) so it has no fixtures, table, scouting division or transfer market.
 BG.lg.EU = {

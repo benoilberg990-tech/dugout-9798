@@ -37,9 +37,11 @@ change the golden test on purpose (see CLAUDE.md).
 6. ~~**Cup competitions.**~~ Done: the League Cup (extra time and penalties on the night) and the
    Cup (replays), all 60 clubs over seven rounds (Premier clubs join in the second or third), ties on
    the Wednesday before a league match, 45% of the gate to each club, prize money per round, board
-   and reputation effects. Cup-tied players since added (one club per cup per season). Left for later: a neutral venue for
-   finals, the Cup final after the last league match (it is played in the last league week), and a
-   separate cup team.
+   and reputation effects. Cup-tied players since added (one club per cup per season). Both finals
+   since moved to a neutral ground (a crowd from both clubs' support, 25,000-80,000, the gate shared),
+   the Cup final to the Wednesday after the last league round (week 43). Left for later: a separate
+   cup team, and a Saturday Cup final (cup ties are midweek; a Saturday in week 42 or 43 would clash
+   with the play-offs for a Division One or Two finalist).
 7. ~~**Match commentary.**~~ Done: after Continue your match plays out on a match screen (clock,
    score, one line at a time; Normal about 30 seconds, Quick, or Skip to result), cup tie first
    in a cup week, and can be read again from the result message or the fixtures this season.
@@ -82,8 +84,13 @@ change the golden test on purpose (see CLAUDE.md).
    ground in May. The holders defend it. Full matches (commentary, half-time, Match day). The home
    club keeps the gate; £500k to take part, £250k a round won, £1m more for the cup. A quarter of
    the nations have a new champion each summer. Their players can be scouted ("European Cup
-   clubs") but not bought or borrowed. Left for later: transfers from abroad, more than one club
-   for the big nations, and a second competition.
+   clubs") but not bought or borrowed. The Cup Winners' Cup since added: 16 clubs (England's Cup
+   winners, or the beaten finalists if the winners are in the European Cup; the runners-up of
+   Scotland, Sweden and Norway; a cup-winning club for each of the 12 strongest nations; the
+   holders), never a club in both, so it shares the European Cup's weeks from its second round;
+   about half the European Cup's money. A two-season save grew from 1.56m to 1.67m characters
+   (314 more players). Left for later: transfers from abroad, more than one club for the big
+   nations, and a third competition (the UEFA Cup) for the league's next-best clubs.
 10. ~~**The manager job market.**~~ Done: every English club has a fictional manager, boards sack
    them when results fall well short of the club's standing (about seven a season across 60
    clubs, more after relegation) and vacancies are filled two to four weeks later, from managers

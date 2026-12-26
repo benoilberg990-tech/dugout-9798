@@ -1334,6 +1334,7 @@ label.chk input {
 }
 .bm-title .ht h1,
 .bm-eu .ht h1,
+.bm-cwc .ht h1,
 .bm-cup .ht h1 {
   color: var(--cy);
 }

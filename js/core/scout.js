@@ -2,7 +2,7 @@
 // assignment, s.as:
 //   {k: 'd', d, i}  a division: perWk of its clubs a week, in turn (i = the next one)
 //   {k: 'f', i}     free agents, a tenth at a time
-//   {k: 'e', i}     the European Cup's clubs still in it (all of Europe's when it isn't on)
+//   {k: 'e', i}     the European cups' clubs still in them (all of Europe's before the draws)
 //   {k: 'p', id, due, back}  one player: a report in week due (wkAbs), then back to 'back'
 // What a scout sees goes into your knowledge (knowledge.js learn) with his judging, so a poor
 // judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
@@ -13,7 +13,7 @@ import { bgClubs, LGS } from './bg.js';
 import { estR, kOf, learn, mine, potEst, scoutLine } from './knowledge.js';
 import { noDeal } from './market.js';
 import { askOf, byId, club, demand, divs, isEu, me, msg, nm, posS, wkAbs } from './model.js';
-import { euClubs, euOn, natName } from './europe.js';
+import { EKEYS, euClubs, euOn, natName, stOf } from './europe.js';
 import { snm } from './staff.js';
 import { S } from './state.js';
 import { xi } from './team.js';
@@ -46,7 +46,7 @@ export function asText(a) {
   if (a.k === 'd') return `Watching ${theDiv(a.d)}`;
   if (a.k === 'b') return `Watching the ${BG.lg[a.lg].div[a.d]}`;
   if (a.k === 'f') return 'Watching free agents';
-  if (a.k === 'e') return 'Watching the European Cup clubs';
+  if (a.k === 'e') return 'Watching the European cup clubs';
   const p = byId(a.id),
     n = Math.max(0, a.due - wkAbs());
   return `Watching ${p ? nm(p) : 'a player'}: report ${n ? `in ${n} week${n > 1 ? 's' : ''}` : 'this week'}`;
@@ -169,12 +169,15 @@ const who = p =>
   p.c >= 0 && isEu(club(p.c))
     ? `${nm(p)} (${posS(p)}, ${age(p)}, ${club(p.c).nm}, ${natName(club(p.c))}: not for sale to English clubs)`
     : `${nm(p)} (${posS(p)}, ${age(p)}, ${p.c < 0 ? 'free agent' : club(p.c).nm}${p.c >= 0 ? `, about ${money(askOf(p))}` : ''}, wants about ${money(demand(p, me()))} a week)`;
-// The clubs a European assignment covers: those still in this season's cup, not yours.
+// The clubs a European assignment covers: those still in this season's European cups, not yours
+// (every European club before the draws).
 function euWatch() {
-  if (!euOn()) return euClubs();
-  const rd = S.eu.rd[S.eu.rd.length - 1],
-    ids = rd.flatMap(t => (t.w == null ? [t.h, t.a] : [t.w])).filter(id => id !== S.hc);
-  return ids.map(club);
+  if (!EKEYS.some(k => euOn(k))) return euClubs();
+  const ids = EKEYS.filter(k => euOn(k)).flatMap(k => {
+    const E = stOf(k);
+    return E.rd[E.rd.length - 1].flatMap(t => (t.w == null ? [t.h, t.a] : [t.w]));
+  });
+  return [...new Set(ids)].filter(id => id !== S.hc).map(club);
 }
 
 // The players a league assignment covers this week (and moves it on).
@@ -278,6 +281,6 @@ function recommend(W) {
 export const asOpts = () => [
   ...divs().map(d => [`d${d}`, DIV[d]]),
   ['f', 'Free agents'],
-  ...(euClubs().length ? [['e', 'European Cup clubs']] : []),
+  ...(euClubs().length ? [['e', 'European cup clubs']] : []),
   ...(S.bg ? LGS.flatMap(lg => BG.lg[lg].div.map((n, d) => [`b:${lg}:${d}`, n])) : [])
 ];

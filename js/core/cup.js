@@ -3,6 +3,7 @@
 // clubs play the first round; the 16 lowest-ranked of the 20 winners play the second round, and
 // everyone else left (the Premier clubs among them) joins in the last 32. Ties are played midweek,
 // on the Wednesday before the week's league match, so a player hurt in the cup misses Saturday.
+// Both finals are at a neutral ground (NF); the Cup final comes after the last league round.
 //
 // S.cup = { yr, n rounds, c: { rd, wt }, l: { rd, wt } }: rd[i] is round i's ties { h, a, r, w }.
 // r holds the results played so far ({ h home club, hg, ag, et, pen, wk, g each club's gate
@@ -11,9 +12,9 @@
 // Missing (older saves) or null: no cups this season; they start the next summer.
 import { cardLines } from './cards.js';
 import { DAY } from './data.js';
-import { playG, shotLine } from './match.js';
+import { crowdEst, playG, shotLine } from './match.js';
 import { club, me, msg } from './model.js';
-import { clamp, shuf } from './rng.js';
+import { clamp, rnd, shuf } from './rng.js';
 import { S } from './state.js';
 import { setCT, tiedAt } from './team.js';
 import { tieTactics } from './tactics.js';
@@ -43,7 +44,7 @@ export const CUP = {
     rp: true,
     pz: [1e4, 15e3, 25e3, 5e4, 1e5, 25e4],
     att: [0.8, 0.85, 0.95, 1.05, 1.15, 1.3],
-    w7: [22, 26, 29, 32, 35, 38, 41],
+    w7: [22, 26, 29, 32, 35, 38, 43],
     pz7: [5e3, 1e4, 15e3, 25e3, 5e4, 1e5, 25e4],
     att7: [0.75, 0.8, 0.85, 0.95, 1.05, 1.15, 1.3],
     rep: 0.3,
@@ -63,6 +64,8 @@ export const wkOf = (k, i) => (n7() ? CUP[k].w7 : CUP[k].w)[i];
 export const pzOf = (k, i) => (n7() ? CUP[k].pz7 : CUP[k].pz)[i];
 const attOf = (k, i) => (n7() ? CUP[k].att7 : CUP[k].att)[i];
 export const KEYS = ['l', 'c'];
+// A final's neutral ground: the crowd at least min, at most cap.
+export const NF = { min: 25000, cap: 80000 };
 export const midweek = w => wkDate(S.yr, w) - 3 * DAY; // the Wednesday before that Saturday
 export const on = () => !!(S.cup && S.cup.yr === S.yr);
 
@@ -170,8 +173,19 @@ export function* cupG() {
         k,
         ct: tiedAt(h, k) || tiedAt(a, k)
       },
-      os = mineT(t) ? done.filter(x => x[4] === k).map(x => x.slice(0, 4)) : null,
-      g = playG(h, a, 0, 0, cup, os);
+      os = mineT(t) ? done.filter(x => x[4] === k).map(x => x.slice(0, 4)) : null;
+    if (i === fin()) {
+      // A neutral ground: no home side, a crowd from both clubs' support and the gate shared.
+      cup.nu = cup.ng = true;
+      cup.att0 = Math.round(
+        clamp(
+          (crowdEst(club(h), club(a)) + crowdEst(club(a), club(h))) * cup.f * (0.94 + rnd() * 0.12),
+          NF.min,
+          NF.cap
+        )
+      );
+    }
+    const g = playG(h, a, 0, 0, cup, os);
     let n = g.next();
     while (!n.done) {
       setCT(null);
@@ -242,7 +256,7 @@ function mine(k, i, t, r, res) {
           : `Out of the ${CUP[k].sn}.`;
   msg(
     `${label(k, i, t.r.length > 1)}: ${club(r.h).nm} ${score(r)} ${club(r.h === t.h ? t.a : t.h).nm}`,
-    `Played on ${fmtD(midweek(S.wk))} ${home ? 'at home' : 'away'}. ${what}${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${shotLine(res.st, side)}${res.mom ? `\nPlayer of the match: ${res.mom[0]}${res.mom[2] === S.hc ? '' : ` (${club(opp).nm})`}, rated ${res.mom[1].toFixed(1)}` : ''}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz ? `\nPrize money: ${money(pz)}` : ''}`,
+    `Played on ${fmtD(midweek(S.wk))} ${i === fin() ? 'at a neutral ground' : home ? 'at home' : 'away'}. ${what}${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${shotLine(res.st, side)}${res.mom ? `\nPlayer of the match: ${res.mom[0]}${res.mom[2] === S.hc ? '' : ` (${club(opp).nm})`}, rated ${res.mom[1].toFixed(1)}` : ''}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz ? `\nPrize money: ${money(pz)}` : ''}`,
     res.cid ? { k: 'cm', id: res.cid } : null
   );
 }
@@ -267,7 +281,7 @@ export function draw(k, i) {
   if (t)
     msg(
       `${CUP[k].n} ${rnOf(i)} draw`,
-      `${i === fin() ? 'In the final' : 'In the ' + rnOf(i)}, ${me().nm} will play ${club(t.h === S.hc ? t.a : t.h).nm} ${t.h === S.hc ? 'at home' : 'away'} on ${fmtD(midweek(wkOf(k, i)))}.${CUP[k].rp && i < fin() ? ' A draw means a replay at the other ground.' : ' If it is level after 90 minutes, there will be extra time and penalties.'}\nPrize money for winning: ${money(pzOf(k, i))}.`
+      `${i === fin() ? 'In the final' : 'In the ' + rnOf(i)}, ${me().nm} will play ${club(t.h === S.hc ? t.a : t.h).nm} ${i === fin() ? 'at a neutral ground' : t.h === S.hc ? 'at home' : 'away'} on ${fmtD(midweek(wkOf(k, i)))}.${CUP[k].rp && i < fin() ? ' A draw means a replay at the other ground.' : ' If it is level after 90 minutes, there will be extra time and penalties.'}\nPrize money for winning: ${money(pzOf(k, i))}.`
     );
 }
 // The season's opening cup message for you.
@@ -281,7 +295,7 @@ export function cupIntro() {
   });
   msg(
     'The cups',
-    `${lines.join('\n')}\n\nCup ties are played midweek. Each club keeps 45% of the gate, and every round won brings prize money. The League Cup is settled on the night with extra time and penalties; in the Cup a draw means a replay, and replays and the final go to extra time and penalties.`
+    `${lines.join('\n')}\n\nCup ties are played midweek. Each club keeps 45% of the gate, and every round won brings prize money. The League Cup is settled on the night with extra time and penalties; in the Cup a draw means a replay, and replays and the final go to extra time and penalties. Both finals are at a neutral ground, the Cup final after the last league match.`
   );
 }
 // For the season review: each cup's winners and how far you went.

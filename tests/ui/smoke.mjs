@@ -515,6 +515,17 @@ try {
     assert.match(await page.textContent('.hb'), /League Cup/);
     await page.click('[data-a=tdiv][data-d="c"]');
     assert.match(await page.textContent('#mn'), /First round/);
+    assert.match(await page.textContent('#mn'), /final is at a neutral ground, after the last league match/);
+    // The two European cups: a tab each, their first rounds drawn.
+    for (const [d, n, who] of [
+      ['e', /European Cup/, /champions of each nation/],
+      ['w', /Cup Winners' Cup/, /cup winners/]
+    ]) {
+      await page.click(`[data-a=tdiv][data-d="${d}"]`);
+      assert.match(await page.textContent('.hb'), n);
+      assert.match(await page.textContent('#mn'), /First round/);
+      assert.match(await page.textContent('#mn'), who);
+    }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
     await page.click('[data-v=fixtures]');
     const mine = await page.evaluate(() => {

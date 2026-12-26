@@ -33,7 +33,7 @@ const INC = [
     ['cg', 'Cup gates'],
     ['cp', 'Cup prize money'],
     ['po', 'Play-off gates and prize'],
-    ['eu', 'European Cup gates and prizes'],
+    ['eu', 'European gates and prizes'],
     ['sale', 'Player sales'],
     ['son', 'Sell-on clauses']
   ],

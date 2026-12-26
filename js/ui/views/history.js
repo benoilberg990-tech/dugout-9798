@@ -24,7 +24,9 @@ const KIND = {
   c: 'Cup',
   po: 'play-off',
   e: 'European Cup',
-  ef: 'European Cup final'
+  ef: 'European Cup final',
+  w: "Cup Winners' Cup",
+  wf: "Cup Winners' Cup final"
 };
 const none = t => `<p class="mut">${t}</p>`;
 const since = () =>
@@ -53,9 +55,17 @@ function seasons() {
             ? `<p>${CUP[k].n}: <b class="v">${esc(h.cu[k].wn)}</b>${you(h.cu[k].w)}, beating ${esc(h.cu[k].rn)}${you(h.cu[k].r)} in the final.</p>`
             : ''
         ).join('') +
-        (h.cu.e
-          ? `<p>European Cup: <b class="v">${esc(h.cu.e.wn)}</b>${h.cu.e.wf ? '' : you(h.cu.e.w)}, beating ${esc(h.cu.e.rn)}${h.cu.e.rf ? '' : you(h.cu.e.r)} in the final.</p>`
-          : '')
+        [
+          ['e', 'European Cup'],
+          ['w', "Cup Winners' Cup"]
+        ]
+          .map(([k, n]) => {
+            const x = h.cu[k];
+            return x
+              ? `<p>${n}: <b class="v">${esc(x.wn)}</b>${x.wf ? '' : you(x.w)}, beating ${esc(x.rn)}${x.rf ? '' : you(x.r)} in the final.</p>`
+              : '';
+          })
+          .join('')
       : '';
     return `<section class="hy"><h3 class="cuph">${season(h.yr)}</h3>${div}${cu}</section>`;
   }).join('');
@@ -64,11 +74,12 @@ function roll() {
   const R = honours();
   if (!R.length) return none(since());
   const nd = Math.max(...R.map(r => r.t.length), 1),
-    ek = R.some(r => r.e) ? ['e'] : [], // a European Cup column once an English club has won it
+    // A column for each European cup once an English club has won it.
+    ek = ['e', 'w'].filter(k => R.some(r => r[k])),
     cols = [
       ...Array.from({ length: nd }, (_, d) => DIV[d]),
       ...KEYS.map(k => CUP[k].n),
-      ...ek.map(() => 'European Cup')
+      ...ek.map(k => KIND[k])
     ];
   return `<div class="scroll"><table><thead><tr><th>Club</th>${cols.map(c => `<th class="n">${esc(c)}</th>`).join('')}</tr></thead><tbody>${R.map(
     r =>

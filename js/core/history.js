@@ -47,12 +47,18 @@ function cups() {
         ? { w: f.w, wn: club(f.w).nm, r: f.w === f.h ? f.a : f.h, rn: club(f.w === f.h ? f.a : f.h).nm }
         : null;
   }
-  // The European Cup final (europe.js; read from S.eu here, as history comes before it). wf, rf:
-  // the winner or runner-up is a foreign club (its id may later belong to another club).
-  const ef = S.eu && S.eu.yr === S.yr && S.eu.rd[4] && S.eu.rd[4][0];
-  if (ef && ef.w != null) {
+  // The European finals (europe.js; read from S.eu and S.cw here, as history comes before them):
+  // o.e the European Cup, o.w the Cup Winners' Cup. wf, rf: the winner or runner-up is a foreign
+  // club (its id may later belong to another club).
+  for (const [k, sk, F] of [
+    ['e', 'eu', 4],
+    ['w', 'cw', 3]
+  ]) {
+    const E = S[sk],
+      ef = E && E.yr === S.yr && E.rd[F] && E.rd[F][0];
+    if (!ef || ef.w == null) continue;
     const r = ef.w === ef.h ? ef.a : ef.h;
-    o.e = {
+    o[k] = {
       w: ef.w,
       wn: club(ef.w).nm,
       r,
@@ -101,6 +107,7 @@ export function seasonRecord(T, upOf) {
   else if (upOf(c.d, t).includes(c)) hon.push(pos > 2 ? 'Promoted through the play-offs' : 'Promoted');
   if (cu) for (const k of KEYS) if (cu[k] && cu[k].w === S.hc) hon.push(`${CUP[k].n} winners`);
   if (cu && cu.e && cu.e.w === S.hc) hon.push('European Cup winners');
+  if (cu && cu.w && cu.w.w === S.hc) hon.push("Cup Winners' Cup winners");
   if (c.d < last && pos >= 18) hon.push('Relegated');
   h.me = { c: c.id, n: c.nm, d: c.d, pos, p: c.t[6], hon, mgr: S.mgr || '' };
   S.hi.push(h);
@@ -135,8 +142,9 @@ export const crOf = cid => {
   return S.cr[cid] || (S.cr[cid] = {});
 };
 const better = (a, b) => !b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
-// k: 'lg' a league match, 'l' or 'c' a cup tie (CUP keys), 'po' a play-off.
-export function clubRec(h, a, hg, ag, att, k) {
+// k: 'lg' a league match, 'l' or 'c' a cup tie (CUP keys), 'po' a play-off, 'e' or 'w' a European
+// tie, 'ef' or 'wf' a European final. nu: at a neutral ground (a final), so no ground record.
+export function clubRec(h, a, hg, ag, att, k, nu) {
   const ch = club(h),
     ca = club(a);
   if (ch.lg && ca.lg) return;
@@ -155,7 +163,7 @@ export function clubRec(h, a, hg, ag, att, k) {
       if (better(l, r.bl)) r.bl = l;
     }
   }
-  if (ch.lg || k === 'ef') return; // a crowd abroad or at a neutral final isn't a ground record
+  if (ch.lg || k === 'ef' || nu) return; // a crowd abroad or at a neutral final isn't a ground record
   const r = crOf(h);
   if (!r.att || att > r.att[0]) r.att = [att, a, ...at];
 }
@@ -198,10 +206,10 @@ export function trimTally(cid) {
   for (const id of ids) if (!keep.has(id)) delete T[id];
 }
 // The roll of honour: for each club that has won anything since records began, its titles by
-// division (t[d]) and cups (l, c), most decorated first.
+// division (t[d]) and cups (l, c; e, w the European ones), most decorated first.
 export function honours() {
   const o = {},
-    get = (id, n) => (o[id] ||= { id, n, t: [], l: 0, c: 0, e: 0 });
+    get = (id, n) => (o[id] ||= { id, n, t: [], l: 0, c: 0, e: 0, w: 0 });
   for (const h of S.hi || []) {
     h.d.forEach((x, d) => {
       const r = get(x.ch.id, x.ch.n);
@@ -209,8 +217,15 @@ export function honours() {
     });
     if (h.cu) for (const k of KEYS) if (h.cu[k]) get(h.cu[k].w, h.cu[k].wn)[k]++;
     if (h.cu && h.cu.e && !h.cu.e.wf) get(h.cu.e.w, h.cu.e.wn).e++; // English winners only
+    if (h.cu && h.cu.w && !h.cu.w.wf) get(h.cu.w.w, h.cu.w.wn).w++;
   }
   // Weighted only to order the list: a top-flight title first, then cups, then lower titles.
-  const w = r => (r.t[0] || 0) * 100 + (r.e || 0) * 50 + (r.l + r.c) * 10 + (r.t[1] || 0) * 3 + (r.t[2] || 0);
+  const w = r =>
+    (r.t[0] || 0) * 100 +
+    (r.e || 0) * 50 +
+    (r.w || 0) * 20 +
+    (r.l + r.c) * 10 +
+    (r.t[1] || 0) * 3 +
+    (r.t[2] || 0);
   return Object.values(o).sort((a, b) => w(b) - w(a) || a.n.localeCompare(b.n));
 }

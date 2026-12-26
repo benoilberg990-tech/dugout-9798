@@ -82,7 +82,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     rounds for 60 clubs: the 40 below the Premier Division play the first round, Premier clubs
     wait in `wt` and join when the lowest-ranked (`lowest`) have cut the field to 32. A cup
     begun before Division Two has six rounds and no `n`; use `fin`, `rnOf`, `wkOf`, `pzOf`, never
-    the round arrays directly.
+    the round arrays directly. Both finals are at a neutral ground (`cup.nu` and `cup.ng`: no home
+    side, a crowd from both clubs' support within `NF`, the gate at their average ticket price,
+    shared as usual; no ground record); the Cup final is in week 43, after the last league round
+    (`LW`), so `upNext` gives a final `h`/`a` null and `o` the opponent.
   - `season.js` the week (`advance`), board, summer rollover (three up and three down between
     each pair of divisions; relegation clauses: 25% off every contract at a relegated club;
     forms Division Two for older saves, electing its three strongest clubs), development,
@@ -232,7 +235,17 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     skip them. Each summer `euSummer` gives a nation a new champion with chance `EU.new` (the old
     club's players are removed, never free agents) or, in an older save, creates the clubs.
     History: `S.hi[].cu.e` (`wf`/`rf` mark a foreign winner or runner-up), `e` in the roll of
-    honour for English winners. Scout assignment `{k: 'e'}` watches the clubs still in it.
+    honour for English winners. Scout assignment `{k: 'e'}` watches the clubs still in either cup.
+    The Cup Winners' Cup (`CW`, `S.cw`) is the same engine: every function takes the competition
+    `k` ('e', the default, or 'w'; `CO`, `EKEYS`, `stOf(k)`, `euOn(k)`, `finOf(k)`). 16 clubs:
+    England's Cup winners, or the beaten finalists if the winners are in the European Cup (`q.c`
+    from `euQual`), the runners-up of the background leagues (`q.b2`), a weaker cup-winning club
+    (`c.cw`, `CW.drop`) for each of the `CW.na` nations with the highest coefficients, the
+    holders; never a club in the European Cup (`cwEntrants`), so the two share weeks (`CW.wk` =
+    `EU.wk` from the second round). Money as for the European Cup at about half (`CW.pz`, `rd`,
+    `win`), also booked as `S.f.eu`. `euDue`, `euNext`, `euG`, `euLines`, `euIntro`, `startEu` and
+    `euSummer` cover both; an older save gains the clubs at its next summer (`cwNote`). History
+    `S.hi[].cu.w`, `w` in the roll of honour; cup-tied key 'w'; records 'w' and 'wf'.
   - `jobs.js` your jobs: `sackMe` (out of work: `S.hc = OUT` = -2, `S.ue` the week it began,
     `S.ld` the division you left; `inGame()`, `out()`), `resign`, `takeOver(cid)` (loans end
     both ways, staff and scouts stay with the old club, `initStaff` for the new one, `S.f` from
@@ -410,7 +423,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   club records by club id and `S.crs` the season they began (missing = none yet).
   `S.eu` this season's European Cup `{yr, rd: [ties a round, the final last], w, hd: holders, q:
   entrants}`, ties `{h: home in the first leg, a, r: [{h, hg, ag, et, pen, wk, g}], w}` (missing =
-  an older save, until its summer); `S.f.eu` its gates and prizes.
+  an older save, until its summer); `S.f.eu` its gates and prizes. `S.cw` the Cup Winners' Cup, the
+  same shape (missing = an older save, until its summer).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

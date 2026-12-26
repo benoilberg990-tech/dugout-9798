@@ -611,10 +611,24 @@ export function* playG(h, a, rd, d, cup, os) {
     A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
     ca = club(a),
-    // A European tie abroad or a final at a neutral ground brings in no gate for an English club.
+    // A European tie abroad or a European final brings in no gate for an English club; a domestic
+    // final at a neutral ground (ng) takes the two clubs' average ticket price.
     att = cup && cup.att0 ? cup.att0 : crowd(ch, ca, cup ? cup.f : 1),
-    gate = cup && cup.att0 ? 0 : Math.round(att * (ch.tp + head(ch)));
-  clubRec(h, a, hg, ag, att, cup ? (cup.po ? 'po' : cup.eu && cup.nu ? 'ef' : cup.k) : 'lg');
+    gate =
+      cup && cup.att0
+        ? cup.ng
+          ? Math.round(att * ((ch.tp + ca.tp) / 2 + head(ch)))
+          : 0
+        : Math.round(att * (ch.tp + head(ch)));
+  clubRec(
+    h,
+    a,
+    hg,
+    ag,
+    att,
+    cup ? (cup.po ? 'po' : cup.eu && cup.nu ? (cup.k === 'w' ? 'wf' : 'ef') : cup.k) : 'lg',
+    cup && cup.nu && !cup.po
+  );
   const mom = (b1, b2) => (!b1 ? b2 : !b2 ? b1 : b1[1] >= b2[1] ? b1 : b2);
   if (cup) {
     // Each club keeps 45% of a cup gate; in Europe the home club keeps it all.
