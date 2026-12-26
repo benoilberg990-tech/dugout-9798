@@ -245,6 +245,17 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   redraws only the card, never the buttons. With a player picked, pointing at another shows the
   two side by side (`compare`: each in the other's slot, every attribute, the better one bright);
   Mac only, as an iPad has no hover and its second tap swaps.
+  Help text: explanation paragraphs carry the class `hlp`, hidden when `S.nhl` (the Game screen's
+  Help text Off); give any new explanation that class, never data. Keep a copy (app.js `dlDue`):
+  after `DLWAIT` real days without a download or copied code a reminder shows on every screen
+  (`S.dk` `{t, f, z}`, real time, never read in core); a download also asks the browser to keep the
+  site's data (`navigator.storage.persist`, `SV.kept`). Big moments (`views/moment.js`): `next()`
+  compares `snap()` before and after a week and queues full-screen cards in `S.ui.bmq` (a cup won,
+  the season's title, promotion, relegation or European Cup, sacked; `jobCard` on taking a job),
+  shown once the match replay is over; no rules. Navigation: `go()` pushes browser history, so
+  Back returns (never during a replay or a card); letter keys for the screens (`KEYV`) and C or
+  Space for Continue, never while typing or with a dialog open. Transfers' filters fold behind
+  a bar (`S.ui.tfo`).
 - `css/style.css` the retro look. `index.html` the page shell.
 - `legacy/dugout-v0.4.1.html` the original single-file version, kept for reference only.
 

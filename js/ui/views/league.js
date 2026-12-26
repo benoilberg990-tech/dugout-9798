@@ -35,7 +35,7 @@ function vCup(k) {
       })
       .reverse()
       .join('') +
-    `<p class="small mut">${CUP[k].rp ? 'A draw means a replay at the other ground; replays and the final go to extra time and penalties.' : 'Level after 90 minutes means extra time and penalties.'} aet: after extra time. The second line of a tie is its replay.</p>`
+    `<p class="small mut hlp">${CUP[k].rp ? 'A draw means a replay at the other ground; replays and the final go to extra time and penalties.' : 'Level after 90 minutes means extra time and penalties.'} aet: after extra time. The second line of a tie is its replay.</p>`
   );
 }
 // The European Cup: every round drawn so far, newest first; each tie's legs and who went through.
@@ -80,7 +80,7 @@ function vEu() {
       })
       .reverse()
       .join('') +
-    `<p class="small mut">The champions of each nation, two legs a round. Level on aggregate, more away goals goes through; then extra time (away goals count) and penalties. The final is one match at a neutral ground. The second line of a tie is its second leg. aet: after extra time.</p>`
+    `<p class="small mut hlp">The champions of each nation, two legs a round. Level on aggregate, more away goals goes through; then extra time (away goals count) and penalties. The final is one match at a neutral ground. The second line of a tie is its second leg. aet: after extra time.</p>`
   );
 }
 // This season's play-offs in division d, once drawn.
@@ -96,7 +96,7 @@ function vPo(d) {
       for (let j = rs.length; j < legs; j++) rs.push(legs === 1 ? { h: t.h } : { h: j ? t.h : t.a });
       return rs.map(r => row(r.h, r.h === t.h ? t.a : t.h, r.hg != null ? r : null, me)).join('');
     };
-  return `<h3 class="cuph">Play-offs <span class="mut small">semi-finals ${fmtD(wkDate(S.yr, PO.s1))} and ${fmtD(wkDate(S.yr, PO.s2))}</span></h3><table class="cupt"><tbody>${P.s.map(t => tie(t, 2)).join('')}</tbody></table>${P.f ? `<h3 class="cuph">Play-off final <span class="mut small">${fmtD(wkDate(S.yr, PO.f))}, neutral ground</span></h3><table class="cupt"><tbody>${tie(P.f, 1)}</tbody></table>` : ''}${P.w != null ? `<p class="small">${esc(club(P.w).nm)} win the play-offs and go up.</p>` : ''}<p class="small mut">Level on aggregate after the second leg means extra time and penalties; no away goals.</p>`;
+  return `<h3 class="cuph">Play-offs <span class="mut small">semi-finals ${fmtD(wkDate(S.yr, PO.s1))} and ${fmtD(wkDate(S.yr, PO.s2))}</span></h3><table class="cupt"><tbody>${P.s.map(t => tie(t, 2)).join('')}</tbody></table>${P.f ? `<h3 class="cuph">Play-off final <span class="mut small">${fmtD(wkDate(S.yr, PO.f))}, neutral ground</span></h3><table class="cupt"><tbody>${tie(P.f, 1)}</tbody></table>` : ''}${P.w != null ? `<p class="small">${esc(club(P.w).nm)} win the play-offs and go up.</p>` : ''}<p class="small mut hlp">Level on aggregate after the second leg means extra time and penalties; no away goals.</p>`;
 }
 // A background league's division (td 'b:SCO:0'): its table, with a tab for each division.
 function vBg(td) {
@@ -128,7 +128,7 @@ export function vTable() {
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
   if (eu) return `${head}<div class="pad">${vEu()}</div>`;
   if (bg) return `${head}<div class="pad">${vBg(d)}</div>`;
-  return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 2 ? 'zp' : d > 0 && i < 6 ? 'zo' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut">${[d > 0 ? `Top two go up to ${theDiv(d - 1)}; 3rd to 6th play off for the third place.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p>${vPo(d)}</div>`;
+  return `${head}<div class="pad scroll"><table><thead><tr><th class="n">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>${t.map((c, i) => `<tr class="${c.id === S.hc ? 'me ' : ''}${d > 0 && i < 2 ? 'zp' : d > 0 && i < 6 ? 'zo' : d < divs().length - 1 && i > 16 ? 'zr' : ''}"><td class="n">${i + 1}</td><td>${esc(c.nm)}</td><td class="n">${c.t[0]}</td><td class="n">${c.t[1]}</td><td class="n">${c.t[2]}</td><td class="n">${c.t[3]}</td><td class="n">${c.t[4] - c.t[5]}</td><td class="n v">${c.t[6]}</td></tr>`).join('')}</tbody></table><p class="small mut hlp">${[d > 0 ? `Top two go up to ${theDiv(d - 1)}; 3rd to 6th play off for the third place.` : '', d < divs().length - 1 ? `Bottom three go down to ${DIV[d + 1]}.` : ''].filter(Boolean).join(' ')}</p>${vPo(d)}</div>`;
 }
 // A button to read your match's commentary, while it is kept (this season).
 const cmLink = id =>

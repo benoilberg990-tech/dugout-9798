@@ -133,6 +133,9 @@ try {
   });
   await step('transfer search, attribute filters and reset', async () => {
     await page.click('[data-v=transfers]');
+    // The filters fold away: open them (they stay open until closed).
+    assert.ok(await page.locator('#tf').isHidden(), 'filters folded at first');
+    await page.click('[data-a=tfo]');
     await page.selectOption('#tf-ty', 'free');
     await page.click('[data-a=afadd]');
     await page.selectOption('#af-a0', '11');
@@ -709,9 +712,63 @@ try {
     await page.click('[data-a=jacc] >> nth=0');
     await page.click('[data-a=jacc2]');
     assert.doesNotMatch(await page.textContent('#cs'), /Out of work/);
+    // The big moment, then on.
+    assert.match(await page.textContent('#mn'), /A new job[\s\S]*You are the new manager/);
+    await page.click('[data-a=bmok]');
     await page.click('[data-v=squad]');
     await page.click('[data-v=finances]');
     assert.match(await page.textContent('#mn'), /since you took over/);
+  });
+  await step('help text off, the keep-a-copy reminder, Back and keyboard shortcuts', async () => {
+    await page.click('[data-v=squad]');
+    const help = () => page.locator('.hlp:visible').count();
+    assert.ok((await help()) > 0, 'help text shows by default');
+    await page.click('[data-v=game]');
+    await page.click('[data-a=nhl][data-o="1"]');
+    await page.click('[data-v=squad]');
+    assert.equal(await help(), 0, 'help text off');
+    await page.click('[data-v=game]');
+    await page.click('[data-a=nhl][data-o="0"]');
+    // Four days without a copy: the reminder, gone once a copy is downloaded.
+    await page.evaluate(() => {
+      window.dugout.S.dk = { f: Date.now() - 4 * 864e5 };
+      window.dugout.render();
+    });
+    assert.match(await page.textContent('.dln'), /Keep a copy of your career/);
+    await page.click('.dln [data-a=dlz]');
+    assert.equal(await page.locator('.dln').count(), 0, 'snoozed');
+    await page.evaluate(() => {
+      window.dugout.S.dk = { f: Date.now() - 4 * 864e5 };
+      window.dugout.render();
+    });
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.dln [data-a=dl]')]);
+    assert.match(dl.suggestedFilename(), /\.json$/);
+    await page.click('[data-v=inbox]');
+    assert.equal(await page.locator('.dln').count(), 0, 'gone after a download');
+    assert.match(await page.textContent('#mn'), /./);
+    // Back returns through the screens.
+    await page.click('[data-v=squad]');
+    await page.click('[data-v=finances]');
+    await page.goBack();
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.v), 'squad');
+    await page.goBack();
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.v), 'inbox');
+    // Keys: a screen each, never while typing.
+    await page.keyboard.press('l');
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.v), 'table');
+    await page.keyboard.press('g');
+    await page.click('#mgn');
+    await page.keyboard.press('s');
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.v), 'game', 'typing is not a shortcut');
+    await page.click('h2.hb');
+    await page.keyboard.press('t');
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.v), 'transfers');
+    // The filters fold away again, and open.
+    assert.ok(await page.locator('#tf').isVisible(), 'still open from earlier');
+    await page.click('[data-a=tfo]');
+    assert.ok(await page.locator('#tf').isHidden());
+    await page.click('[data-a=tfo]');
+    assert.ok(await page.locator('#tf').isVisible());
   });
   assert.deepEqual(errors, [], 'no page errors');
   console.log('UI smoke test passed');

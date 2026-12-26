@@ -49,7 +49,7 @@ export function vJobs() {
           })
           .join('')}</tbody></table></div>`
       : '<p class="mut">No club is looking for a manager just now. Boards judge their managers once a month from October, and again in the summer.</p>'
-  }<p class="small mut">A club considers you if your reputation is within ${MGR.look} of its own; the bigger your name against the club's, the likelier the board say yes after the interview. Up to ${MGR.apN} applications at once, each answered within a week. Bigger clubs may also approach you.</p>`;
+  }<p class="small mut hlp">A club considers you if your reputation is within ${MGR.look} of its own; the bigger your name against the club's, the likelier the board say yes after the interview. Up to ${MGR.apN} applications at once, each answered within a week. Bigger clubs may also approach you.</p>`;
   const mgH = `<h3>Managers in ${DIV[d]}</h3><div class="scroll"><table><thead><tr><th>Club</th><th>Manager</th><th>Since</th></tr></thead><tbody>${standings(
     d
   )
@@ -70,6 +70,6 @@ export function vJobs() {
       : '';
   const foot = out()
     ? `<div class="row"><button class="bt" data-a="newq">Start a new career</button></div>`
-    : `<h3>Leave ${esc(me().nm)}</h3><p class="small mut">Resign and you're out of work at once, with no pay-off. Your reputation stays as it is.</p><div class="row"><button class="bt" data-a="resign"${nm ? ' disabled' : ''}>Resign</button></div>`;
+    : `<h3>Leave ${esc(me().nm)}</h3><p class="small mut hlp">Resign and you're out of work at once, with no pay-off. Your reputation stays as it is.</p><div class="row"><button class="bt" data-a="resign"${nm ? ' disabled' : ''}>Resign</button></div>`;
   return `<h2 class="hb">Jobs</h2><div class="pad">${head}${offH}${apH}${vacH}${spH}${mgH}${foot}</div>`;
 }

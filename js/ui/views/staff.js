@@ -33,7 +33,7 @@ function scouts() {
       return `<div class="scout"><p class="snm">${esc(snm(s))} ${sStars(s.q)}</p><p class="small">Age ${s.ag} · ${money(s.w)} a week · contract to ${to(s.ce)}${finalYear(s) ? ' <span class="tag">Final year</span>' : ''}</p><p class="small mut">${esc(effText('sc', s.q))}</p>${sel}<div class="row">${finalYear(s) ? `<button class="bt" data-a="sren" data-k="sc" data-i="${i}">Renew</button>` : ''}<button class="bt" data-a="ssack" data-k="sc" data-i="${i}">Sack${payOff(s) ? ` (${money(payOff(s))})` : ''}</button></div></div>`;
     })
     .join('');
-  return `<section class="stf"><h3>Scouts <small>${sc.length} of ${n}</small></h3>${rows || '<p class="snm bad">No scouts</p><p class="small mut">Without a scout you only learn about other players by playing against them.</p>'}<p class="small mut">A scout watching a division covers ${SC.perWk} clubs a week; one watching a player reports in one to three weeks, then goes back to his division. Use Scout this player on a player's screen.${S.bg ? ` Travel is free in England; ${LGS.map(lg => `${BG.lg[lg].nm} costs ${money(BG.lg[lg].travel)} a week`).join(', ')}.` : ''}</p>${cands('sc', full)}</section>`;
+  return `<section class="stf"><h3>Scouts <small>${sc.length} of ${n}</small></h3>${rows || '<p class="snm bad">No scouts</p><p class="small mut">Without a scout you only learn about other players by playing against them.</p>'}<p class="small mut hlp">A scout watching a division covers ${SC.perWk} clubs a week; one watching a player reports in one to three weeks, then goes back to his division. Use Scout this player on a player's screen.${S.bg ? ` Travel is free in England; ${LGS.map(lg => `${BG.lg[lg].nm} costs ${money(BG.lg[lg].travel)} a week`).join(', ')}.` : ''}</p>${cands('sc', full)}</section>`;
 }
 export function vStaff() {
   const c = me(),
@@ -47,5 +47,5 @@ export function vStaff() {
         : `<p class="snm bad">Vacant</p><p class="small mut">${k === 'as' ? 'An extra post: without one there is no report on your opponents.' : `With nobody in post: ${esc(effText(k, STF.vac).toLowerCase())}`}</p>`
     }${cands(k, false)}</section>`;
   }).join('');
-  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${posts}${scouts()}</div>`;
+  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut hlp">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${posts}${scouts()}</div>`;
 }
