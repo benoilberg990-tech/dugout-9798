@@ -47,7 +47,8 @@ export function vTransfers() {
           .join('')}</optgroup>`
       : ''
   }</select></div><button class="bt" type="button" data-a="tfsave">Save this search</button></div>
-<form id="tf" class="flt">${sel(
+<div class="tfo"><button class="bt${S.ui.tfo ? ' on' : ''}" type="button" data-a="tfo" aria-expanded="${!!S.ui.tfo}" aria-controls="tf">${S.ui.tfo ? 'Hide filters' : `Filters${nSet() ? ` (${nSet()} set)` : ''}`}</button>${!S.ui.tfo && nSet() ? `<span class="small mut">${esc(setLine())}</span>` : ''}</div>
+<form id="tf" class="flt"${S.ui.tfo ? '' : ' hidden'}>${sel(
     'tf-ty',
     'Show',
     [
@@ -196,6 +197,12 @@ const SORT = {
   wage: (a, b) => demand(a, me()) - demand(b, me()) || eR(b) - eR(a)
 };
 const SORTN = { r: 'ability', price: 'price', age: 'age', wage: 'wage' };
+// The filters set (sort order and the shortlist aside), for the folded filter bar.
+const FLAB = { pos: 'position', mx: 'price', mw: 'wage', ag: 'age', wj: 'interest', lg: 'league' };
+const setKeys = () => Object.keys(FLAB).filter(k => (S.ui.tf[k] ?? TFD[k]) !== TFD[k]);
+const nSet = () => setKeys().length + af().length;
+const setLine = () =>
+  [...setKeys().map(k => FLAB[k]), ...af().map(([i, v]) => `${AT[i]} ${afLab(i, v)}`)].join(', ');
 export const TFD = { ty: 'all', so: 'r', pos: '', mx: '', mw: '', ag: '', wj: '1', lg: '' },
   tfDef = () => Object.keys(TFD).every(k => (S.ui.tf[k] ?? TFD[k]) === TFD[k]) && !af().length;
 // Attribute filters test what you think he has; a player you know too little about never matches.

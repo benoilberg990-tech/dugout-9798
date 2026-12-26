@@ -162,7 +162,7 @@ export function vPlayer() {
     pa = p.c >= 0 && !own ? askOf(p) : 0,
     deal = own
       ? p.la
-        ? `<p class="small">Clubs that would play him may offer to take him on loan. Offers come to your inbox.</p>`
+        ? `<p class="small hlp">Clubs that would play him may offer to take him on loan. Offers come to your inbox.</p>`
         : ''
       : lout
         ? `<p class="small">${canRecall(p) ? 'You can recall him at any time.' : `You can recall him after ${LOAN.recall} weeks.`} Nobody can buy him while he is on loan.</p>`

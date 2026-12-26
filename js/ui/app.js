@@ -58,6 +58,7 @@ import { $, closeModal, esc, modal, okBtn } from './dom.js';
 import { vFin } from './views/finances.js';
 import { vGame, vNew, vOver } from './views/home.js';
 import { jobOffers, vJobs } from './views/jobs.js';
+import { jobCard, moments, snap, vMoment } from './views/moment.js';
 import { accept, apply, decline, noMove, repWord } from '../core/manager.js';
 import { inGame, out, resign, sackMe } from '../core/jobs.js';
 import { vInbox } from './views/inbox.js';
@@ -89,6 +90,9 @@ export function render() {
   const ng = !inGame() || S.over,
     lv = !ng && live(),
     ow = out();
+  document.body.classList.toggle('nohelp', !!S.nhl);
+  // A career not yet copied counts its days from when it was first seen (see dlDue).
+  if (!ng && !(S.dk && (S.dk.t || S.dk.f))) S.dk = { f: Date.now() };
   // While your match plays out, the menu and Continue are hidden so the result isn't given away.
   $('#hd').hidden = ng;
   $('#nv').hidden = ng || lv;
@@ -125,7 +129,7 @@ export function render() {
   $('#nvb').innerHTML = NAV.filter(([k]) => !ow || NAVO.has(k))
     .map(
       ([k, l]) =>
-        `<button class="bt${S.ui.v === k || (k === 'transfers' && S.ui.v === 'player' && S.ui.prev === 'transfers') ? ' on' : ''}" data-a="view" data-v="${k}">${l}${k === 'inbox' && un ? ` (${un})` : ''}</button>`
+        `<button class="bt${S.ui.v === k || (k === 'transfers' && S.ui.v === 'player' && S.ui.prev === 'transfers') ? ' on' : ''}" data-a="view" data-v="${k}"${keyOf(k) ? ` title="Key: ${keyOf(k)}" aria-keyshortcuts="${keyOf(k)}"` : ''}>${l}${k === 'inbox' && un ? ` (${un})` : ''}</button>`
     )
     .join('');
   const nr = S.wk + 1 - 4,
@@ -188,14 +192,37 @@ export function render() {
     pre: vPre,
     staff: vStaff
   };
-  $('#mn').innerHTML = saveWarn() + (V[S.ui.v] || vInbox)();
+  // A big moment (views/moment.js) fills the screen until Carry on; never over a match replay.
+  if (!lv && S.ui.v !== 'match' && S.ui.bmq && S.ui.bmq.length) {
+    $('#nv').hidden = true;
+    $('#cb').hidden = true;
+    $('#mn').innerHTML = vMoment(S.ui.bmq[0]);
+    return;
+  }
+  $('#mn').innerHTML = (lv ? '' : saveWarn()) + (V[S.ui.v] || vInbox)();
   peeked = null;
   // The squad screen's player card sits just above the Continue bar.
   document.documentElement.style.setProperty('--cbh', `${$('#cb').hidden ? 0 : $('#cb').offsetHeight}px`);
 }
 // While saving fails, every screen says so (save.js SV).
+// The browser keeps the only copy of a career, and some (Safari) clear a site's data after it
+// goes unused for a while: every DLWAIT days without a downloaded copy, a reminder (S.dk: t the
+// last download or copied code, f when this career was first seen without one, z snoozed until;
+// real time, not game time, so it lives here and never in core).
+const DLWAIT = 3; // days (DAY, data.js, is a day in milliseconds)
+function dlDue() {
+  const k = S.dk || {},
+    t = Date.now();
+  return inGame() && t - (k.t || k.f || t) >= DLWAIT * DAY && t >= (k.z || 0);
+}
+function dlNag() {
+  if (!dlDue()) return '';
+  const k = S.dk || {},
+    d = Math.floor((Date.now() - (k.t || k.f)) / DAY);
+  return `<p class="savew dln" role="status"><b>Keep a copy of your career.</b> It is stored only in this browser, and a browser can clear a site's data. ${k.t ? `Your last copy is ${d} days old.` : 'You have not downloaded a copy yet.'} <button class="bt go" data-a="dl">Download a copy</button> <button class="bt" data-a="dlz">Remind me tomorrow</button></p><p class="resp dlr" aria-live="polite"></p>`;
+}
 function saveWarn() {
-  if (!SV.err) return '';
+  if (!SV.err) return dlNag();
   const last = SV.at
     ? `The last save is from ${fmtD(SV.at)}.`
     : 'Nothing from this career has been saved yet.';
@@ -299,6 +326,13 @@ function paintLive() {
 }
 export function next() {
   S.ui.rsr = null;
+  // A big moment still to see comes first (after a match replay, say).
+  if (S.ui.bmq && S.ui.bmq.length) {
+    if (S.ui.v === 'match') S.ui.v = 'inbox';
+    render();
+    return;
+  }
+  const b0 = snap();
   // Match day first: your next match, with time to change the team (unless switched off).
   if (S.ui.v !== 'pre' && !S.pmo && !pending().length && upNext()) {
     go('pre');
@@ -326,6 +360,7 @@ export function next() {
     return;
   }
   if (r.ok) {
+    if (!r.ht) moments(b0);
     // Your matches this week (a midweek cup tie first) play out on the match screen.
     const ids = (S.cm || []).filter(e => !seen.has(e.id)).map(e => e.id);
     if (ids.length) {
@@ -338,12 +373,62 @@ export function next() {
     if (ids.length) startTick();
   }
 }
-export function go(v) {
+export function go(v, back = false) {
   if (v === 'player' && S.ui.v !== 'player') S.ui.prev = S.ui.v;
   S.ui.sw = null;
   S.ui.v = v;
+  // Each screen is a step in the browser's history, so Back (and a back swipe) returns to it.
+  if (!back && (history.state?.v !== v || history.state?.pid !== S.ui.pid))
+    history.pushState({ v, pid: S.ui.pid }, '');
   render();
   scrollTo(0, 0);
+}
+// Back and Forward: never during a match replay (it would give the result away) or with a big
+// moment showing, nor to a screen you can't see out of work (render sends you to Jobs).
+addEventListener('popstate', e => {
+  const st = e.state;
+  if (!st || !S || !inGame() || live() || (S.ui.bmq && S.ui.bmq.length)) {
+    history.pushState({ v: S?.ui?.v, pid: S?.ui?.pid }, '');
+    return;
+  }
+  closeModal();
+  if (st.v === 'player' && st.pid != null) S.ui.pid = st.pid;
+  go(st.v, true);
+});
+// Keyboard (on a Mac): a letter for each screen and C or Space for Continue. Never while typing,
+// with a dialog open, or with Cmd, Ctrl or Alt held.
+const KEYV = {
+  i: 'inbox',
+  s: 'squad',
+  t: 'transfers',
+  f: 'finances',
+  l: 'table',
+  x: 'fixtures',
+  j: 'jobs',
+  g: 'game',
+  a: 'staff'
+};
+const keyOf = v => (Object.keys(KEYV).find(k => KEYV[k] === v) || '').toUpperCase();
+function shortcut(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey || !$('#ov').hidden) return false;
+  if (e.target.closest?.('input,select,textarea,[contenteditable]')) return false;
+  const k = e.key.toLowerCase();
+  if (k === 'c' || (k === ' ' && !e.target.closest?.('button,a,g[data-a]'))) {
+    const g = $('#go');
+    if (!g.offsetParent) {
+      // With a big moment showing, Continue means Carry on.
+      const ok = $('[data-a=bmok]');
+      if (ok) ok.click();
+      return !!ok;
+    }
+    g.click();
+    return true;
+  }
+  const v = KEYV[k],
+    b = v && $(`#nvb [data-v=${v}]`);
+  if (!b || !b.offsetParent) return false;
+  b.click();
+  return true;
 }
 // Half-time substitutions: the choices are kept as they are made (the panel re-reads them).
 document.addEventListener('change', e => {
@@ -693,6 +778,22 @@ document.addEventListener('click', e => {
     case 'ko':
       next();
       break;
+    case 'bmok':
+      S.ui.bmq.shift();
+      render();
+      scrollTo(0, 0);
+      break;
+    case 'nhl':
+      if (b.dataset.o === '1') S.nhl = 1;
+      else delete S.nhl;
+      save();
+      render();
+      break;
+    case 'dlz':
+      (S.dk ||= {}).z = Date.now() + DAY;
+      save();
+      render();
+      break;
     case 'pmo':
       if (b.dataset.o === '1') S.pmo = 1;
       else delete S.pmo;
@@ -778,6 +879,10 @@ document.addEventListener('click', e => {
       closeModal();
       render();
       break;
+    case 'tfo':
+      S.ui.tfo = !S.ui.tfo;
+      render();
+      break;
     case 'tfreset':
       S.ui.tf = { ...TFD, af: [] };
       render();
@@ -816,6 +921,7 @@ document.addEventListener('click', e => {
       render();
       break;
     case 'copy':
+      copied();
       navigator.clipboard.writeText(JSON.stringify(S)).then(
         () => {
           $('#cpr').textContent = 'Save code copied.';
@@ -876,7 +982,10 @@ document.addEventListener('click', e => {
         why = m ? accept(m) : 'The offer has gone.';
       closeModal();
       if (why) modal('Job offer', `<p>${esc(why)}</p>${okBtn()}`);
-      else S.ui.v = 'inbox';
+      else {
+        S.ui.v = 'inbox';
+        jobCard();
+      }
       save();
       render();
       scrollTo(0, 0);
@@ -1119,7 +1228,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#ov').hidden) {
     closeModal();
     render();
+    return;
   }
+  if (shortcut(e)) e.preventDefault();
 });
 // A career from a file or a pasted code, in place of this one, saved in this browser.
 let upS = null; // a save file read and waiting for the player to say yes
@@ -1141,7 +1252,25 @@ function useSave(s) {
   go('inbox');
 }
 // The career as a file, named from the club and the game date (saveName).
+// A copy of the career has left the browser: the reminder waits again (S.dk). Asks the browser,
+// on this click, to keep the site's data too.
+function copied() {
+  S.dk = { t: Date.now() };
+  save();
+  keep();
+}
+function keep() {
+  const st = navigator.storage;
+  if (!st || !st.persist) return;
+  st.persisted()
+    .then(y => y || st.persist())
+    .then(y => {
+      SV.kept = !!y;
+    })
+    .catch(() => {});
+}
 function download() {
+  copied();
   const n = saveName(S),
     a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
@@ -1162,6 +1291,14 @@ export function start() {
   setUsed(new Set(S.pl.map(p => p.f + p.l)));
   if (S.ui) S.ui.sw = null;
   clearKC();
+  history.replaceState({ v: S.ui?.v, pid: S.ui?.pid }, '');
+  // Whether the browser has promised to keep the site's data (shown on the Game screen).
+  navigator.storage
+    ?.persisted?.()
+    .then(y => {
+      SV.kept = y;
+    })
+    .catch(() => {});
   render();
   if (live()) startTick();
 }

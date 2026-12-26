@@ -1310,3 +1310,51 @@ label.chk input {
 .htp h4 {
   margin: 10px 0 2px;
 }
+
+/* Help text off (Game screen): the explanations go, the data stays. */
+.nohelp .hlp {
+  display: none;
+}
+/* The keep-a-copy reminder: a warning, not an alarm. */
+.savew.dln {
+  border-color: var(--cy);
+  background: #2c2a12;
+}
+/* Transfers: the folded filter bar. */
+.tfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+/* Big moments (views/moment.js). */
+.bm .ht h1 {
+  font-size: clamp(44px, 10vw, 84px);
+}
+.bm-title .ht h1,
+.bm-eu .ht h1,
+.bm-cup .ht h1 {
+  color: var(--cy);
+}
+.bm-down .ht h1,
+.bm-sack .ht h1 {
+  color: #c9c9c9;
+  text-shadow: 4px 4px 0 #333;
+}
+.bmb p {
+  font-size: 18px;
+  margin: 6px 0;
+}
+.flt[hidden] {
+  display: none;
+}
+/* Wide screens (an iPad in landscape and up): the six formations in one row, so the pitch rises. */
+@media (min-width: 900px) {
+  .fmg {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-width: 860px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
