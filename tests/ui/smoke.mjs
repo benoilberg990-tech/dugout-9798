@@ -593,7 +593,8 @@ try {
     assert.match(await page.textContent('.sum'), /Morale (Superb|Good|Fine|Low|Very low)/);
     // Two unhappy players about to ask to leave.
     const ids = await page.evaluate(() => {
-      const S = window.dugout.S, q = S.pl.filter(p => p.c === S.hc && !p.lo && !p.ls && !p.iw).slice(-2);
+      // No release clause: an AI club can trigger one in any week (clauses), and he'd be gone.
+      const S = window.dugout.S, q = S.pl.filter(p => p.c === S.hc && !p.lo && !p.ls && !p.iw && !p.rcl).slice(-2);
       for (const p of q) { p.mo = 1; p.mq = 2; p.a[3] = 1; delete p.tq; }
       return q.map(p => p.id);
     });
@@ -605,9 +606,15 @@ try {
       await page.click('[data-v=inbox]');
       while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
     };
+    // Only requests made from now on: either may have an older one from earlier in the run.
+    const from = await page.evaluate(() => window.dugout.S.mid);
     const asked = () =>
-      page.evaluate(ids => ids.every(pid => window.dugout.S.msg.some(m => m.act && m.act.k === 'treq' && m.act.pid === pid)), ids);
-    for (let i = 0; i < 3 && !(await asked()); i++) {
+      page.evaluate(
+        ([ids, from]) =>
+          ids.every(pid => window.dugout.S.msg.some(m => m.id > from && m.act && m.act.k === 'treq' && m.act.pid === pid)),
+        [ids, from]
+      );
+    for (let i = 0; i < 3 && (i === 0 || !(await asked())); i++) {
       await rejectBids();
       await cont();
     }
@@ -618,13 +625,16 @@ try {
     }, ids);
     assert.ok(await asked(), `both asked to leave: ${why}`);
     for (const [k, id] of [['tlist', ids[0]], ['tref', ids[1]]]) {
-      const mid = await page.evaluate(pid => window.dugout.S.msg.find(m => m.act && m.act.k === 'treq' && m.act.pid === pid).id, id);
+      const mid = await page.evaluate(
+        ([pid, from]) => window.dugout.S.msg.find(m => m.id > from && m.act && m.act.k === 'treq' && m.act.pid === pid).id,
+        [id, from]
+      );
       await page.click(`[data-a=msg][data-id="${mid}"]`);
       await page.click(`[data-a=${k}][data-id="${mid}"]`);
     }
     const [l, r] = await page.evaluate(ids => ids.map(id => window.dugout.S.pl.find(p => p.id === id)), ids);
     assert.ok(l.ls && !r.ls, 'listed one, refused the other');
-    assert.ok(r.tq, 'no new request for a while');
+    assert.ok(r.tq, `no new request for a while: ${JSON.stringify({ c: r.c, mine: r.c === (await page.evaluate(() => window.dugout.S.hc)), mo: r.mo, mq: r.mq, lo: r.lo, rcl: r.rcl, h: (r.h || []).slice(-2) })}`);
   });
   await step('loans: borrow a player, see him on the squad, make one of yours available', async () => {
     await page.evaluate(() => {
