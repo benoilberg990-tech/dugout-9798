@@ -343,6 +343,35 @@ export const MT = {
   N: { n: 'Normal', a: 1, c: 1, d: 'Normal: no change.' },
   A: { n: 'Attacking', a: 1.2, c: 1.25, d: 'Attacking: you score more and concede more.' }
 };
+// Training focus for your squad (S.tf, missing = B; season.js develop). A focus makes its
+// attributes grow by up (and fall more slowly) and the rest by just enough less that the growth
+// of all a player's attributes adds up as before. Fitness also slows the age decline of pace and
+// stamina (dec) and speeds recovery between matches (rec); Youth speeds players of 21 or under
+// (young) and slows the gains of those 24 to 28 (prime). AI clubs train Balanced.
+export const TRN = {
+  up: 1.4,
+  B: { n: 'Balanced', d: 'Every attribute in proportion.' },
+  F: {
+    n: 'Fitness',
+    at: [A.pac, A.sta, A.str],
+    dec: 0.85,
+    rec: 1.1,
+    d: 'Pace, stamina and strength; older legs last longer and players recover a little faster between matches.'
+  },
+  A: {
+    n: 'Attacking',
+    at: [A.sho, A.otb, A.dri, A.fla, A.cre],
+    d: 'Shooting, off the ball, dribbling, flair and creativity.'
+  },
+  D: { n: 'Defending', at: [A.tac, A.pos, A.hea], d: 'Tackling, positioning and heading.' },
+  Y: {
+    n: 'Youth',
+    young: 1.04,
+    prime: 0.7,
+    old: 1.05,
+    d: 'Players of 21 or under develop faster; the rest improve less, or decline a little faster.'
+  }
+};
 // Team instructions (c.ins {p, t, w}, each L/N/H; missing = N): pressing, tempo and width.
 // a multiplies the side's own scoring, c the other side's, t how fast its players tire.
 // Width also turns on the side's wide players against its central ones (wideQ in match.js).

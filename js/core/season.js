@@ -1,5 +1,23 @@
 import { awardLines, seasonRecord, tally, trimTally } from './history.js';
-import { A, AT, BG, DIV, DM, END, FIXED, GKONLY, LW, PRICE, PZ, REP, START, theDiv, TV, W } from './data.js';
+import {
+  A,
+  AT,
+  BG,
+  DIV,
+  DM,
+  END,
+  FIXED,
+  GKONLY,
+  LW,
+  PRICE,
+  PZ,
+  REP,
+  START,
+  theDiv,
+  TRN,
+  TV,
+  W
+} from './data.js';
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poOf, poWeek, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
@@ -721,15 +739,19 @@ export const DEV = { games: 15, pt: 1.15 };
 export const DEVW = [14, 24, 34];
 // ag: his age at the coming summer, when the yearly step used to come, so the in-season
 // quarters follow the same age curve.
+// The training focus a player works under: yours for your squad, Balanced everywhere else.
+export const focusOf = p => (S.hc >= 0 && p.c === S.hc && TRN[S.tf] ? S.tf : 'B');
 export function develop(p, s = 1, ag = age(p)) {
   const q = sQ(p.c, 'co'),
-    r0 = p.r;
+    r0 = p.r,
+    T = TRN[focusOf(p)];
   let g;
   if (ag <= 23) {
     let k = ag <= 20 ? 0.3 + rnd() * 0.25 : 0.2 + rnd() * 0.25;
     // Playing time: 15 or more league games (in the season so far, pro rata) develops faster.
     const sf = S.wk >= 4 && S.wk <= LW ? (S.wk - 3) / (LW - 3) : 1;
     if (p.rn >= DEV.games * sf) k *= DEV.pt;
+    if (T.young && ag <= 21) k *= T.young;
     k = Math.min(0.95, k * coF(q));
     g = (p.pa - p.r) * (1 - (1 - k) ** s);
   } else {
@@ -743,14 +765,30 @@ export function develop(p, s = 1, ag = age(p)) {
           : ag <= 32
             ? [-0.6 * deF(q), 0.3]
             : [-1.1 * deF(q), 0.4];
-    g = m * s + gauss() * sd * Math.sqrt(s);
+    g = (T.prime ? m * (m > 0 ? T.prime : T.old) : m) * s + gauss() * sd * Math.sqrt(s);
   }
   g += (p.a[A.det] - 11) * 0.02 * s;
-  const w = W[p.p];
+  const w = W[p.p],
+    ok = i => !FIXED.includes(i) && !(GKONLY.includes(i) && p.p !== 'G'),
+    base = i => (w[i] > 0 ? 1.15 : 0.5);
+  // A focus: its attributes by TRN.up, the rest by ko, chosen so that his expected ability change
+  // (the attributes weighted for his position, W) is as under Balanced: the focus reshapes a
+  // player rather than making him better. Attributes his position doesn't weigh grow freely.
+  let ko = 1;
+  if (T.at) {
+    let all = 0,
+      foc = 0;
+    for (let i = 0; i < AT.length; i++)
+      if (ok(i)) {
+        all += base(i) * w[i];
+        if (T.at.includes(i)) foc += base(i) * w[i];
+      }
+    ko = all > foc ? Math.max(0.2, (all - TRN.up * foc) / (all - foc)) : 1;
+  }
   for (let i = 0; i < AT.length; i++) {
-    if (FIXED.includes(i) || (GKONLY.includes(i) && p.p !== 'G')) continue;
-    let d = g * (w[i] > 0 ? 1.15 : 0.5) * (0.5 + rnd());
-    if (ag >= 30 && (i === A.pac || i === A.sta)) d -= rnd() * 1.2 * s * deF(q);
+    if (!ok(i)) continue;
+    let d = g * base(i) * (T.at ? (T.at.includes(i) ? TRN.up : ko) : 1) * (0.5 + rnd());
+    if (ag >= 30 && (i === A.pac || i === A.sta)) d -= rnd() * 1.2 * s * deF(q) * (T.dec || 1);
     if (ag >= 32 && i === A.str) d -= rnd() * 0.6 * s * deF(q);
     const f = Math.floor(d);
     p.a[i] = clamp(p.a[i] + f + (rnd() < d - f ? 1 : 0), 1, 20);

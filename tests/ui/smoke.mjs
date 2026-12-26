@@ -722,6 +722,14 @@ try {
     await page.click('[data-v=finances]');
     assert.match(await page.textContent('#mn'), /since you took over/);
   });
+  await step('training focus on the Staff screen', async () => {
+    await page.click('[data-v=staff]');
+    await page.click('[data-a=trn][data-k=Y]');
+    assert.equal(await page.evaluate(() => window.dugout.S.tf), 'Y');
+    assert.match(await page.textContent('.trn'), /21 or under/);
+    await page.click('[data-a=trn][data-k=B]');
+    assert.equal(await page.evaluate(() => window.dugout.S.tf), undefined);
+  });
   await step('team instructions on the Squad screen', async () => {
     await page.click('[data-v=squad]');
     await page.click('[data-a=ins][data-k=p][data-v=H]');
