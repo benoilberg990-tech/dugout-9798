@@ -215,8 +215,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     (`startRep`, `repSummer`, `hurt` when sacked, `oldRep` for older saves; `repWord`). The
     market: `lookWhy(c)` (considered within `MGR.look`; never the club that sacked you), `apply`
     (`S.ap`, answered a week later), offers as messages `act: {k: 'job', cid, exp}`, `accept`,
-    `decline`, `noMove` (not mid-week or with your season's matches still to play). Out of work,
-    clubs at your level come to you, smaller ones after `MGR.wide` weeks. No effect on results.
+    `decline`, `noMove` (not mid-week or with your season's matches still to play). Out of work
+    (`outWks()`, weeks played out of work, `S.uw`; never `wkAbs()` differences, which count a
+    summer as 8 weeks): clubs at your level come to you, smaller ones after `MGR.wide` weeks, the
+    smallest vacancy after twice that, and from `MGR.make` weeks with nothing open a struggling
+    club in your range sacks its manager to offer you the job (`makeRoom`); a last resort of
+    either kind at most once every `MGR.remake` weeks (`S.mk`). No effect on results.
   - `history.js` history: `seasonRecord` (from `review` at `END`, once a season) writes `S.hi`:
     each division's champions, runners-up, promoted (play-off winner marked) and relegated clubs,
     the cup finals, the awards (`HI`: player of the season, best average league rating at 20+
@@ -345,7 +349,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
   never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
-  `S.mg`, `S.vac`, `S.mrep`, `S.ap`, `S.sp`, `S.ue`, `S.ld`, `S.fs`: managers and your jobs (see
+  `S.mg`, `S.vac`, `S.mrep`, `S.ap`, `S.sp`, `S.ue`, `S.uw`, `S.mk`, `S.ld`, `S.fs`: managers and your jobs (see
   manager.js and jobs.js; missing in an older save, `migrate` adds them and tells the player once;
   a saved `S.over` career becomes out of work).
   `S.hi` past seasons (see history.js; missing = an older save, told once with `S.hin`), `S.cr`

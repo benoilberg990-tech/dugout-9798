@@ -35,7 +35,9 @@ export const MGR = {
   sack: 2, // reputation lost when sacked
   offer: 2, // weeks an offer stays open
   apN: 3, // applications at once
-  wide: 6 // weeks out of work before smaller clubs come in (twice that: the smallest will)
+  wide: 2, // weeks out of work before smaller clubs come in (twice that: the smallest vacancy will)
+  make: 5, // weeks out of work with no offer before a struggling club makes room for you
+  remake: 4 // ... and weeks before another does, if you turn it down
 };
 const YRS = 1997;
 // A name from the English pool, by seed (no rnd: the same world makes the same managers whether
@@ -246,14 +248,42 @@ export function noMove() {
   return '';
 }
 // Would club c consider you? ('' = yes.)
+// A club that sacked you (or that you walked out on) won't have you back within two seasons.
+function barred(c) {
+  const g = (S.sp || []).find(s => s.c === c.id && s.y1 != null && S.yr - s.y1 < 2 && s.why !== 'move');
+  return !g ? '' : g.why === 'sack' ? `${c.nm} sacked you.` : `You walked out on ${c.nm}.`;
+}
+// Out of work for a while with nothing on the table: the club in your range doing worst against
+// its standing (or, in pre-season, with the weakest manager for its size) sacks its manager and
+// calls you. Clubs out of your range come in only if none are in it.
+function makeRoom() {
+  const pick = (lo, hi) =>
+    S.cl
+      .filter(c => {
+        const m = mgOf(c.id);
+        return m && !barred(c) && c.rep >= lo && c.rep <= hi && wkAbs() - m.s >= MGR.grace / 2;
+      })
+      .map(c => {
+        const t = standings(c.d),
+          i = t.findIndex(x => x.id === c.id);
+        return [c, (S.wk >= 8 ? i + 1 - expOf(c, t) : 0) + c.rep - mgOf(c.id).rep];
+      })
+      .sort((a, b) => b[1] - a[1] || a[0].id - b[0].id)[0];
+  const hit = pick(S.mrep - 4, S.mrep + 1.5) || pick(1, S.mrep + 1.5) || pick(1, 20);
+  if (!hit) return;
+  const c = hit[0];
+  sackAI(c, mgOf(c.id), S.wk >= 8 ? 'after a poor run' : 'wanting a fresh start');
+  vacOf(c.id).ask = 1;
+  S.mk = outWks();
+  offer(c, `${c.nm} have just parted with their manager and want you to take over.`);
+}
 // any: whatever your reputation (a club taking a chance on you).
 export function lookWhy(c, any = false) {
   if (S.mrep == null) oldRep();
   if (c.id === S.hc) return "It's your club.";
   if (!vacOf(c.id)) return 'They have a manager.';
-  // A club that sacked you (or that you walked out on) won't have you back within two seasons.
-  const gone = (S.sp || []).find(s => s.c === c.id && s.y1 != null && S.yr - s.y1 < 2 && s.why !== 'move');
-  if (gone) return gone.why === 'sack' ? `${c.nm} sacked you.` : `You walked out on ${c.nm}.`;
+  const gone = barred(c);
+  if (gone) return gone;
   if (!any && S.mrep < c.rep - MGR.look) return `${c.nm} want a manager with a bigger name than yours.`;
   return '';
 }
@@ -310,8 +340,12 @@ function tidy() {
   for (const c of S.cl)
     if (c.id !== S.hc && !mgOf(c.id) && !vacOf(c.id)) newMgr(c.rep - 0.5 + spread(c.id), c.id);
 }
+// Weeks played out of work (S.uw, counted in mgWeek: the summer is not 52 weeks less a season's
+// 45); an older save out of work counts from S.ue. -1 = in a job.
+export const outWks = () => (S.hc < 0 && S.ue != null ? (S.uw ?? wkAbs() - S.ue) : -1);
 export function mgWeek() {
   if (!S.mg) return;
+  if (outWks() >= 0) S.uw = outWks() + 1;
   tidy();
   boards();
   for (const v of (S.vac || []).slice()) if (wkAbs() >= v.f && !offerOpen(v.c)) fill(v);
@@ -329,7 +363,7 @@ export function mgWeek() {
   }
   if (noMove() || S.wk > END) return;
   // Clubs that come to you: once for each vacancy.
-  const outW = S.hc < 0 && S.ue != null ? wkAbs() - S.ue : -1;
+  const outW = outWks();
   for (const v of S.vac || []) {
     if (v.ask || offerOpen(v.c)) continue;
     const c = club(v.c);
@@ -351,11 +385,14 @@ export function mgWeek() {
   ) {
     const v = (S.vac || [])
       .map(x => [x, club(x.c)])
-      .filter(([, c]) => !lookWhy(c, true))
+      .filter(([x, c]) => !x.ask && !lookWhy(c, true))
       .sort((a, b) => a[1].rep - b[1].rep || a[1].id - b[1].id)[0];
-    if (v) {
+    // A last resort (either kind) at most once every MGR.remake weeks.
+    const due = outW - (S.mk ?? -99) >= MGR.remake;
+    if (due && v) {
       v[0].ask = 1;
+      S.mk = outW;
       offer(v[1], `${v[1].nm} are willing to give you a chance.`);
-    }
+    } else if (due && outW >= MGR.make) makeRoom();
   }
 }

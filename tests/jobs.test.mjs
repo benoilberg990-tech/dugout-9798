@@ -12,7 +12,7 @@ import { startLoan } from '../js/core/loan.js';
 import { kBase, mine } from '../js/core/knowledge.js';
 import { OUT, inGame, out, resign, sackMe, takeOver } from '../js/core/jobs.js';
 import { rnd } from '../js/core/rng.js';
-import { MGR, accept, apply, lookWhy, mgName, mgOf, open, vacOf } from '../js/core/manager.js';
+import { MGR, accept, apply, decline, lookWhy, mgName, mgOf, open, vacOf } from '../js/core/manager.js';
 import { migrate } from '../js/core/save.js';
 
 const clearBids = () => {
@@ -211,11 +211,11 @@ test('sacked: your name suffers, and out of work an offer comes', () => {
   assert.equal(S.mrep, +Math.max(1, r0 - MGR.sack).toFixed(1));
   assert.ok(vacOf(cid));
   let w = 0;
-  while (!S.msg.some(m => m.act && m.act.k === 'job') && w < 26) {
+  while (!S.msg.some(m => m.act && m.act.k === 'job') && w < MGR.make + 1) {
     step();
     w++;
   }
-  assert.ok(w < 26, `an offer within ${w} weeks`);
+  assert.ok(w <= MGR.make, `an offer within ${w} weeks`);
   const m = S.msg.find(x => x.act && x.act.k === 'job');
   assert.equal(accept(m), '');
   assert.ok(!out() && S.hc === m.act.cid);
@@ -252,4 +252,35 @@ test('the club that sacked you will not have you back', () => {
   assert.ok(vacOf(cid));
   assert.match(lookWhy(club(cid)), /sacked you/);
   assert.match(apply(cid), /sacked you/);
+});
+
+test('out of work with no jobs open: a struggling club makes room by week MGR.make', () => {
+  toWeek(16);
+  sackMe('Test.');
+  // Every other vacancy filled, so only the last resort can bring an offer.
+  const clear = () => {
+    S.vac = S.vac.filter(v => v.c === cid);
+    for (const c of S.cl) if (c.id !== cid && !mgOf(c.id)) S.mg.find(m => m.c < 0).c = c.id;
+  };
+  let w = 0,
+    m = null;
+  while (!m && w < MGR.make + 1) {
+    clear();
+    step();
+    w++;
+    m = S.msg.find(x => x.act && x.act.k === 'job' && !x.act.done);
+  }
+  assert.ok(m, `an offer within ${w} weeks`);
+  assert.ok(w <= MGR.make, `week ${w}`);
+  assert.notEqual(m.act.cid, cid, 'not the club that sacked you');
+  assert.ok(vacOf(m.act.cid), 'the job is open');
+  decline(m);
+  // Turned down: the next club makes room no sooner than MGR.remake weeks later.
+  let n = 0;
+  while (!S.msg.some(x => x.act && x.act.k === 'job' && !x.act.done) && n < MGR.remake + 2) {
+    clear();
+    step();
+    n++;
+  }
+  assert.ok(n >= MGR.remake - 1 && n <= MGR.remake + 1, `${n} weeks`);
 });

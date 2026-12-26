@@ -1,7 +1,7 @@
 // Jobs: your reputation, offers waiting, your applications, every vacancy and the managers of
 // your division (manager.js, jobs.js).
 import { DIV } from '../../core/data.js';
-import { MGR, lookWhy, mgName, mgOf, noMove, repWord, vacOf } from '../../core/manager.js';
+import { MGR, lookWhy, outWks, mgName, mgOf, noMove, repWord, vacOf } from '../../core/manager.js';
 import { out } from '../../core/jobs.js';
 import { standings } from '../../core/match.js';
 import { club, me, myD, wkAbs } from '../../core/model.js';
@@ -24,7 +24,7 @@ export function vJobs() {
     vac = (S.vac || []).map(v => club(v.c)).sort((a, b) => a.d - b.d || b.rep - a.rep),
     nm = noMove(),
     d = myD(),
-    outW = out() ? wkAbs() - S.ue : 0;
+    outW = Math.max(0, outWks());
   const head = `<p>Your reputation as a manager: <b class="v">${repWord(r)}</b> <span class="mut">(${r.toFixed(1)} of 20)</span>. It comes from the level of club you manage and what you win there, and drops when you're sacked.${out() ? ` You have been out of work since ${dOf(S.ue)} (${outW} week${outW === 1 ? '' : 's'}).` : ''}</p>${nm ? `<p class="note">${esc(nm)}</p>` : ''}`;
   const offH = offers.length
     ? `<h3>Offers</h3>${offers

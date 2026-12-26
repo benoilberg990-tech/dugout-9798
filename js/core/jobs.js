@@ -58,6 +58,8 @@ export function sackMe(text, why = 'sack') {
   S.ld = c.d;
   S.hc = OUT;
   S.ue = wkAbs();
+  S.uw = 0; // weeks out of work (manager.js outWks)
+  delete S.mk;
   delete S.over;
   S.st = null;
   S.sc = [];
@@ -91,6 +93,8 @@ export function takeOver(cid, how = 'move') {
   S.vac = (S.vac || []).filter(v => v.c !== cid);
   S.hc = cid;
   delete S.ue;
+  delete S.uw;
+  delete S.mk;
   const c = me();
   initStaff();
   S.f = blankF();
