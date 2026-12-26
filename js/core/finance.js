@@ -5,6 +5,7 @@ import { DAY, END, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
 import { bonusBill } from './contract.js';
 import { euEntry } from './europe.js';
+import { frCash } from './friendly.js';
 import { bill, comm, me, msg, od, runC, scoutW, staffW, wkAbs } from './model.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
@@ -276,6 +277,7 @@ export function fcast() {
   b += (21 - pos) * PZ[c.d];
   if (c.sp && c.sp.k === 't' && pos <= S.tgt) b += c.sp.b;
   b += euEntry(c.id); // a European place, once it is settled
+  b += frCash(); // pre-season friendlies still to play
   for (let i = summerWks(S.yr); i > 0; i--) wk(false, false);
   return Math.round(b);
 }

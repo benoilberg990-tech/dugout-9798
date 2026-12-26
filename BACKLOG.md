@@ -156,6 +156,10 @@ change the golden test on purpose (see CLAUDE.md).
 - ~~4-3-3 slightly better than 4-4-2 at almost every strength gap.~~ Done: x1.07 scored (was
   x1.1), x1.08 conceded. Measured expected points against 4-4-2: +0.024 a game between equal
   sides before, -0.003 now; it still helps a stronger side, as 4-2-4 does.
+- ~~Pre-season friendlies.~~ Done: up to three, on the Fixtures screen (a smaller club at home,
+  a bigger one away for a fee, a tour abroad at a cost); settling, knowledge, a little morale.
+  Left for later: AI clubs playing friendlies among themselves, and any match sharpness (the
+  engine has none, so a friendly tires but brings no fitness of its own).
 
 ## Engine and upkeep (to review in a future version)
 

@@ -150,6 +150,18 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     silence and he goes. `S.rq`, `S.pw` (missing = none). A bid you turn down (`bidReject` in
     market.js: rejected, lapsed, or they walk away) from a higher division or `RISE.rep` more
     reputation that he'd join (`willing`) costs `RISE.bid` morale (`mx` 'bid').
+  - `friendly.js` pre-season friendlies (`FR` in data.js), yours only: arranged on the Fixtures
+    screen for the Saturdays of weeks `FR.wks` (`frOffers` from `hsh`: a smaller club at home, a
+    bigger one away, a background league's club on tour; `arrange`, `callOff`, `frWhy`), played in
+    `restG` (`frG`, yields at half-time like any of your matches) through `playG` with `cup.fr`:
+    no table, stats, ratings, records, bans, bonuses or other money there (`fr` branch). Money in
+    `frG`: your gate at home (`FR.crowd` of a league crowd), the bigger club's fee (`FR.fee`, they
+    pay it), the tour's cost (`FR.tour`), booked `S.f.fr`/`S.f.frt`; `frCash` for `fcast`. Each one
+    a new signing plays takes 1/`FR.settle` off his settling (`p.sf`, `settle` in model.js);
+    `FR.mo` morale ('fr') for whoever played; `seen` as in any match. `upNext` gives `k: 'f'`, the
+    commentary record `k: 'f'`, `nm` 'Friendly'. No `rnd` until one is played, so the golden run
+    (none arranged) is unchanged. friendly.js is imported by finance.js, so mind import order in
+    app.js (a new import first there once broke the browser load with a cycle).
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. Loan fees (`loanFee`, `LOAN.fee` of his value, none at 21 or under) and an
@@ -253,7 +265,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     nowhere, `complete`), `noLoan` and `moWeek` skip them. Transfers from abroad (`ABR`, data.js;
     `abroad(p)` in model.js): `ask` adds `ABR.prem`, `demand` `ABR.wage` (not the background
     leagues), `priceWhy` says so; `noDeal` keeps `ABR.keep` in a foreign squad, and `bgWeek` tops it
-    up with youngsters; a new arrival settles in by Adaptability as before (`settle`). AI clubs:
+    up with youngsters; a new arrival settles in by Adaptability as before (`settle`; friendlies
+    speed it, friendly.js). AI clubs:
     Premier only, `ABR.ai` a season between them (`S.abr {yr, n}`, `abN()`, missing = none). Each summer `euSummer` gives a nation a new champion with chance `EU.new` (the old
     club's players are removed, never free agents) or, in an older save, creates the clubs.
     History: `S.hi[].cu.e` (`wf`/`rf` mark a foreign winner or runner-up), `e` in the roll of
@@ -412,7 +425,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   none), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
   limit `od` steps down through the season), `rl` week of its last wage release (AI only).
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
-  in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes, `po` play-off gates and prize, `sco` scouting may be
+  in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes, `po` play-off gates and prize, `sco` scouting, `fr`/`frt` friendlies' takings and tour costs may be
   missing in older saves),
   `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
   `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
@@ -451,6 +464,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   entrants}`, ties `{h: home in the first leg, a, r: [{h, hg, ag, et, pen, wk, g}], w}` (missing =
   an older save, until its summer); `S.f.eu` its gates and prizes. `S.cw` the Cup Winners' Cup, the
   same shape (missing = an older save, until its summer).
+  `S.fr` this season's friendlies `{yr, g: [{w, k: h/a/t, o, r: [hg, ag] once played}]}` (missing = none;
+  dropped on a new job); `p.sf` friendlies he played this season (cleared each summer).
   `S.ui` screen state (not part of the golden hash).
 
 ## Working style

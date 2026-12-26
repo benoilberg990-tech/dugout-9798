@@ -1436,3 +1436,23 @@ label.chk input {
   align-items: center;
   flex-wrap: wrap;
 }
+/* Pre-season friendlies on the Fixtures screen: one row a Saturday, the offers as buttons. */
+.frw {
+  margin-bottom: 10px;
+}
+.frw p {
+  margin: 6px 0;
+}
+.frb .bt {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.15;
+  min-height: 44px;
+  padding: 6px 12px;
+  text-align: left;
+}
+.frb .bt small {
+  font-size: 13px;
+  font-weight: 400;
+}

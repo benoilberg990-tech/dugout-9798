@@ -87,6 +87,7 @@ function myResults(c) {
 // (the club's usual standard); the board start afresh with you.
 export function takeOver(cid, how = 'move') {
   if (S.hc >= 0) leave(how);
+  delete S.fr; // friendlies were arranged for the old club
   // Its manager (if it had one) is out of work, and the vacancy is filled: by you.
   const m = mgOf(cid);
   if (m) m.c = -1;

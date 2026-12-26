@@ -1,13 +1,14 @@
 import { CUP, KEYS, fin, midweek, on, rnOf, tieWeek, venue, wkOf } from '../../core/cup.js';
-import { BG, DIV, theDiv } from '../../core/data.js';
+import { BG, DIV, FR, theDiv } from '../../core/data.js';
 import { bgTable, LGS } from '../../core/bg.js';
 import { PO, poOn } from '../../core/playoff.js';
 import { standings } from '../../core/match.js';
 import { cmOf } from '../../core/commentary.js';
 import { club, divs, me, myD } from '../../core/model.js';
 import { S } from '../../core/state.js';
-import { fmtD, now, wkDate } from '../../core/util.js';
+import { fmtD, money, now, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
+import { KIND, frAt, frDiv, frEst, frOffers, frWhy, sides } from '../../core/friendly.js';
 import { vHistory } from './history.js';
 import { vStats } from './stats.js';
 import { CO, EKEYS, aggOf, euOn, euRn, euWk, natName, stOf } from '../../core/europe.js';
@@ -137,6 +138,31 @@ export function vTable() {
 // A button to read your match's commentary, while it is kept (this season).
 const cmLink = id =>
   id && cmOf(id) ? ` <button class="lk cml" data-a="cmv" data-c="${esc(id)}">Commentary</button>` : '';
+// Arranging pre-season friendlies (friendly.js): each Saturday still to come, the one arranged
+// (with Call off) or the three offers.
+function friendlies() {
+  const ws = FR.wks.filter(w => !frWhy(w));
+  if (!ws.length) return '';
+  const what = (k, o) => {
+      const v = frEst(k, o);
+      return k === 'a' ? `fee ${money(v)}` : k === 't' ? `costs ${money(-v)}` : `gate about ${money(v)}`;
+    },
+    rows = ws
+      .map(w => {
+        const f = frAt(w),
+          d = fmtD(wkDate(S.yr, w));
+        if (f)
+          return `<div class="frw"><p><b>${d}</b>: ${esc(KIND[f.k].n)}, ${esc(club(f.o).nm)} <span class="small mut">${esc(frDiv(club(f.o)))}, ${what(f.k, f.o)}</span></p><div class="row"><button class="bt" data-a="frc" data-w="${w}">Call off</button></div></div>`;
+        return `<div class="frw"><p><b>${d}</b>: nothing arranged.</p><div class="row frb">${frOffers(w)
+          .map(
+            ([k, o]) =>
+              `<button class="bt" data-a="fra" data-w="${w}" data-k="${k}">${esc(club(o).nm)}<small>${esc(KIND[k].n)} · ${esc(frDiv(club(o)))} · ${what(k, o)}</small></button>`
+          )
+          .join('')}</div></div>`;
+      })
+      .join('');
+  return `<h2 class="hb">Pre-season friendlies</h2><div class="pad"><p class="small mut hlp">Up to three, one each Saturday before the season. Nothing counts: no table, stats or form. Players get a game (and a little morale), new signings from abroad settle in a third for each one they play, you learn about the other side's players, and players tire and can be injured as in any match. At home you keep the gate; a bigger club pays you to visit; a tour costs money but shows you a foreign club.</p>${rows}</div>`;
+}
 // Out of work: the latest results in the division you last managed in.
 function fixOut() {
   const d = myD(),
@@ -252,6 +278,21 @@ export function vFix() {
         }
       }
     }
+  // Pre-season friendlies, played and arranged.
+  for (const w of FR.wks) {
+    const f = frAt(w);
+    if (!f) continue;
+    const [h, a] = sides(f),
+      lab = `<span class="small mut cupl">Friendly${f.k === 't' ? ', on tour' : ''}</span>`;
+    let res = '';
+    if (f.r) {
+      const mf = f.r[h === S.hc ? 0 : 1],
+        of = f.r[h === S.hc ? 1 : 0],
+        kk = wdl(mf, of);
+      res = `<span class="${kk}">${kk} ${f.r[0]}-${f.r[1]}</span>${cmLink(`${S.yr}.${w}.${h}.${a}`)}`;
+    }
+    items.push({ t: wkDate(S.yr, w), o: `${esc(club(f.o).nm)} (${h === S.hc ? 'H' : 'A'})${lab}`, res });
+  }
   items.sort((x, y) => x.t - y.t);
   const nxt = items.findIndex(x => x.t > now()),
     rows = items
@@ -261,5 +302,5 @@ export function vFix() {
       )
       .join('');
   const lat = lr >= 0 ? S.res[c.d][lr] : [];
-  return `<div class="cols" style="padding:0"><div><h2 class="hb">Your fixtures</h2><div class="pad"><table><thead><tr><th>Date</th><th>Opponent</th><th class="n">Result</th></tr></thead><tbody>${rows}</tbody></table></div></div><div><h2 class="hb">${lat.length ? 'Latest results' : 'Results'}</h2><div class="pad">${lat.length ? `<table><tbody>${lat.map(([h, a, hg, ag]) => `<tr class="${h === S.hc || a === S.hc ? 'me' : ''}"><td>${esc(club(h).nm)}</td><td class="n v">${hg}-${ag}</td><td>${esc(club(a).nm)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">No matches played yet.</p>'}</div></div></div>`;
+  return `${friendlies()}<div class="cols" style="padding:0"><div><h2 class="hb">Your fixtures</h2><div class="pad"><table><thead><tr><th>Date</th><th>Opponent</th><th class="n">Result</th></tr></thead><tbody>${rows}</tbody></table></div></div><div><h2 class="hb">${lat.length ? 'Latest results' : 'Results'}</h2><div class="pad">${lat.length ? `<table><tbody>${lat.map(([h, a, hg, ag]) => `<tr class="${h === S.hc || a === S.hc ? 'me' : ''}"><td>${esc(club(h).nm)}</td><td class="n v">${hg}-${ag}</td><td>${esc(club(a).nm)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">No matches played yet.</p>'}</div></div></div>`;
 }
