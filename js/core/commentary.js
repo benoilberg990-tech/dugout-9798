@@ -112,7 +112,7 @@ export function lines(e) {
   say(
     0,
     "0'",
-    pick((e.k === 'p' && e.nm === 'Play-off final') || e.nm === 'European Cup final' ? 'koN' : 'ko', 0)
+    pick(/\sfinal$/.test(e.nm || '') ? 'koN' : 'ko', 0) // every final is at a neutral ground
       .replace('{H}', H)
       .replace('{A}', A),
     'x'

@@ -96,7 +96,7 @@ import {
 } from './finance.js';
 
 // Your next match, the one the next advance() plays: a midweek cup tie, a league match or a
-// play-off. { k: c/l/p, h, a (h null for a neutral ground: a play-off final), t date, lab }, or
+// play-off. { k: c/l/p, h, a (null at a neutral ground: a final), o the opponent, t date, lab }, or
 // null when the next step has no match of yours.
 export function upNext() {
   if (S.over || S.hc < 0 || (S.wk >= END && !S.hw)) return null;
@@ -106,8 +106,16 @@ export function upNext() {
     if (en && en.wk === w) return { k: 'e', h: en.h, a: en.a, o: en.o, t: midweek(w), lab: en.lab };
     const cn = myNext();
     if (cn && cn.wk === w) {
-      const [h, a] = venue(cn.t);
-      return { k: 'c', h, a, t: midweek(w), lab: `${CUP[cn.k].n}, ${cn.i === fin() ? 'final' : rnOf(cn.i)}` };
+      const [h, a] = venue(cn.t),
+        f = cn.i === fin(); // a final: at a neutral ground
+      return {
+        k: 'c',
+        h: f ? null : h,
+        a: f ? null : a,
+        o: h === S.hc ? a : h,
+        t: midweek(w),
+        lab: `${CUP[cn.k].n}, ${f ? 'final' : rnOf(cn.i)}`
+      };
     }
   }
   const rd = w - 4,
@@ -338,11 +346,12 @@ const upOf = (d, t) => {
   return w != null ? [...t.slice(0, 2), club(w)] : t.slice(0, 3);
 };
 // Did you meet the board's target? Promotion always counts when promotion was the target.
-// Your honours this season, for your reputation: a title, promotion, a cup, the European Cup.
+// Your honours this season, for your reputation: a title, promotion, a cup, a European cup.
 function honPts(c, pos, pro) {
   let n = pos === 1 ? [2, 1.5, 1][c.d] || 1 : pro ? 1.5 : 0;
   if (S.cup) for (const k of ['l', 'c']) if (S.cup[k] && S.cup[k].rd[fin()]?.[0]?.w === S.hc) n += 1;
   if (S.eu && S.eu.yr === S.yr && S.eu.w === S.hc) n += 2;
+  if (S.cw && S.cw.yr === S.yr && S.cw.w === S.hc) n += 1.5;
   return n;
 }
 const metT = (pos, pro) => pos <= S.tgt || (pro && S.tgt <= 3);
