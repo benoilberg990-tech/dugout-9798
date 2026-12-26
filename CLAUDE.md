@@ -132,6 +132,15 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `gettable`, `topDown`, the screens' wage figures) use `budB()`: `bill()` plus `bonusW()`, the
     bonuses your players expect a week; `bill()` itself, and so the weekly wages, leave them out. `complete` drops `ab`, `gb` and `rcl`, so AI-to-AI
     deals stay plain; none of it uses `rnd` unless one of your players has a clause.
+  - `ambition.js` yours only (`RISE`, `STA` in data.js). Rises (`riseWeek`, `riseDue`,
+    `answerRise` give/talk/refuse): a regular (`key`) with more than a year left whose demand is
+    `RISE.gap` times his wage asks, once a season (`p.ry`), `RISE.n` asks in `RISE.per` weeks, a
+    week's chance from `hsh`; silence after `RISE.exp` weeks is a no (morale, `p.rw` wait). Staff
+    (`poachWeek`, `answerPoach` match/go): at most once every `STA.every` weeks, a club `STA.up`
+    reputation bigger whose `reach` covers him offers one of your staff of quality `STA.min`+;
+    silence and he goes. `S.rq`, `S.pw` (missing = none). A bid you turn down (`bidReject` in
+    market.js: rejected, lapsed, or they walk away) from a higher division or `RISE.rep` more
+    reputation that he'd join (`willing`) costs `RISE.bid` morale (`mx` 'bid').
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. Loan fees (`loanFee`, `LOAN.fee` of his value, none at 21 or under) and an
@@ -165,7 +174,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `assist` before each of your matches raises what you know of the opponent to `asK(q)`,
     `asReport` his danger man and suggested mentality for the Match day screen), candidates (`S.sm`,
     a new one per post every `SM.every` weeks), `hire` (refused above `reach(c)` = 11 + 0.5 x reputation, or over the
-    wage budget), `sack` (half the rest of the contract), `renew` (final year only),
+    wage budget), `sack` (half the rest of the contract), `renew` (final year only, at `renW`: `STA.per` more a
+    point of quality above 10; refused beyond your reach, `renWhy`), `poached` (no pay-off),
     `staffSummer` (contracts end, retirement at 65), `initStaff` (new careers, older saves).
     The rules live in `model.js`: `ROLES`, `sQ(cid, k)` (your staff, `STF.vac` for a vacant
     post, `aiQ` for AI clubs from reputation, `STF.free` for free agents), `sWage`, and the
@@ -357,7 +367,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `lo` loan `{f: his own club, s: start week, e: end week, ws: wage share the borrower pays}`
   (missing = not on loan; every loan ends by the summer), `la` you've made him available for
   loan, `fi` condition 30-100 for his next match (missing = 100), `mo` morale 1-20 (missing = 10), `mx` reason for its last big change (`REASON`), `mq`
-  weeks at Very low, `tq` week before which he won't ask to leave again (missing = none),
+  weeks at Very low, `tq` week before which he won't ask to leave again (missing = none), `ry` season he last asked
+  for a rise, `rw` week before which he won't ask again (ambition.js; missing = none),
   `pr` reputation: the ability the football world thinks he has, set at birth (`r`, or `r - REP.gem`
   for a hidden gem, about 1 in 100, `gemRoll`, also rolled each summer for overlooked players) and
   closing on `r` each development step (`repStep`, faster at bigger clubs and for regulars).

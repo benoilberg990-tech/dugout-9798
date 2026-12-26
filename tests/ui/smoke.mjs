@@ -599,9 +599,24 @@ try {
     });
     await page.click(`[data-a=pl][data-id="${ids[0]}"]`);
     assert.match(await page.textContent("#mn"), /Morale\s*Very low/);
-    await cont();
-    while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
-    await page.click('[data-v=inbox]');
+    // The requests come from the week's morale round, so the whole week has to be played: no bid
+    // left waiting (that stops the week), and a midweek cup tie stops it half-way (S.hw).
+    const rejectBids = async () => {
+      await page.click('[data-v=inbox]');
+      while (await page.locator('[data-a=brej]').count()) await page.locator('[data-a=brej]').first().click();
+    };
+    const asked = () =>
+      page.evaluate(ids => ids.every(pid => window.dugout.S.msg.some(m => m.act && m.act.k === 'treq' && m.act.pid === pid)), ids);
+    for (let i = 0; i < 3 && !(await asked()); i++) {
+      await rejectBids();
+      await cont();
+    }
+    await rejectBids();
+    const why = await page.evaluate(ids => {
+      const S = window.dugout.S;
+      return JSON.stringify({ wk: S.wk, hw: S.hw, ps: ids.map(id => S.pl.find(p => p.id === id)).map(p => p && { c: p.c === S.hc, mo: p.mo, mq: p.mq, tq: p.tq, ls: p.ls, lo: !!p.lo }) });
+    }, ids);
+    assert.ok(await asked(), `both asked to leave: ${why}`);
     for (const [k, id] of [['tlist', ids[0]], ['tref', ids[1]]]) {
       const mid = await page.evaluate(pid => window.dugout.S.msg.find(m => m.act && m.act.k === 'treq' && m.act.pid === pid).id, id);
       await page.click(`[data-a=msg][data-id="${mid}"]`);

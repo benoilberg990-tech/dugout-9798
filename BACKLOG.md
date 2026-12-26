@@ -68,7 +68,11 @@ change the golden test on purpose (see CLAUDE.md).
   built it widens it by about 0.4 (6.1 to 6.5, measured just after the fourth summer), a little
   more yo-yo risk for promoted clubs. Scouts and an assistant manager (an
   optional fourth post: a report on each opponent, their danger man and a suggested mentality)
-  since added. Left for later: staff who ask for rises or leave for bigger clubs.
+  since added. Staff who ask for rises or leave for bigger clubs since added: renewing costs more the better
+  the man (4% a point of quality above 10), he won't renew beyond your reach, and now and then a
+  bigger club makes one of your better staff an offer you match or lose him. Your underpaid regulars
+  ask for rises (give, talk or refuse), and a bid you turn down from a bigger club unsettles a player
+  who'd have gone.
 
 8. ~~**History, awards and records.**~~ Done: every season kept from now on (champions,
    promoted and relegated clubs, cup finals), the awards in each division (player of the

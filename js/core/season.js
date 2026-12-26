@@ -22,7 +22,7 @@ import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poOf, poWeek, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
 import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
-import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
+import { aiSurplus, aiWeek, bidReject, bidsForMe, listAt, overW, pending } from './market.js';
 import { clauses } from './contract.js';
 import { play, playG, setHT, standings } from './match.js';
 import {
@@ -60,6 +60,7 @@ import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardSummer } from './cards.js';
 import { moWeek } from './morale.js';
+import { poachWeek, riseWeek } from './ambition.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
 import { inGame, sackMe } from './jobs.js';
@@ -268,7 +269,7 @@ function* restG() {
   scoutWeek();
   for (const c of S.cl) weekly(c, mw);
   for (const m of S.msg)
-    if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The bid has lapsed.';
+    if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) bidReject(m, 'The bid has lapsed.');
   aiWeek(mw || S.wk > LW); // play-off weeks: the in-season market, not the summer's
   loanWeek();
   mgWeek();
@@ -276,6 +277,8 @@ function* restG() {
     // Yours alone: bids for your players, the board and your contracts (none out of work).
     bidsForMe();
     clauses();
+    riseWeek();
+    poachWeek();
     humanChecks();
   }
   if (S.wk === LW) startPo();

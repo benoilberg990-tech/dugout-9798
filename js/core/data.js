@@ -1634,6 +1634,18 @@ export const EU = {
 // champions; the holders if not already in. No club plays in both. It shares the European Cup's
 // weeks from its second round on (wk: first round, quarter-finals, semi-finals over two legs, the
 // final in wk[6]), which keeps it clear of the domestic cups. Money as for the European Cup.
+// RISE: your players asking for a rise (ambition.js). A regular (key) with more than a year left
+// asks when his demand is gap times his wage or more: once a season, n asks in any per weeks across
+// the squad, ch a week each. You answer within exp weeks (silence is a no); a no costs refuse
+// morale and he waits wait weeks. A bid you reject from a club rep bigger (or a higher division)
+// that he'd join costs bid morale.
+export const RISE = { gap: 1.25, n: 2, per: 4, ch: 0.3, exp: 3, refuse: 2, wait: 13, bid: 2, rep: 3 };
+// STA: your staff's ambition (ambition.js). Renewing costs per more a point of quality above 10,
+// and a man beyond your club's reach won't renew. Poaching: at most once every every weeks, with
+// chance ch a week, a club up reputation bigger approaches one of your staff of quality min or
+// more with offer times his renewal wage; you match it (and he signs for three years) or he goes,
+// within exp weeks.
+export const STA = { per: 0.04, every: 13, ch: 0.1, min: 12, up: 2, offer: 1.2, exp: 2 };
 // ABR: transfers from abroad (the European cups' foreign clubs, isEu). Their clubs charge prem
 // more than the asking price, and a player asks wage more to move to England; neither applies
 // to the background leagues. A foreign club keeps at least keep players. AI clubs in the

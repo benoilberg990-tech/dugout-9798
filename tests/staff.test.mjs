@@ -7,7 +7,7 @@ import { genWorld, addYouth } from '../js/core/world.js';
 import { startCareer, develop } from '../js/core/season.js';
 import { AIR, ROLES, STF, aiQ, bill, me, sQ, sWage, scoutW, squad, staffW } from '../js/core/model.js';
 import { heal, risk } from '../js/core/injury.js';
-import { SM, finalYear, reach, hire, initStaff, payOff, renew, sack, staffSummer } from '../js/core/staff.js';
+import { SM, finalYear, reach, hire, initStaff, payOff, renW, renew, sack, staffSummer } from '../js/core/staff.js';
 import { migrate } from '../js/core/save.js';
 import { age } from '../js/core/util.js';
 const reseed = n => (S.rs = n);
@@ -158,10 +158,13 @@ test('sacking pays half the rest of the contract; renewal only in the final year
   assert.match(renew('co', 1), /more than a year/);
   y.ce = S.yr + 1;
   assert.ok(finalYear(y));
-  y.q = 12;
+  // Within your reach (beyond it he won't renew: ambition.test.mjs), at renW.
+  y.q = Math.min(12, Math.floor(reach(me())));
+  me().wb = 1e7;
   assert.equal(renew('co', 2), '');
   assert.equal(y.ce, S.yr + 3);
-  assert.equal(y.w, sWage(12));
+  assert.equal(y.w, renW(y));
+  assert.ok(y.w >= sWage(y.q));
 });
 
 test('the summer: a contract ends, one retires, a final-year warning and a new market', () => {

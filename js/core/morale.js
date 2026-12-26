@@ -41,7 +41,9 @@ export const REASON = {
   talks: 'contract talks broke down',
   new: 'a new signing',
   req: 'you turned down his transfer request',
-  go: 'his transfer request was granted'
+  go: 'his transfer request was granted',
+  rise: 'you refused him a rise',
+  bid: 'a move to a bigger club was turned down'
 };
 // Move a player's morale by d; big changes (0.8 or more) become the reason shown.
 export function push(p, d, why) {
