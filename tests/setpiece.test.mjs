@@ -7,7 +7,7 @@ import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { squad } from '../js/core/model.js';
 import { complete } from '../js/core/market.js';
-import { TAKE, bestTaker, penP } from '../js/core/match.js';
+import { TAKE, bestTaker, penP, play } from '../js/core/match.js';
 import { lineup } from '../js/core/team.js';
 
 genWorld(5);
@@ -49,12 +49,30 @@ test('corner goals are headers; penalties and free kicks are not', () => {
 });
 
 test('your penalty taker takes them while he is on the pitch', () => {
-  const mine = evs.filter(
-    ([e, x]) => (x[1] === 'pm' || (x[1] === 'g' && x[7] === 'p')) && x[2] === mySide(e)
-  );
-  assert.ok(mine.length > 0, 'some penalties for you');
-  const byHim = mine.filter(([, x]) => x[3] === poor.id).length;
-  assert.ok(byHim >= mine.length * 0.8, `${byHim} of ${mine.length} by your choice`);
+  // A season gives too few penalties to judge, so play your club 150 times more, fresh each time.
+  const opp = S.cl.find(c => c.d === 0 && c.id !== S.hc).id;
+  S.tk = { p: poor.id };
+  let all = 0,
+    his = 0;
+  for (let i = 0; i < 150; i++) {
+    for (const p of [...squad(S.hc), ...squad(opp)]) {
+      delete p.iw;
+      delete p.sb;
+      delete p.fi;
+    }
+    const h = i % 2 ? S.hc : opp,
+      a = i % 2 ? opp : S.hc;
+    play(h, a, 0, 0, { f: 1 });
+    // Every replay has the same id (year, week, clubs), so its record replaces the last.
+    const e = S.cm.find(x => x.id === `${S.yr}.${S.wk}.${h}.${a}`);
+    for (const x of e.ev)
+      if ((x[1] === 'pm' || (x[1] === 'g' && x[7] === 'p')) && x[2] === mySide(e)) {
+        all++;
+        if (x[3] === poor.id) his++;
+      }
+  }
+  assert.ok(all > 10, `${all} penalties for you`);
+  assert.ok(his >= all * 0.9, `${his} of ${all} by your choice`);
 });
 
 test('a better taker against a poorer keeper scores more often; the edge matters only a little', () => {

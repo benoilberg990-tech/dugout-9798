@@ -343,6 +343,15 @@ export const MT = {
   N: { n: 'Normal', a: 1, c: 1, d: 'Normal: no change.' },
   A: { n: 'Attacking', a: 1.2, c: 1.25, d: 'Attacking: you score more and concede more.' }
 };
+// Team instructions (c.ins {p, t, w}, each L/N/H; missing = N): pressing, tempo and width.
+// a multiplies the side's own scoring, c the other side's, t how fast its players tire.
+// Width also turns on the side's wide players against its central ones (wideQ in match.js).
+export const INS = {
+  p: { n: 'Pressing', L: { a: 1, c: 1.04, t: 0.88 }, H: { a: 1, c: 0.95, t: 1.25 } },
+  t: { n: 'Tempo', L: { a: 0.94, c: 0.94, t: 0.95 }, H: { a: 1.06, c: 1.06, t: 1.06 } },
+  w: { n: 'Width', L: { a: 0.98, c: 0.98, t: 1 }, H: { a: 1.02, c: 1.02, t: 1 }, k: 0.02 }
+};
+export const INSL = { L: 'Low', N: 'Normal', H: 'High' };
 // Home advantage expressed as team rating: where 1.42e^(0.19g) = 1.08e^(-0.19g).
 export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;
 // Playing a player on the wrong side: a centre player out wide, a wide player in the centre,

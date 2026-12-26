@@ -23,6 +23,7 @@ import { endDate, loansOut, pct } from '../../core/loan.js';
 import { backOn } from '../../core/injury.js';
 import { mtOf } from '../../core/tactics.js';
 import { TAKE, bestTaker } from '../../core/match.js';
+import { insRows } from './ins.js';
 import { ab, bench, divAvg, effAt, fitOf, lineup, mySel, outOf, rowsOf, xi } from '../../core/team.js';
 import { age, money, ord } from '../../core/util.js';
 import { RC, band, condS, esc, stars } from '../dom.js';
@@ -102,7 +103,7 @@ export function vSquad() {
     )
     .join(
       ''
-    )}</div><p class="small mut hlp" style="text-align:center;margin:6px 0 0">${MT[mt].d} Defending usually pays when you are clearly weaker, attacking when you are clearly stronger. Home advantage is worth about ${HOMEADV.toFixed(1)}.</p>${nx ? `<p class="sum small nxo"><span>Next: <b>${esc(nx.o.nm)}</b> (${nx.n ? 'neutral' : nx.h ? 'home' : 'away'})</span><span>Their rating <b class="v">${nx.s == null ? '?' : nx.s.toFixed(1)}</b></span><span>Yours <b class="v">${X.str.toFixed(1)}</b></span></p>` : ''}${pitch(X, avg, fm)}<p class="small mut hlp" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below. An amber ! means he can do a job there at a small cost, a red one that he's out of position; none in his own or a second position (DR/DC: right back, also centre back).</p>
+    )}</div><p class="small mut hlp" style="text-align:center;margin:6px 0 0">${MT[mt].d} Defending usually pays when you are clearly weaker, attacking when you are clearly stronger. Home advantage is worth about ${HOMEADV.toFixed(1)}.</p>${insRows(c.ins, 'ins')}${nx ? `<p class="sum small nxo"><span>Next: <b>${esc(nx.o.nm)}</b> (${nx.n ? 'neutral' : nx.h ? 'home' : 'away'})</span><span>Their rating <b class="v">${nx.s == null ? '?' : nx.s.toFixed(1)}</b></span><span>Yours <b class="v">${X.str.toFixed(1)}</b></span></p>` : ''}${pitch(X, avg, fm)}<p class="small mut hlp" style="text-align:center;margin:0">Shirts compare each player with the average ${DIV[c.d]} starter in his position: green above, yellow about level, red below. An amber ! means he can do a job there at a small cost, a red one that he's out of position; none in his own or a second position (DR/DC: right back, also centre back).</p>
 <p class="hint${sw ? ' on' : ''}" role="status">${sw ? 'Now tap where he should go, or tap him again to cancel.' : `Tap a shirt, then another shirt, a substitute or a player in the list to swap them.${man ? '' : ' The coach will stop picking for you.'}`}</p>
 ${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:4px 0 0">The coach's best eleven would rate ${best.str.toFixed(1)}.</p>` : ''}${off.length ? `<ul class="oop">${off.map(s => `<li><b>${esc(nm(s.p))}</b> (${posS(s.p)}) at ${esc(s.lab)}${fitOf(s.p, s) === 'x' ? ' (a second position)' : ''}: <b class="${gr[fitOf(s.p, s)] || 'mut'}">-${outOf(s.p, s).toFixed(1)}</b></li>`).join('')}</ul>` : ''}
 <h3 class="sub">Substitutes</h3><div class="bench">${Array.from({ length: BENCH }, (_, i) => {

@@ -109,6 +109,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     theirs, keeper against keeper; heading in each box for corners), zero on average in any
     division, so total goals are unchanged. Takers: yours `S.tk`, AI clubs `bestTaker` on the
     pitch; your penalty taker goes first in a shoot-out.
+    Team instructions (`INS` in data.js; `insOf`, `insMul`, `wideQ` in match.js): `c.ins`
+    `{p, t, w}` pressing, tempo and width, each L/N/H (missing = N). Each multiplies the side's
+    own scoring (`a`), the other side's (`c`) and how fast its players tire (`t`, in `fade` and
+    `tire`, the side's `o.tf`); width also turns on `wideQ`, its wide players against its central
+    ones. AI clubs choose per match (`chooseIns` in tactics.js: favourite high tempo, underdog low
+    tempo and low press, high press with the legs for it, width from `wideQ`); the assistant
+    suggests the same for you (`asReport`). Half-time can change them for the second half
+    (`{mt, subs, ins}`). `tests/ins.test.mjs` checks that no setting dominates.
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. Loan fees (`loanFee`, `LOAN.fee` of his value, none at 21 or under) and an

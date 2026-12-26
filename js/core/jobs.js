@@ -5,7 +5,7 @@
 // missing = the job you are in; missing list = an older save, which gains its current spell).
 import { END } from './data.js';
 import { endLoan } from './loan.js';
-import { bill, blankF, me, moved, msg, squad, wasMine, wkAbs } from './model.js';
+import { bill, blankF, club, me, moved, msg, squad, wasMine, wkAbs } from './model.js';
 import { setTarget } from './season.js';
 import { hurt, mgOf, open } from './manager.js';
 import { S } from './state.js';
@@ -95,6 +95,7 @@ export function takeOver(cid, how = 'move') {
   delete S.ue;
   delete S.uw;
   delete S.tk; // set-piece takers were the old club's
+  delete club(cid).ins; // and its team instructions the AI's
   delete S.mk;
   const c = me();
   initStaff();

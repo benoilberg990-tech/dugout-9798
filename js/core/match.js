@@ -1,4 +1,4 @@
-import { A, FM, MT, PRICE } from './data.js';
+import { A, FM, INS, MT, PRICE } from './data.js';
 import { FIT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm } from './model.js';
 import { clamp, gauss, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -240,11 +240,40 @@ function header(o, not) {
   for (let j = 0; j < cs.length; j++) if ((x -= ws[j]) <= 0) return cs[j].p;
   return cs.length ? cs[cs.length - 1].p : null;
 }
+// Team instructions (INS, data.js): a side's multipliers for its own scoring (a), the other
+// side's (c) and its tiredness (t). Width also turns on wideQ: how much better its wide players
+// (left or right, in midfield or attack, and wing-backs) are than its central midfielders and
+// forwards in their slots.
+export const insOf = c => ({ p: 'N', t: 'N', w: 'N', ...((c && c.ins) || {}) });
+export function wideQ(now) {
+  const of = f => {
+    const e = now.filter(s => s.p && f(s)).map(s => s.eff);
+    return e.length ? e.reduce((a, b) => a + b, 0) / e.length : null;
+  };
+  const w = of(s => /^(left|right)/.test(s.lab) && s.pos !== 'G' && (s.pos !== 'D' || /wing/.test(s.lab))),
+    c = of(s => (s.pos === 'M' || s.pos === 'F') && !/^(left|right)/.test(s.lab));
+  return w == null || c == null ? 0 : w - c;
+}
+export function insMul(ins, now) {
+  let a = 1,
+    c = 1,
+    t = 1;
+  for (const k of ['p', 't', 'w']) {
+    const v = INS[k][ins[k]];
+    if (!v) continue;
+    a *= v.a;
+    c *= v.c;
+    t *= v.t;
+  }
+  if (ins.w !== 'N') a *= 1 + (ins.w === 'H' ? 1 : -1) * clamp(INS.w.k * wideQ(now), -0.06, 0.06);
+  return { a, c, t };
+}
 function sideOf(cid, X) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
     subs = (cid === S.hc ? bench() : benchFor(cid, X)).filter(p => p && !p.iw && !p.sb && !inXI.has(p.id));
   return {
     cid,
+    ins: insOf(club(cid)),
     X,
     now: X.xi.slice(),
     subs,
@@ -259,9 +288,10 @@ function sideOf(cid, X) {
 // Rating of a side as it stands at minute t: its starting rating moved by the changes since
 // kick-off, less how far each man on the pitch has tired since he came on (s.on, 0 for a
 // starter; see FIT in model.js).
-const fade = (s, t) => (s.p ? (FIT.k * fiDrop(s.p) * Math.max(0, t - (s.on || 0))) / 90 : 0);
+const fade = (s, t, tf = 1) => (s.p ? (FIT.k * fiDrop(s.p) * tf * Math.max(0, t - (s.on || 0))) / 90 : 0);
 export const strNow = (o, t = 0) =>
-  o.X.str + (o.now.reduce((n, s) => n + s.eff - fade(s, t), 0) - o.X.xi.reduce((n, s) => n + s.eff, 0)) / 11;
+  o.X.str +
+  (o.now.reduce((n, s) => n + s.eff - fade(s, t, o.tf || 1), 0) - o.X.xi.reduce((n, s) => n + s.eff, 0)) / 11;
 // After the match, each man who played loses condition for his minutes on the pitch (L: 90, or 120
 // with extra time): from when he came on to when he went off (injured, substituted, sent off).
 function tire(sd, L) {
@@ -275,7 +305,7 @@ function tire(sd, L) {
       if (!p) continue;
       const mins = Math.max(0, (off.get(p.id) ?? L) - (s.on || 0));
       if (!mins) continue;
-      p.fi = Math.max(FIT.min, Math.round(fiOf(p) - (fiDrop(p) * mins) / 90));
+      p.fi = Math.max(FIT.min, Math.round(fiOf(p) - (fiDrop(p) * (o.tf || 1) * mins) / 90));
     }
   }
 }
@@ -368,6 +398,7 @@ export function* playG(h, a, rd, d, cup, os) {
     ev = [],
     rec = h === S.hc || a === S.hc,
     cm = [],
+    setTf = () => sd.forEach(o => (o.tf = insMul(o.ins, o.now).t)),
     st = [0, 0, 0, 0],
     kk = [];
   // Playing a side tells you more about its players.
@@ -389,7 +420,10 @@ export function* playG(h, a, rd, d, cup, os) {
     period = to => {
       if (to <= t) return;
       const mid = (t + to) / 2, // tiredness as at the middle of the period
-        [lh, la] = expGoals(strNow(sd[0], mid) - strNow(sd[1], mid), fh, fa, mh, ma, cup && cup.nu),
+        [lh0, la0] = expGoals(strNow(sd[0], mid) - strNow(sd[1], mid), fh, fa, mh, ma, cup && cup.nu),
+        [ih, ia] = sd.map(o => insMul(o.ins, o.now)),
+        lh = Math.min(4.5, lh0 * ih.a * ia.c),
+        la = Math.min(4.5, la0 * ia.a * ih.c),
         k = (to - t) / 90,
         op = 1 - SP.pen - SP.fk - SP.co,
         gh = pois(lh * k * op),
@@ -498,6 +532,7 @@ export function* playG(h, a, rd, d, cup, os) {
   }
   let et = false,
     pen = null;
+  setTf();
   const step = ([m, k, i, c]) => {
     if (!sd[k].now[i].p) return; // sent off, or injured with no substitute
     period(m);
@@ -517,9 +552,14 @@ export function* playG(h, a, rd, d, cup, os) {
       ...htSheet(sd, me0, me0 ? ag : hg, me0 ? hg : ag, cm, sc),
       subs: o.subs.map(p => p.id),
       left: 3 - o.used,
-      mt: me0 ? ma : mh
+      mt: me0 ? ma : mh,
+      ins: { ...o.ins }
     };
     if (ch) {
+      if (ch.ins) {
+        o.ins = insOf({ ins: ch.ins });
+        setTf();
+      }
       if (MT[ch.mt]) {
         if (me0) ma = ch.mt;
         else mh = ch.mt;
