@@ -348,7 +348,7 @@ export const MT = {
 // CT.gpg a game by position. He values bonuses at CT.bv of what he expects; all extras are worth
 // at most CT.max of his demand. Release clauses rc: [multiple of his value, wage he gives up];
 // who triggers one: rcV, rcU, rcM, rcR, rcP, rcS, rcB (clauses in contract.js). Measured over a
-// season for a whole eleven: 1.5x took 14-43% (Division Two to the Premier), 2x 0-2%. A sell-on of so takes so x CT.soCut off the buying club's bid.
+// season for a whole eleven: 1.5x took 14-43% (Division Two to the Premier), 2x 0-2%, so it takes only 1% off his demand. A sell-on of so takes so x CT.soCut off the buying club's bid.
 export const CT = {
   mpw: 0.81,
   st: 0.85,
@@ -358,7 +358,7 @@ export const CT = {
   max: 0.5,
   rc: [
     [1.5, 0.1],
-    [2, 0.03]
+    [2, 0.01]
   ],
   rcV: 1.2,
   rcU: 0.2,
