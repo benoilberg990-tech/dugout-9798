@@ -1,4 +1,4 @@
-import { A, AT, BG, DM, FM, FWD, GKONLY, HOME, POS, REP, SC, W } from './data.js';
+import { A, AT, BG, DM, FM, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -21,7 +21,9 @@ export const moEff = p => (p.mo == null ? 0 : clamp((p.mo - 10) / 10, -1, 1) * M
 export const FIT = { d: 26, ds: 0.6, r: 3.5, rs: 0.2, k: 0.05, min: 30, warn: 85 };
 export const fiOf = p => p.fi ?? 100;
 export const fiDrop = p => FIT.d - FIT.ds * p.a[A.sta];
-export const fiRec = p => FIT.r + FIT.rs * p.a[A.sta];
+// Recovery a day; your squad's a tenth faster under the Fitness training focus (TRN).
+export const fiRec = p =>
+  (FIT.r + FIT.rs * p.a[A.sta]) * (S.tf === 'F' && S.hc >= 0 && p.c === S.hc ? TRN.F.rec : 1);
 export const fiEff = p => (p.fi == null ? 0 : (100 - p.fi) * FIT.k);
 export const moWord = mo =>
   mo >= 16 ? 'Superb' : mo >= 12.5 ? 'Good' : mo >= 8 ? 'Fine' : mo >= MOR.vlow ? 'Low' : 'Very low';

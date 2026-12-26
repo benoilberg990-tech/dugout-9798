@@ -339,7 +339,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   player's age at the coming summer; trends scale with `s`, random swings with its square root.
   Players 23 or under with 15+ league games so far, pro rata (`DEV`), develop 15% faster. `p.dv`
   is your player's ability change this season (the player screen's Training line; cleared each
-  summer, missing = none).
+  summer, missing = none). Training focus (`TRN` in data.js, `S.tf` B/F/A/D/Y, missing = B;
+  `focusOf(p)`, Staff screen): your squad's focus attributes grow by `TRN.up` and the rest by
+  less, so the position-weighted ability gained stays as under Balanced; Fitness also slows the
+  age decline of pace and stamina (`dec`) and speeds recovery (`rec` in `fiRec`); Youth speeds
+  players of 21 or under and slows everyone else. AI clubs train Balanced.
+  `tests/training.test.mjs` keeps each focus within 3% of Balanced.
 - Divisions: 0 Premier, 1 Division One, 2 Division Two, 20 clubs each (`DIV`; `theDiv(d)` in a
   sentence). Loop with `divs()` or `S.fx.length`, never `[0, 1]`. Money steps down by division:
   `TV`, `DM` (wages), `PRICE`, `PZ` (prize money a place), `runC`, `comm`, crowds. New careers

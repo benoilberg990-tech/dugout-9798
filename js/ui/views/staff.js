@@ -1,6 +1,6 @@
 // The Staff screen: your coach, physio and youth coach, your scouts and their assignments, and
 // the candidates for each post.
-import { BG, SC } from '../../core/data.js';
+import { BG, SC, TRN } from '../../core/data.js';
 import { LGS } from '../../core/bg.js';
 import { ROLES, STF, bill, me, scoutW } from '../../core/model.js';
 import { asOpts, asText } from '../../core/scout.js';
@@ -35,6 +35,18 @@ function scouts() {
     .join('');
   return `<section class="stf"><h3>Scouts <small>${sc.length} of ${n}</small></h3>${rows || '<p class="snm bad">No scouts</p><p class="small mut">Without a scout you only learn about other players by playing against them.</p>'}<p class="small mut hlp">A scout watching a division covers ${SC.perWk} clubs a week; one watching a player reports in one to three weeks, then goes back to his division. Use Scout this player on a player's screen.${S.bg ? ` Travel is free in England; ${LGS.map(lg => `${BG.lg[lg].nm} costs ${money(BG.lg[lg].travel)} a week`).join(', ')}.` : ''}</p>${cands('sc', full)}</section>`;
 }
+// The squad's training focus (TRN, S.tf): one button each, then what the chosen one does.
+function training() {
+  const f = TRN[S.tf] ? S.tf : 'B',
+    bs = Object.keys(TRN)
+      .filter(k => TRN[k].n)
+      .map(
+        k =>
+          `<button class="bt${k === f ? ' on' : ''}" data-a="trn" data-k="${k}" aria-pressed="${k === f}">${TRN[k].n}</button>`
+      )
+      .join('');
+  return `<section class="stf trn"><h3>Training focus</h3><div class="row trnb">${bs}</div><p class="small">${TRN[f].d}</p><p class="small mut hlp">A focus changes what your players work on, not how much they improve: what they gain in its attributes, they give up elsewhere. Youth helps the young at the expense of everyone else. Your coach's quality still decides how fast they develop. Other clubs train Balanced.</p></section>`;
+}
 export function vStaff() {
   const c = me(),
     st = S.st || {},
@@ -47,5 +59,5 @@ export function vStaff() {
         : `<p class="snm bad">Vacant</p><p class="small mut">${k === 'as' ? 'An extra post: without one there is no report on your opponents.' : `With nobody in post: ${esc(effText(k, STF.vac).toLowerCase())}`}</p>`
     }${cands(k, false)}</section>`;
   }).join('');
-  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut hlp">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${posts}${scouts()}</div>`;
+  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut hlp">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${training()}${posts}${scouts()}</div>`;
 }

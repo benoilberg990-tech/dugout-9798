@@ -608,6 +608,12 @@ document.addEventListener('click', e => {
       render();
       break;
     }
+    case 'trn':
+      if (b.dataset.k === 'B') delete S.tf;
+      else S.tf = b.dataset.k;
+      save();
+      render();
+      break;
     case 'ins': {
       const c = me(),
         v = { ...(c.ins || {}), [b.dataset.k]: b.dataset.v };

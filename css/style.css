@@ -1398,3 +1398,13 @@ label.chk input {
   min-height: 44px;
   padding: 4px 6px;
 }
+
+/* Training focus on the Staff screen. */
+.trnb {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.trnb .bt {
+  min-height: 44px;
+  min-width: 7.5em;
+}
