@@ -608,6 +608,20 @@ document.addEventListener('click', e => {
       render();
       break;
     }
+    case 'ins': {
+      const c = me(),
+        v = { ...(c.ins || {}), [b.dataset.k]: b.dataset.v };
+      for (const k of Object.keys(v)) if (v[k] === 'N') delete v[k];
+      if (Object.keys(v).length) c.ins = v;
+      else delete c.ins;
+      save();
+      render();
+      break;
+    }
+    case 'hti':
+      if (S.ui.htc) (S.ui.htc.ins ||= {})[b.dataset.k] = b.dataset.v;
+      render();
+      break;
     case 'htm':
       if (S.ui.htc) S.ui.htc.mt = b.dataset.m;
       render();
@@ -615,7 +629,7 @@ document.addEventListener('click', e => {
     case 'sh2': {
       const q = S.ui.mq;
       if (!q || !q.ht) break;
-      const c = S.ui.htc || { mt: q.ht.mt, subs: [] },
+      const c = S.ui.htc || { mt: q.ht.mt, subs: [], ins: q.ht.ins },
         offs = new Set(),
         ons = new Set(),
         subs = [];
@@ -626,7 +640,7 @@ document.addEventListener('click', e => {
           subs.push([off, on]);
         }
       const seen = new Set((S.cm || []).map(e => e.id)),
-        r = advance({ hc: { mt: c.mt, subs } });
+        r = advance({ hc: { mt: c.mt, subs, ins: c.ins } });
       S.ui.htc = null;
       q.ht = r.ht || null;
       for (const e of S.cm || []) if (!seen.has(e.id) && !q.ids.includes(e.id)) q.ids.push(e.id);

@@ -1,6 +1,7 @@
 // The match screen: a replay of your match from its commentary, CM style. Live after Continue
 // (S.ui.mq: the week's matches in order, the clock t and which one i), or read back later
 // (S.ui.mv: one match's id). Speed S.ui.msp: 'n' Normal (about 30 seconds) or 'q' Quick.
+import { insRows } from './ins.js';
 import { MT } from '../../core/data.js';
 import { byId, club, fiOf, moWord, nm, posS } from '../../core/model.js';
 import { S } from '../../core/state.js';
@@ -91,7 +92,7 @@ function htSheet(h) {
   return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th class="n">Cond</th><th>First half</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut hlp">Ratings are for the first half only: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. Cond is his condition now: everyone tires through a match, the less Stamina the faster, and a substitute comes on fresh. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th class="n">Cond</th><th>Morale</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut hlp">Form: his last five match ratings.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
 }
 export function htPanel(h) {
-  const c = S.ui.htc || (S.ui.htc = { mt: h.mt, subs: [] }),
+  const c = S.ui.htc || (S.ui.htc = { mt: h.mt, subs: [], ins: { ...h.ins } }),
     on = h.now.filter(s => s.id),
     rOf = Object.fromEntries(on.map(s => [s.id, s])),
     lab = id => {
@@ -120,7 +121,7 @@ export function htPanel(h) {
     )
     .join(
       ''
-    )}</div><p class="small mut">${MT[c.mt].d} For the second half only.</p><div class="row"><button class="bt go" data-a="sh2">Second half</button></div></div>`;
+    )}</div><p class="small mut">${MT[c.mt].d} For the second half only.</p>${insRows(c.ins, 'hti')}<div class="row"><button class="bt go" data-a="sh2">Second half</button></div></div>`;
 }
 // The round's other matches, as they stood at minute t (os: goal minutes; see playG).
 function others(e, t) {

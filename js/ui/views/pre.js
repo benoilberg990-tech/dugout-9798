@@ -15,6 +15,7 @@ import { fmtD, ord } from '../../core/util.js';
 import { asReport, snm } from '../../core/staff.js';
 import { posS } from '../../core/model.js';
 import { condS, esc } from '../dom.js';
+import { insLine, insRows } from './ins.js';
 
 const FC = { W: 'ok', D: 'v', L: 'bad' };
 const form = cid => {
@@ -43,7 +44,8 @@ function report(o, str, est, home) {
         : r.mt === 'A'
           ? `We should be too strong for them${home < 0 ? ', even away' : ''}. I'd go for it: Attacking.`
           : "It looks close. I'd keep it Normal.";
-  return `<div class="asr"><p class="small"><b>${esc(snm(r.s))}, assistant manager:</b> ${adv}${r.dm ? ` Watch ${esc(nm(r.dm))} (${posS(r.dm)}): their best player as far as we know.` : ''} They usually play ${esc(fmOf(o))}.</p></div>`;
+  const il = r.ins ? insLine(r.ins) : '';
+  return `<div class="asr"><p class="small"><b>${esc(snm(r.s))}, assistant manager:</b> ${adv}${r.ins ? ` ${il ? `Instructions: ${esc(il)}.` : 'Instructions as normal.'}` : ''}${r.dm ? ` Watch ${esc(nm(r.dm))} (${posS(r.dm)}): their best player as far as we know.` : ''} They usually play ${esc(fmOf(o))}.</p></div>`;
 }
 export function vPre() {
   const up = upNext();
@@ -85,5 +87,5 @@ export function vPre() {
     )
     .join(
       ''
-    )}</div><p class="small mut">${MT[mt].d}</p><div class="row pmb"><button class="bt" data-a="view" data-v="squad">Change team</button><button class="bt go" data-a="ko">Kick off</button></div><p class="small mut hlp">You can turn this screen off on the Game screen.</p></div>`;
+    )}</div><p class="small mut">${MT[mt].d}</p>${insRows(me().ins, 'ins')}<div class="row pmb"><button class="bt" data-a="view" data-v="squad">Change team</button><button class="bt go" data-a="ko">Kick off</button></div><p class="small mut hlp">You can turn this screen off on the Game screen.</p></div>`;
 }

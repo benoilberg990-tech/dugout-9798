@@ -4,7 +4,8 @@
 // What the roles do, wages and AI clubs' levels are in model.js (ROLES, sQ, sWage, aiQ).
 // k is a role, or 'sc' for a scout with i his place in S.sc.
 import { DAY, HOMEADV, KN, SC, theDiv } from './data.js';
-import { AIT } from './tactics.js';
+import { AIT, chooseIns } from './tactics.js';
+import { lineup } from './team.js';
 import { estR, kOf, learn } from './knowledge.js';
 import { AIR, ROLES, aiQ, bill, coF, deF, me, msg, phR, phS, phX, sWage, squad, yoP, yoQ } from './model.js';
 import { clamp, ri, rnd } from './rng.js';
@@ -201,6 +202,8 @@ export function asReport(cid, str, est, home) {
   const known = squad(cid).filter(p => kOf(p) >= KN.q),
     dm = known.sort((a, b) => estR(b) - estR(a))[0],
     gap = est == null ? null : str - est + home * HOMEADV,
-    mt = gap == null ? null : gap < -AIT.t ? 'D' : gap > AIT.t ? 'A' : 'N';
-  return { s, dm, gap, mt };
+    mt = gap == null ? null : gap < -AIT.t ? 'D' : gap > AIT.t ? 'A' : 'N',
+    // His instructions: the AI's rule for your side and today's eleven (tactics.js chooseIns).
+    ins = gap == null ? null : chooseIns(S.hc, gap, S.wk, lineup(S.hc));
+  return { s, dm, gap, mt, ins };
 }

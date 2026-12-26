@@ -397,6 +397,7 @@ try {
     // the buttons between the two, or the click is lost. Done early in the match, and mostly at
     // Normal speed, so a slow runner can't reach full-time (when the buttons rightly change).
     const press = async sel => {
+      await page.locator(sel).scrollIntoViewIfNeeded();
       const bx = await page.locator(sel).boundingBox();
       await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
       await page.mouse.down();
@@ -438,6 +439,8 @@ try {
         onName = await page.evaluate(id => window.dugout.S.pl.find(p => p.id === +id).l, onV);
       }
       await page.click('[data-a=htm][data-m=A]');
+      await page.click('[data-a=hti][data-k=t][data-v=H]');
+      assert.equal(await page.evaluate(() => window.dugout.S.ui.htc.ins.t), 'H', 'second-half instructions');
       if (canSub) assert.notEqual(await page.locator('#hso0').inputValue(), '', 'the choice survives a redraw');
       if ((await page.evaluate(() => window.dugout.S.cm.at(-1).k)) === 'l')
         assert.match(await page.textContent('.ost'), /\d-\d/, 'other scores at half-time');
@@ -718,6 +721,14 @@ try {
     await page.click('[data-v=squad]');
     await page.click('[data-v=finances]');
     assert.match(await page.textContent('#mn'), /since you took over/);
+  });
+  await step('team instructions on the Squad screen', async () => {
+    await page.click('[data-v=squad]');
+    await page.click('[data-a=ins][data-k=p][data-v=H]');
+    assert.deepEqual(await page.evaluate(() => window.dugout.S.cl[window.dugout.S.hc].ins), { p: 'H' });
+    assert.equal(await page.getAttribute('[data-a=ins][data-k=p][data-v=H]', 'aria-pressed'), 'true');
+    await page.click('[data-a=ins][data-k=p][data-v=N]');
+    assert.equal(await page.evaluate(() => window.dugout.S.cl[window.dugout.S.hc].ins), undefined);
   });
   await step('set-piece takers on the Squad screen', async () => {
     await page.click('[data-v=squad]');

@@ -1381,3 +1381,20 @@ label.chk input {
 .tkr select {
   min-height: 44px;
 }
+/* Team instructions (views/ins.js): a label and three buttons a row. */
+.insg {
+  display: grid;
+  gap: 6px;
+  max-width: 560px;
+  margin: 12px auto 0;
+}
+.insr {
+  display: grid;
+  grid-template-columns: 7em repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.insr .bt {
+  min-height: 44px;
+  padding: 4px 6px;
+}
