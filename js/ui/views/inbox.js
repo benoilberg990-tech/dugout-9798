@@ -42,6 +42,14 @@ export function acts(m) {
     if (wkAbs() > a.exp) return '<p class="note">The offer has lapsed.</p>';
     return `<div class="row"><button class="bt go" data-a="jacc" data-id="${m.id}">Take the job</button><button class="bt" data-a="jdec" data-id="${m.id}">Turn it down</button></div>`;
   }
+  if (a.k === 'rise') {
+    if (a.done) return `<p class="note">${esc(a.done)}</p>`;
+    return `<div class="row"><button class="bt go" data-a="rgive" data-id="${m.id}">Give him ${money(a.w)}</button><button class="bt" data-a="rtalk" data-id="${m.id}">Open talks</button><button class="bt" data-a="rref" data-id="${m.id}">Refuse</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;
+  }
+  if (a.k === 'poach') {
+    if (a.done) return `<p class="note">${esc(a.done)}</p>`;
+    return `<div class="row"><button class="bt go" data-a="pmatch" data-id="${m.id}">Match ${money(a.w)}</button><button class="bt" data-a="pgo" data-id="${m.id}">Let him go</button></div>`;
+  }
   if (a.k === 'treq') {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;
     return `<div class="row"><button class="bt go" data-a="tlist" data-id="${m.id}">List him</button><button class="bt" data-a="tref" data-id="${m.id}">Refuse</button><button class="bt" data-a="pl" data-id="${a.pid}">View player</button></div>`;

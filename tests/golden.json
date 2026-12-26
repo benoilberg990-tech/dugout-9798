@@ -1,30 +1,29 @@
 {
-  "hash": "f99d02ab49e28f3a91ae03c1ffeffe9f04d2e85ded29e444d6c71a4c811fe24b",
+  "hash": "e726d4852b4b2014401fa90376a1bcbdda9044efc8f6a154ccc29965861d5814",
   "summary": {
     "season": 1999,
     "week": 0,
-    "players": 4281,
+    "players": 4285,
     "messages": 150,
     "myClub": "Ivelstone Town",
-    "myBalance": -44147,
+    "myBalance": 594707,
     "lastSeason": {
-      "gate": 466950,
-      "tv": 152000,
+      "gate": 1328932,
+      "tv": 456000,
       "para": 0,
-      "com": 172904,
-      "spon": 98000,
-      "prize": 51000,
-      "cg": 14346,
-      "cp": 0,
+      "com": 364336,
+      "spon": 78000,
+      "prize": 30000,
+      "cg": 116969,
+      "cp": 15000,
       "sale": 0,
-      "wages": 1042600,
-      "run": 204772,
+      "wages": 1362400,
+      "run": 726300,
       "bld": 0,
       "buy": 0,
       "pay": 0,
       "stf": 59800,
-      "sco": 20800,
-      "po": 26424
+      "sco": 20800
     },
     "premierTop3": [
       "Aldermere Athletic 0",
@@ -33,8 +32,8 @@
     ],
     "divisionOneTop3": [
       "Bellhurst Rovers 0",
-      "Castlebridge City 0",
-      "Cullerton City 0"
+      "Cullerton City 0",
+      "Dunmore Athletic 0"
     ]
   }
 }

@@ -1,6 +1,6 @@
 import { feeRec } from './history.js';
 import { bonusWk, budB, extraW, sellOn, setExtras, soFee } from './contract.js';
-import { ABR, DAY, DM, REP, WRATE } from './data.js';
+import { ABR, DAY, DM, REP, RISE, WRATE } from './data.js';
 import { afford, estCrowd } from './finance.js';
 import {
   ask,
@@ -427,6 +427,20 @@ export function bidAccept(m, fee, pc) {
   a.done = `Deal done: ${nm(p)} has joined ${c.nm} for ${money(fee)}${pc ? ` with a ${Math.round(pc * 100)}% sell-on clause` : ''}.`;
   m.rd = true;
 }
+// A bid you turn down (rejected, lapsed, or they walk away after your counter).
+// A bigger club (a higher division, or RISE.rep more reputation) he would join: he's unsettled.
+export function unsettle(m) {
+  const p = byId(m.act.pid),
+    c = club(m.act.cid),
+    my = S.hc >= 0 ? me() : null;
+  if (!p || !c || !my || p.c !== S.hc) return;
+  if ((tier(c) < my.d || c.rep >= my.rep + RISE.rep) && willing(p, c)) push(p, -RISE.bid, 'bid');
+}
+export function bidReject(m, why = 'You rejected the bid.') {
+  m.act.done = why;
+  unsettle(m);
+}
+
 export function bidCounter(m, v) {
   const a = m.act;
   if (v <= a.mx) bidAccept(m, v);
@@ -434,7 +448,7 @@ export function bidCounter(m, v) {
     a.fee = a.mx;
     m.t = `${club(a.cid).nm} raise their bid to ${money(a.mx)}`;
     m.b += `\n\nThey have improved their offer to ${money(a.mx)}. They say it is their final offer.`;
-  } else a.done = `${club(a.cid).nm} have walked away after your counter-offer.`;
+  } else bidReject(m, `${club(a.cid).nm} have walked away after your counter-offer.`);
 }
 // Transfer listing one of your players at an asking price, never below half his value.
 export const minPrice = p => roundFee(value(p) / 2);

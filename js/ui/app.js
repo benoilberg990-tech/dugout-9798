@@ -1,8 +1,10 @@
 import { A, CT, DAY, DIV, END } from '../core/data.js';
 import { bonusW, budB, clauseFee } from '../core/contract.js';
+import { answerPoach, answerRise } from '../core/ambition.js';
 import {
   bidAccept,
   bidCounter,
+  bidReject,
   tbFree,
   listFor,
   minPrice,
@@ -68,7 +70,7 @@ import { vPlayer } from './views/player.js';
 import { pickCard, vSquad } from './views/squad.js';
 import { SPEED, live, vMatch } from './views/match.js';
 import { vStaff } from './views/staff.js';
-import { RN, hire, payOff, renew, sack, snm } from '../core/staff.js';
+import { RN, hire, payOff, renW, renWhy, renew, sack, snm } from '../core/staff.js';
 import { assign, sendTo } from '../core/scout.js';
 import { cmOf, endOf } from '../core/commentary.js';
 import { TFD, af, afLab, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
@@ -612,7 +614,9 @@ document.addEventListener('click', e => {
       if (!s) break;
       modal(
         `Renew ${snm(s)}`,
-        `<p>A new contract for ${esc(snm(s))} at the going rate for his quality.</p><form id="f-ren" data-k="${k}" data-i="${i}"><label for="ry">Extra years</label><select id="ry">${[1, 2, 3].map(y => `<option value="${y}">${y} more year${y > 1 ? 's' : ''} (to 30.6.${String(s.ce + y).slice(2)})</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Renew</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="rr" class="resp" aria-live="polite"></p></form>`
+        renWhy(s)
+          ? `<p>${esc(renWhy(s))}</p>${okBtn()}`
+          : `<p>A new contract for ${esc(snm(s))}: he wants ${money(renW(s))} a week${renW(s) !== s.w ? ` (now ${money(s.w)})` : ''}, more the better he is.</p><form id="f-ren" data-k="${k}" data-i="${i}"><label for="ry">Extra years</label><select id="ry">${[1, 2, 3].map(y => `<option value="${y}">${y} more year${y > 1 ? 's' : ''} (to 30.6.${String(s.ce + y).slice(2)})</option>`).join('')}</select><div class="row"><button class="bt go" type="submit">Renew</button><button class="bt" type="button" data-a="close">Cancel</button></div><p id="rr" class="resp" aria-live="polite"></p></form>`
       );
       break;
     }
@@ -708,6 +712,32 @@ document.addEventListener('click', e => {
       S.ui.prev = S.ui.v;
       go('match');
       break;
+    case 'rgive':
+    case 'rtalk':
+    case 'rref': {
+      const m = S.msg.find(x => x.id === id);
+      if (!m) break;
+      const why = answerRise(m, a === 'rgive' ? 'give' : a === 'rtalk' ? 'talk' : 'refuse');
+      if (why) modal('A rise', `<p>${esc(why)}</p>${okBtn()}`);
+      else if (a === 'rtalk' && byId(m.act.pid)) {
+        S.ng = { pid: m.act.pid, fee: 0, k: 'renew', tries: 0 };
+        delete S.ui.ngx;
+        openTerms();
+      }
+      save();
+      render();
+      break;
+    }
+    case 'pmatch':
+    case 'pgo': {
+      const m = S.msg.find(x => x.id === id);
+      if (!m) break;
+      const why = answerPoach(m, a === 'pmatch' ? 'match' : 'go');
+      if (why) modal('Your staff', `<p>${esc(why)}</p>${okBtn()}`);
+      save();
+      render();
+      break;
+    }
     case 'tlist':
     case 'tref': {
       const m = S.msg.find(x => x.id === id),
@@ -754,7 +784,7 @@ document.addEventListener('click', e => {
     }
     case 'brej': {
       const m = S.msg.find(x => x.id === id);
-      m.act.done = 'You rejected the bid.';
+      bidReject(m);
       save();
       render();
       break;
