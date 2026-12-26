@@ -1,4 +1,5 @@
-import { A, AT, HOME, NAT, PN, SN } from '../../core/data.js';
+import { A, ABR, AT, HOME, NAT, PN, SN } from '../../core/data.js';
+import { natName } from '../../core/europe.js';
 import { bgDiv } from '../../core/bg.js';
 import { REASON } from '../../core/morale.js';
 import {
@@ -21,6 +22,8 @@ import {
   posW,
   priceWhy,
   settle,
+  abroad,
+  isEu,
   showA,
   value,
   wageFit,
@@ -72,7 +75,7 @@ export function vPlayer() {
     wf = own ? null : wageFit(p);
   const kv = [
     ['Club', cl ? cl.nm : 'None'],
-    ...(cl && cl.lg ? [['League', bgDiv(cl)]] : []),
+    ...(cl && cl.lg ? [['League', isEu(cl) ? `${natName(cl)} (a European cup club)` : bgDiv(cl)]] : []),
     ['Wage', p.c < 0 ? 'Unattached' : money(p.w) + ' a week'],
     ...(p.lo
       ? [
@@ -226,6 +229,6 @@ export function vPlayer() {
             ''
           )}</div><p class="mut small aky"><b>Bold:</b> what counts most for a ${PN[p.p].toLowerCase()}${mine(p) ? '' : ', and the easiest to judge without scouting him'}.</p></div>`
   }
-<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutView(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>${own || lin || lout ? '' : scoutBox(p)}
+<div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutView(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>${!own && abroad(p) ? `<p class="small mut hlp">A transfer from abroad: ${esc(club(p.c).nm)} charge ${ABR.prem * 100}% more than an English club would, he would want ${ABR.wage * 100}% more in wages to move, and a player from abroad can take his first season to settle (his Adaptability).</p>` : ''}${own || lin || lout ? '' : scoutBox(p)}
 ${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
 }

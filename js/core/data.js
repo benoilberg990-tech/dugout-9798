@@ -1634,6 +1634,11 @@ export const EU = {
 // champions; the holders if not already in. No club plays in both. It shares the European Cup's
 // weeks from its second round on (wk: first round, quarter-finals, semi-finals over two legs, the
 // final in wk[6]), which keeps it clear of the domestic cups. Money as for the European Cup.
+// ABR: transfers from abroad (the European cups' foreign clubs, isEu). Their clubs charge prem
+// more than the asking price, and a player asks wage more to move to England; neither applies
+// to the background leagues. A foreign club keeps at least keep players. AI clubs in the
+// Premier Division sign at most ai players from abroad a season between them (S.abr).
+export const ABR = { prem: 0.25, wage: 0.15, keep: 18, ai: 4 };
 export const CW = {
   n: 16,
   na: 12,

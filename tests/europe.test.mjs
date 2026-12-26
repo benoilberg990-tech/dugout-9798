@@ -10,7 +10,6 @@ import { advance, rollover, startCareer } from '../js/core/season.js';
 import { CUP } from '../js/core/cup.js';
 import { FIN, aggOf, decide, euClubs, euOn, natOf } from '../js/core/europe.js';
 import { club, isEu, me, moved, squad } from '../js/core/model.js';
-import { noDeal } from '../js/core/market.js';
 import { noLoan } from '../js/core/loan.js';
 import { estR } from '../js/core/knowledge.js';
 import { standings } from '../js/core/match.js';
@@ -65,10 +64,9 @@ test('one club for each of 28 nations, with squads, and 32 entrants with England
   assert.equal(S.f.eu, EU.pz);
 });
 
-test('foreign players are unknown, not for sale and not for loan', () => {
+test('foreign players are unknown and not for loan (buying them: abroad.test.mjs)', () => {
   const ps = euPl();
   assert.ok(ps.length > 500);
-  assert.ok(ps.every(p => /aren't open yet/.test(noDeal(p))));
   assert.ok(ps.every(p => noLoan(p)));
   const known = ps.filter(p => estR(p) != null).length;
   assert.ok(known / ps.length < 0.05, `${known} of ${ps.length} known`);
@@ -97,7 +95,7 @@ test('two legs: aggregate, then away goals, then the second leg goes to extra ti
   assert.equal(decide(f, true), 5);
 });
 
-test('a season: every round on time, a winner in May, no foreign player listed, freed or moved', () => {
+test('a season: every round on time, a winner in May, no foreign player listed or freed, moved only to England', () => {
   const ids = new Set(euPl().map(p => p.id)),
     where = new Map(euPl().map(p => [p.id, p.c])),
     bal = euClubs().map(c => c.bal);
@@ -117,7 +115,8 @@ test('a season: every round on time, a winner in May, no foreign player listed, 
   });
   assert.ok(E.w != null && E.w === E.rd[FIN][0].w);
   for (const p of S.pl.filter(x => ids.has(x.id))) {
-    assert.equal(p.c, where.get(p.id), 'still at his club');
+    // Premier AI clubs buy a few from abroad (abroad.test.mjs); nobody else moves.
+    if (p.c !== where.get(p.id)) assert.ok(!club(p.c).lg && club(p.c).d === 0, 'bought by a Premier club');
     assert.ok(!p.ls && !p.lo && !p.pre, 'not listed, loaned or pre-signed');
   }
   assert.ok(!S.pl.some(p => p.c < 0 && ids.has(p.id)), 'no foreign free agents');
