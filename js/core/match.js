@@ -68,6 +68,26 @@ export function scorers(xs, g, from = 1, to = 90) {
   }
   return out;
 }
+// Who set up a goal: a team-mate on the pitch, by passing and creativity (midfielders and wide
+// players most), or nobody (a solo goal, a rebound). From hsh, never rnd, so adding assists
+// changed no result.
+export const AST = { none: 0.28, w: { G: 0.05, D: 0.45, M: 1.3, F: 1 } };
+export function assist(xs, pid, m) {
+  const seed =
+    Math.imul(pid + 1, 0x9e3779b1) ^ Math.imul(m + 7, 0x85ebca6b) ^ Math.imul(S.yr * 64 + S.wk, 0x27d4eb2f);
+  if (!pid || hsh(seed) < AST.none) return 0;
+  const cs = xs.filter(s => s.p && s.p.id !== pid),
+    ws = cs.map(
+      s =>
+        AST.w[s.pos] *
+        (0.3 + (s.p.a[A.pas] + s.p.a[A.cre]) / 20) *
+        (/^(left|right)/.test(s.lab || '') ? 1.15 : 1)
+    ),
+    tot = ws.reduce((a, b) => a + b, 0);
+  let x = hsh(seed ^ 0x5bd1e995) * tot;
+  for (let j = 0; j < cs.length; j++) if ((x -= ws[j]) <= 0) return cs[j].p.id;
+  return cs.length ? cs[cs.length - 1].p.id : 0;
+}
 export function tab(c, f, a) {
   const t = c.t;
   t[0]++;
@@ -317,8 +337,8 @@ export function* playG(h, a, rd, d, cup, os) {
         gh = pois(lh * k),
         ga = pois(la * k);
       sc.push(
-        ...scorers(sd[0].now, gh, t + 1, to).map(x => [...x, 0]),
-        ...scorers(sd[1].now, ga, t + 1, to).map(x => [...x, 1])
+        ...scorers(sd[0].now, gh, t + 1, to).map(x => [...x, 0, assist(sd[0].now, ...x)]),
+        ...scorers(sd[1].now, ga, t + 1, to).map(x => [...x, 1, assist(sd[1].now, ...x)])
       );
       [gh, ga].forEach((g, j) => {
         st[j] += g;
@@ -344,9 +364,9 @@ export function* playG(h, a, rd, d, cup, os) {
   // os: the other matches of the round, [home, away, home goal minutes, away goal minutes].
   function entry(htp) {
     const ev2 = cm.slice();
-    for (const [pid, m, k] of sc) {
+    for (const [pid, m, k, as] of sc) {
       const sl = sd[k].played.find(s => s.p && s.p.id === pid);
-      ev2.push([m, 'g', k, pid, sl && headed(sl.p, sl.pos, m) ? 1 : 0]);
+      ev2.push([m, 'g', k, pid, sl && headed(sl.p, sl.pos, m) ? 1 : 0, 0, as || 0]);
     }
     sd.forEach((o, k) => o.cd.forEach(([p, mi, kd]) => ev2.push([mi, kd, k, p.id])));
     sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => ev2.push([m, 'i', k, p.id, sub ? sub.id : 0])));
@@ -502,10 +522,18 @@ export function* playG(h, a, rd, d, cup, os) {
   tab(ca, ag, hg);
   if (hg !== ag) winBonus(hg > ag ? ch : ca);
   for (const X of [H, A]) for (const s of X.xi) if (s.p) s.p.sa++;
-  for (const [pid] of sc) {
-    const p = byId(pid);
+  for (const [pid, , , as] of sc) {
+    const p = byId(pid),
+      q = as && byId(as);
     if (p) p.sg++;
+    if (q) q.as = (q.as || 0) + 1;
   }
+  // A clean sheet for a keeper who played the whole league match without conceding.
+  [ag, hg].forEach((g, k) => {
+    if (g) return;
+    const ks = sd[k].played.filter(s => s.p && s.pos === 'G');
+    if (ks.length === 1) ks[0].p.cs = (ks[0].p.cs || 0) + 1;
+  });
   const b1 = rateGame(H, A, hg, ag, sc, 0),
     b2 = rateGame(A, H, ag, hg, sc, 1),
     mom1 = mom(b1, b2);

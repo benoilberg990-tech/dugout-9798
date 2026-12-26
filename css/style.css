@@ -1358,3 +1358,12 @@ label.chk input {
     margin-right: auto;
   }
 }
+/* Stats: the four leader lists, two across on wide screens. */
+.stg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(300px, 40%), 1fr));
+  gap: 0 24px;
+}
+.stg table {
+  width: 100%;
+}

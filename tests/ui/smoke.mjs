@@ -719,6 +719,15 @@ try {
     await page.click('[data-v=finances]');
     assert.match(await page.textContent('#mn'), /since you took over/);
   });
+  await step('the Stats tab: leaders by division and your squad', async () => {
+    await page.click('[data-v=table]');
+    await page.click('[data-a=tdiv][data-d=s]');
+    const t = await page.textContent('#mn');
+    assert.match(t, /Top scorers[\s\S]*Assists[\s\S]*Best average rating[\s\S]*Clean sheets[\s\S]*Your squad/);
+    await page.click('[data-a=sdiv][data-d="0"]');
+    assert.equal(await page.evaluate(() => window.dugout.S.ui.sd), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 1, 'no sideways scroll');
+  });
   await step('help text off, the keep-a-copy reminder, Back and keyboard shortcuts', async () => {
     await page.click('[data-v=squad]');
     const help = () => page.locator('.hlp:visible').count();

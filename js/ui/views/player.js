@@ -172,14 +172,14 @@ export function vPlayer() {
   const tb = S.ui.ptab === 'hist' ? 'hist' : 'skills',
     rc = v => (v >= 7.5 ? 'g' : v >= 6.5 ? 'a' : 'r');
   const hist = `<div class="hist"><h3>Last ${(p.mr || []).length || ''} games</h3>${(p.mr || []).length ? `<p class="chips">${p.mr.map(v => `<span style="background:${RC[rc(v)]}">${v.toFixed(1)}</span>`).join('')}</p><p class="small mut">Most recent on the right. Form: ${formOf(p)}.</p>` : '<p class="mut small">No games played yet.</p>'}
-<h3>Career</h3><div class="scroll"><table><thead><tr><th>Season</th><th>Club</th><th class="n">Apps</th><th class="n">Gls</th><th class="n">Avg</th></tr></thead><tbody>${p.c >= 0 || p.sa ? `<tr><td>${S.yr}/${String(S.yr + 1).slice(2)}</td><td>${esc(cl ? cl.nm : 'None')}</td><td class="n">${p.sa}</td><td class="n">${p.sg}</td><td class="n">${fmtR(p)}</td></tr>` : ''}${(
+<h3>Career</h3><div class="scroll"><table><thead><tr><th>Season</th><th>Club</th><th class="n">Apps</th><th class="n">Gls</th><th class="n">Ast</th><th class="n">Avg</th></tr></thead><tbody>${p.c >= 0 || p.sa ? `<tr><td>${S.yr}/${String(S.yr + 1).slice(2)}</td><td>${esc(cl ? cl.nm : 'None')}</td><td class="n">${p.sa}</td><td class="n">${p.sg}</td><td class="n">${p.as || 0}</td><td class="n">${fmtR(p)}</td></tr>` : ''}${(
     p.ss || []
   )
     .slice()
     .reverse()
     .map(
-      ([y, c, a, g, v]) =>
-        `<tr><td>${y}/${String(y + 1).slice(2)}</td><td>${esc(c)}</td><td class="n">${a}</td><td class="n">${g}</td><td class="n">${v ? v.toFixed(2) : '-'}</td></tr>`
+      ([y, c, a, g, v, as]) =>
+        `<tr><td>${y}/${String(y + 1).slice(2)}</td><td>${esc(c)}</td><td class="n">${a}</td><td class="n">${g}</td><td class="n">${as ?? '-'}</td><td class="n">${v ? v.toFixed(2) : '-'}</td></tr>`
     )
     .join('')}</tbody></table></div>
 <h3>Moves</h3>${

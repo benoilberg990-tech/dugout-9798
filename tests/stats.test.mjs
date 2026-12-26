@@ -1,0 +1,69 @@
+// Season statistics: assists and clean sheets (match.js assist, play), and the Stats tab.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LW } from '../js/core/data.js';
+import { S } from '../js/core/state.js';
+import { genWorld } from '../js/core/world.js';
+import { advance, startCareer } from '../js/core/season.js';
+import { squad } from '../js/core/model.js';
+import { complete } from '../js/core/market.js';
+
+genWorld(11);
+startCareer(S.cl.find(c => c.d === 1).id, 'T');
+while (S.wk < LW) {
+  for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
+  S.conf = 100;
+  while (squad(S.hc).length < 15)
+    complete(S.pl.filter(x => x.c < 0).sort((a, b) => b.r - a.r)[0], S.hc, 0, 1500, 1);
+  assert.equal(advance().ok, true);
+}
+const eng = new Set(S.cl.map(c => c.id)),
+  ps = S.pl.filter(p => eng.has(p.c)),
+  sum = k => ps.reduce((s, p) => s + (p[k] || 0), 0);
+
+test('about seven goals in ten have an assist, and fewer assists than goals', () => {
+  // English clubs only: background leagues (bg.js) record goals but no assists.
+  const g = sum('sg'),
+    a = sum('as');
+  assert.ok(a < g, `${a} assists, ${g} goals`);
+  assert.ok(a / g > 0.6 && a / g < 0.8, `assist share ${(a / g).toFixed(2)}`);
+});
+
+test('midfielders make the most assists; keepers almost none', () => {
+  const by = pos => ps.filter(p => p.p === pos).reduce((s, p) => s + (p.as || 0), 0);
+  assert.ok(
+    by('M') > by('D') && by('M') > by('G'),
+    JSON.stringify({ M: by('M'), D: by('D'), F: by('F'), G: by('G') })
+  );
+  assert.ok(by('G') < sum('as') * 0.05);
+});
+
+test('your commentary: an assist is a team-mate who was on the pitch, never the scorer', () => {
+  let n = 0;
+  for (const e of S.cm)
+    for (const x of e.ev)
+      if (x[1] === 'g' && x[6]) {
+        n++;
+        assert.notEqual(x[6], x[3], 'not his own assist');
+      }
+  assert.ok(n > 10, `${n} assisted goals in your matches`);
+});
+
+test('clean sheets: to whoever kept goal (nearly always a keeper), no more than sides that kept one', () => {
+  const out = ps.filter(p => p.p !== 'G').reduce((s, p) => s + (p.cs || 0), 0);
+  assert.ok(out <= sum('cs') * 0.02, `${out} by outfield players standing in`);
+  let zero = 0;
+  for (const d of S.res)
+    for (const rd of d || []) for (const [, , hg, ag] of rd || []) zero += (hg === 0) + (ag === 0);
+  const cs = sum('cs');
+  assert.ok(cs <= zero && cs > zero * 0.8, `${cs} clean sheets, ${zero} sides that kept one`);
+});
+
+test('the summer clears them and keeps assists in the career record', () => {
+  const p = ps.filter(x => x.as).sort((a, b) => b.as - a.as)[0],
+    a = p.as;
+  while (S.wk !== 0) assert.equal(advance().ok, true);
+  assert.equal(p.as, undefined);
+  assert.equal(p.cs, undefined);
+  assert.equal(p.ss.at(-1)[5], a);
+});

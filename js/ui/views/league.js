@@ -9,6 +9,7 @@ import { S } from '../../core/state.js';
 import { fmtD, now, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
 import { vHistory } from './history.js';
+import { vStats } from './stats.js';
 import { FIN, aggOf, euOn, euRn, euWk, natName } from '../../core/europe.js';
 
 // A result as the score line shows it.
@@ -121,9 +122,11 @@ export function vTable() {
         .reverse()
         .map(k => [k, CUP[k].n]),
       ...(euOn() ? [['e', 'European Cup']] : []),
+      ['s', 'Stats'],
       ['h', 'History']
     ];
   const head = `<h2 class="hb">${cup ? CUP[d].n : eu ? 'European Cup' : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x || (bg && String(x).split(':')[1] === d.split(':')[1]) ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
+  if (d === 's') return `${head.replace('League tables', 'Stats')}<div class="pad">${vStats()}</div>`;
   if (d === 'h') return `${head.replace('League tables', 'History')}<div class="pad">${vHistory()}</div>`;
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;
   if (eu) return `${head}<div class="pad">${vEu()}</div>`;

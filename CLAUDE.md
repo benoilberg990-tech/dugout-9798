@@ -97,6 +97,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     (`os`: [home, away, home goal minutes, away goal minutes]). `tests/halftime.test.mjs` checks
     that stopping and changing nothing ends the same as not stopping.
     `formLine(cid)` (match.js) is a club's last five league results.
+    Assists (`assist`, `AST` in match.js): each goal's scorer comes from `rnd` as before, the
+    team-mate who set it up (or nobody, `AST.none`) from `hsh`, so assists change no result;
+    a sc entry is [scorer, minute, side, assist]. Clean sheets: the one keeper who played a whole
+    league match without conceding. League only; background leagues record neither. The Table
+    screen's Stats tab (`views/stats.js`, `S.ui.sd` its division) shows leaders and your squad.
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. Loan fees (`loanFee`, `LOAN.fee` of his value, none at 21 or under) and an
@@ -296,6 +301,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   season `{l, c}` (missing = none),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,
+  `as`/`cs` league assists and clean sheets this season (missing = none; `ss` rows gain the
+  season's assists as a sixth entry, missing in older rows),
   `ca`/`cg` cup appearances and goals this season (missing = none),
   `iw` matches still to miss through injury (missing = fit), `in` the injury's name,
   `sb` matches still banned, `yc`/`rc` bookings and red cards this season (all missing = none),
@@ -348,7 +355,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `{h: higher-placed, a, r: [{h, hg, ag, et, pen, wk}], w}` (missing = none yet),
   `S.cm` this season's commentary for your matches `{id: 'yr.wk.h.a', wk, k: l/c/p, h, a, hg,
   ag, st: [shots h, a, on target h, a], ev, nm, rd, et, pen, pk}` (cleared each summer; missing =
-  none); `ev` rows `[minute, kind, side, player, ...]`: g goal (1 = header), c chance
+  none); `ev` rows `[minute, kind, side, player, ...]`: g goal (1 = header; [6] who set it up, 0 = nobody), c chance
   (s/p/b/w, h = header; keeper), y/r/r2 cards, i injury (substitute or 0); `pk` shoot-out kicks
   `[side, player, scored]`. Result messages carry `act: {k: 'cm', id}`.
   `S.st` your staff `{co, ph, yo}`, each `{id, f, l, q, ag, w, ce}` or null if vacant (missing
