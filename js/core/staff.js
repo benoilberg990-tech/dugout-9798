@@ -75,7 +75,12 @@ function leave(k, why, i, pay0 = true) {
   S.f.pay = (S.f.pay || 0) + pay;
   if (k === 'sc') S.sc.splice(i, 1);
   else S.st[k] = null;
-  msg(`${RN[k]} ${why}`, `${snm(s)} has left the club.${pay ? ` The pay-off cost ${money(pay)}.` : ''}`);
+  msg(
+    `${RN[k]} ${why}`,
+    `${snm(s)} has left the club.${pay ? ` The pay-off cost ${money(pay)}.` : ''}`,
+    null,
+    'c'
+  );
   return pay;
 }
 // Hire candidate id for post k on a contract of y years (to 30 June). Replaces whoever is there.
@@ -95,7 +100,9 @@ export function hire(k, id, y) {
   S.sm[k] = S.sm[k].filter(x => x !== s);
   msg(
     `New ${RN[k].toLowerCase()}: ${snm(s)}`,
-    `${snm(s)} has joined as ${RN[k].toLowerCase()} on ${money(s.w)} a week, until 30.6.${String(n.ce).slice(2)}.${k === 'sc' ? ' He starts by watching your own division; change his assignment on the Staff screen.' : ''}`
+    `${snm(s)} has joined as ${RN[k].toLowerCase()} on ${money(s.w)} a week, until 30.6.${String(n.ce).slice(2)}.${k === 'sc' ? ' He starts by watching your own division; change his assignment on the Staff screen.' : ''}`,
+    null,
+    'c'
   );
   return '';
 }
@@ -123,7 +130,9 @@ export function renew(k, y, i) {
   s.ce += clamp(y, 1, 3);
   msg(
     `${snm(s)} stays`,
-    `${snm(s)} has signed a new contract as ${RN[k].toLowerCase()} until 30.6.${String(s.ce).slice(2)}.`
+    `${snm(s)} has signed a new contract as ${RN[k].toLowerCase()} until 30.6.${String(s.ce).slice(2)}.`,
+    null,
+    'c'
   );
   return '';
 }

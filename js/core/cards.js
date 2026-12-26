@@ -93,7 +93,9 @@ export function discipline(sd, ids, opp) {
   if (news.length)
     msg(
       'Suspension',
-      `${news.join('\n')}\n\nA ban is served in your next matches, league or cup. Change the team on the Squad screen.`
+      `${news.join('\n')}\n\nA ban is served in your next matches, league or cup. Change the team on the Squad screen.`,
+      null,
+      'm'
     );
 }
 // Summer: bookings and red cards start again; bans carry over into the new season.

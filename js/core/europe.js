@@ -248,7 +248,9 @@ export function euIntro(first) {
     if (first) book('eu', C.pz);
     msg(
       `The ${CO[k].n}`,
-      `${me().nm} are in the ${CO[k].n}${E.hd === S.hc ? ' as holders' : k === 'e' ? ' as champions of England' : " as England's cup winners"}: ${money(C.pz)} for taking part.\n\nIn the ${CO[k].RN[0]}, ${me().nm} play ${oppName(t)}, ${legsText(t, 0, k)}.\n\n${rules(k)}`
+      `${me().nm} are in the ${CO[k].n}${E.hd === S.hc ? ' as holders' : k === 'e' ? ' as champions of England' : " as England's cup winners"}: ${money(C.pz)} for taking part.\n\nIn the ${CO[k].RN[0]}, ${me().nm} play ${oppName(t)}, ${legsText(t, 0, k)}.\n\n${rules(k)}`,
+      null,
+      'm'
     );
   }
 }
@@ -428,7 +430,9 @@ function draw(i, k) {
   if (t)
     msg(
       `${CO[k].n} ${CO[k].RN[i]} draw`,
-      `${f ? 'In the final' : `In the ${CO[k].RN[i]}`}, ${me().nm} play ${oppName(t)}, ${legsText(t, i, k)}.\nWinning the tie: ${money(CO[k].C.rd + (f ? CO[k].C.win : 0))}.`
+      `${f ? 'In the final' : `In the ${CO[k].RN[i]}`}, ${me().nm} play ${oppName(t)}, ${legsText(t, i, k)}.\nWinning the tie: ${money(CO[k].C.rd + (f ? CO[k].C.win : 0))}.`,
+      null,
+      'm'
     );
 }
 const score = r =>
@@ -443,7 +447,9 @@ function finalNews(t, k) {
     l = t.w === t.h ? t.a : t.h;
   msg(
     `${CO[k].n} final: ${club(t.w).nm} win`,
-    `${club(r.h).nm} ${score(r)} ${club(oppIn(t, r)).nm}. ${club(t.w).nm} (${natName(club(t.w))}) beat ${club(l).nm} to win the ${CO[k].n}.`
+    `${club(r.h).nm} ${score(r)} ${club(oppIn(t, r)).nm}. ${club(t.w).nm} (${natName(club(t.w))}) beat ${club(l).nm} to win the ${CO[k].n}.`,
+    null,
+    'm'
   );
 }
 function mine(i, t, r, res, k) {
@@ -467,7 +473,8 @@ function mine(i, t, r, res, k) {
   msg(
     `${lab}: ${club(r.h).nm} ${score(r)} ${club(oppIn(t, r)).nm}`,
     `Played on ${fmtD(midweek(S.wk))} ${fin ? 'at a neutral ground' : home ? 'at home' : 'away'}. ${what}${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${shotLine(res.st, side)}${res.mom ? `\nPlayer of the match: ${res.mom[0]}${res.mom[2] === S.hc ? '' : ` (${club(opp).nm})`}, rated ${res.mom[1].toFixed(1)}` : ''}\nAttendance: ${res.att.toLocaleString('en-GB')}${home && res.gate ? `\nGate receipts: ${money(res.gate)}` : ''}${t.w === S.hc ? `\nPrize money: ${money(C.rd + (fin ? C.win : 0))}` : ''}`,
-    res.cid ? { k: 'cm', id: res.cid } : null
+    res.cid ? { k: 'cm', id: res.cid } : null,
+    'm'
   );
 }
 // For the season review: the winners and how far you went.

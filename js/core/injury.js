@@ -57,7 +57,9 @@ export function heal() {
   if (back.length)
     msg(
       'Physio report: fit again',
-      `${back.map(nm).join(', ')} ${back.length === 1 ? 'is' : 'are'} fit again and available for selection.`
+      `${back.map(nm).join(', ')} ${back.length === 1 ? 'is' : 'are'} fit again and available for selection.`,
+      null,
+      'm'
     );
 }
 // The summer break: its length in weeks comes off every injury.
@@ -84,6 +86,7 @@ export function physio(list, opp) {
         )
         .join('\n') +
       `\n\nFit players in the squad: ${squad(S.hc).filter(x => !out(x)).length}.`,
-    list.length === 1 ? { k: 'pl', pid: list[0][0].id } : undefined
+    list.length === 1 ? { k: 'pl', pid: list[0][0].id } : undefined,
+    'm'
   );
 }

@@ -153,7 +153,8 @@ export function* frG() {
   msg(
     `Friendly: ${club(h).nm} ${r.hg}-${r.ag} ${club(a).nm}`,
     `Played on ${fmtD(wkDate(S.yr, S.wk))} ${where}. It counts for nothing in the table or the records.${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([nm, mi, sub]) => `${nm} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(r.cd, side, o.nm)}${shotLine(r.st, side)}\nAttendance: ${r.att.toLocaleString('en-GB')}\n${cash >= 0 ? `${f.k === 'a' ? 'Appearance fee from ' + o.nm : 'Gate receipts'}: ${money(cash)}` : `Cost of the tour: ${money(-cash)}`}${set.length ? `\nSettling in: ${set.join(', ')}.` : ''}\nYou know more about their players now.`,
-    r.cid ? { k: 'cm', id: r.cid } : null
+    r.cid ? { k: 'cm', id: r.cid } : null,
+    'm'
   );
 }
 // For the Fixtures screen: the friendly's line, as text.

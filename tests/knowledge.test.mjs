@@ -115,16 +115,18 @@ test('club ratings: as you see them, and ? when you know too little', () => {
 test('no leaks: scrambling an unknown player\'s true ability changes nothing on screen', () => {
   KN.other = 0;
   S.ui.tf.ty = 'free';
+  let fpage = 0;
   const fa = S.pl.filter(p => p.c < 0),
     shot = () => {
       const pages = [trRes()];
-      for (const so of ['r', 'price', 'age', 'wage']) {
+      for (const so of ['r', 'price', 'age', 'wage', `a${A.pac}`, `a${A.sho}`, `a${A.inj}`]) {
         S.ui.tf.so = so;
         pages.push(trRes());
       }
       S.ui.tf.so = 'r';
       S.ui.tf.af = [[A.pac, 10]];
       pages.push(trRes());
+      fpage = pages.length - 1;
       S.ui.tf.af = [];
       for (const p of fa.slice(0, 15))
         for (const t of ['skills', 'hist']) {
@@ -144,7 +146,7 @@ test('no leaks: scrambling an unknown player\'s true ability changes nothing on 
   }
   const after = shot();
   after.forEach((h, i) => assert.equal(h, before[i], `page ${i} changed`));
-  assert.match(before[5], /No players match/, 'an attribute filter matches nobody you know nothing about');
+  assert.match(before[fpage], /No players match/, 'an attribute filter matches nobody you know nothing about');
   assert.match(before.at(-2), /We know too little about him/);
 });
 

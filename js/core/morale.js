@@ -120,7 +120,8 @@ export function moWeek(listAt) {
       msg(
         `${nm(p)} asks for a transfer`,
         `${nm(p)} is unhappy (${REASON[p.mx] || 'low morale'}) and has asked to leave ${club(p.c).nm}.\n\nPut him on the transfer list and he settles down. Refuse and he will be more unhappy, and won't ask again for ${MO.wait} weeks.`,
-        { k: 'treq', pid: p.id }
+        { k: 'treq', pid: p.id },
+        't'
       );
   }
 }

@@ -72,6 +72,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     release one with a pay-off (`aiWages`). Free agents sign for at least `FREECUT` of their
     demand and only if the wages fit. Anything that lists an AI player uses `listAt`, so the
     weeks on the list (`p.lw`) are counted.
+    Your player listed below his value (`CHEAP`, `cheapBy` in `bidsForMe`): bids up to
+    1 + `CHEAP.more` times as often at half his value, and a second club may bid the same week
+    (`CHEAP.rival` at half); `bidAccept` closes any rival bid. At or above his value nothing changes.
   - `model.js` the player lookup (`ix`): `squad`, `bill` and `byId` read per-club lists, not a
     scan of every player. **Anything that sets `p.c` uses `setC(p, to)`**; anything else that
     changes `p.lo` or adds or removes players without a new `S.pl` calls `moved()`.
@@ -321,6 +324,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     it (`download`, `useSave` in app.js; loading over a career asks first), as can the new game
     screen. The golden test fails if a two-season save passes
     2 million characters (browsers keep about 5 million a site).
+- Messages: `msg(t, b, act, g)` (model.js), `g` the Inbox tab (`MSGG`: t transfers, m matches, c
+  club, n news); give every new message one. `msgG` guesses for an older save's messages. The
+  Inbox (`views/inbox.js`, `S.ui.ib`) adds All and Needs a reply (`needsReply`).
+  Transfer search can sort by one attribute (`so` 'a' + its index, `atSort`): on `pvAt`, never the
+  truth, unknowns last, injury proneness lowest first; the row shows it.
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`. The squad
   screen's player card (`pickCard` in views/squad.js, `#pcd`) shows the player under the pointer

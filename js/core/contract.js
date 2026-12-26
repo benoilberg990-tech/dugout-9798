@@ -109,7 +109,8 @@ export function clauses() {
     msg(
       `${c.nm} trigger ${nm(p)}'s release clause`,
       `${c.nm} have paid the ${money(fee)} release clause in ${nm(p)}'s contract, so he has joined them. You couldn't refuse.`,
-      { k: 'pl', pid: p.id }
+      { k: 'pl', pid: p.id },
+      't'
     );
   }
 }
@@ -129,7 +130,9 @@ export function sellOn(p, from, to, fee) {
     book('son', cut);
     msg(
       `Sell-on: ${money(cut)} for ${nm(p)}`,
-      `${nm(p)} has moved from ${club(from).nm} to ${club(to).nm} for ${money(fee)}. Your ${Math.round(so.pc * 100)}% sell-on clause brings in ${money(cut)}, three quarters of it for your transfer budget.`
+      `${nm(p)} has moved from ${club(from).nm} to ${club(to).nm} for ${money(fee)}. Your ${Math.round(so.pc * 100)}% sell-on clause brings in ${money(cut)}, three quarters of it for your transfer budget.`,
+      null,
+      't'
     );
   }
   return fee - cut;

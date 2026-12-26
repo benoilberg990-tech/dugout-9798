@@ -295,7 +295,9 @@ export function fixSel() {
           const o = was != null ? byId(was) : null;
           return `${nm(p)} at ${lab}${o ? (o.c === S.hc ? ` (${nm(o)} is ${o.sb ? 'suspended' : 'injured'})` : ` (${nm(o)} has left)`) : ''}`;
         })
-        .join('\n')}\nChange the team on the Squad screen.`
+        .join('\n')}\nChange the team on the Squad screen.`,
+      null,
+      'm'
     );
 }
 // Change formation; your chosen eleven are moved to the best slots in the new shape.

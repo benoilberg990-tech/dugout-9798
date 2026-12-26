@@ -66,7 +66,9 @@ export function sackMe(text, why = 'sack') {
   S.sm = null;
   msg(
     why === 'sack' ? `Sacked by ${c.nm}` : `You have left ${c.nm}`,
-    `${text}\n\nYou are out of work. The season goes on without you: press Continue to move through the weeks, follow the results and watch the Jobs list for vacancies. Clubs may approach you, and you can apply for any job that you're considered for. You can also start a new career from the Game screen.`
+    `${text}\n\nYou are out of work. The season goes on without you: press Continue to move through the weeks, follow the results and watch the Jobs list for vacancies. Clubs may approach you, and you can apply for any job that you're considered for. You can also start a new career from the Game screen.`,
+    null,
+    'c'
   );
   return c;
 }
@@ -110,7 +112,9 @@ export function takeOver(cid, how = 'move') {
   moved();
   msg(
     `Welcome to ${c.nm}`,
-    `${S.mgr}, you are the new manager of ${c.nm}. The board have a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week; the wage bill is ${money(bill(cid))}.\nTheir target: ${S.tgtT}.\nBoard confidence: ${S.conf}/100.\nThe club's coach, physio, youth coach and scout stay on; you can hire your own on the Staff screen.${S.wk >= 4 && S.wk < END ? " This season's money on the Finances screen counts from today." : ''}`
+    `${S.mgr}, you are the new manager of ${c.nm}. The board have a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week; the wage bill is ${money(bill(cid))}.\nTheir target: ${S.tgtT}.\nBoard confidence: ${S.conf}/100.\nThe club's coach, physio, youth coach and scout stay on; you can hire your own on the Staff screen.${S.wk >= 4 && S.wk < END ? " This season's money on the Finances screen counts from today." : ''}`,
+    null,
+    'c'
   );
   return c;
 }
