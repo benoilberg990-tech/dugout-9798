@@ -18,6 +18,7 @@ const T = {
     'GOAL! {P} curls it into the top corner.',
     'GOAL! A scramble in the box and {P} pokes it in.'
   ],
+  as: ['{Q} with the assist.', 'Set up by {Q}.', 'A fine ball from {Q}.', '{Q} laid it on.'],
   gh: [
     'GOAL! {P} rises highest and heads it in.',
     'GOAL! A bullet header from {P}.',
@@ -126,7 +127,9 @@ export function lines(e) {
     const lab = `${m}'`;
     if (k === 'g') {
       sc[side]++;
-      say(m, lab, `${fill(pick(o ? 'gh' : 'g', j))} ${score()}`, 'g', side); // goals don't record the keeper
+      // Goals don't record the keeper; x[6] is who set it up (0 = nobody).
+      const set = x[6] ? ` ${pick('as', j).replace('{Q}', sur(x[6]))}` : '';
+      say(m, lab, `${fill(pick(o ? 'gh' : 'g', j))}${set} ${score()}`, 'g', side);
     } else if (k === 'c') say(m, lab, fill(pick(o[0] + (o[1] === 'h' ? 'h' : ''), j)), 'c', side);
     else if (k === 'y') say(m, lab, fill(pick('y', j)), 'y', side);
     else if (k === 'r' || k === 'r2') {

@@ -536,7 +536,8 @@ export function rollover() {
         p.ln || club(p.c).nm,
         p.sa,
         p.sg,
-        p.rn ? Math.round(p.rt / p.rn) / 10 : 0
+        p.rn ? Math.round(p.rt / p.rn) / 10 : 0,
+        p.as || 0
       ]);
       if (p.ss.length > 12) p.ss.shift();
     }
@@ -661,6 +662,8 @@ export function rollover() {
   for (const p of S.pl) {
     p.sa = 0;
     p.sg = 0;
+    delete p.as;
+    delete p.cs;
     p.rt = 0;
     p.rn = 0;
     delete p.ca;
