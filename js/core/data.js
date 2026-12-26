@@ -408,6 +408,19 @@ export const INS = {
   w: { n: 'Width', L: { a: 0.98, c: 0.98, t: 1 }, H: { a: 1.02, c: 1.02, t: 1 }, k: 0.02 }
 };
 export const INSL = { L: 'Low', N: 'Normal', H: 'High' };
+// AI managers' styles (tactics.js styOf, fixed per manager from hsh, so a style follows him from
+// club to club). m shifts the strength gap his mentality is chosen on (attacking managers attack
+// sooner, cautious ones defend sooner); p, t, w shift his thresholds for high pressing, tempo and
+// width; fm his favourite shape, used when its eleven is within STYF of his best. The styles
+// lean both ways, so on average they cancel out and total goals stay where they were.
+export const STY = {
+  B: { n: 'Balanced', d: 'picks his tactics for the match', m: 0, p: 0, t: 0, w: 0, fm: null },
+  A: { n: 'Attacking', d: 'likes to attack', m: 1.1, p: 0, t: 0.6, w: 0, fm: '4-3-3' },
+  C: { n: 'Cautious', d: 'sets up not to lose', m: -0.5, p: 0, t: -0.3, w: 0, fm: '4-5-1' },
+  P: { n: 'Pressing', d: 'presses high', m: 0, p: 1.5, t: 0, w: 0, fm: '3-5-2' },
+  L: { n: 'Long ball', d: 'goes long and wide', m: 0, p: -1, t: 0, w: 1, fm: '4-4-2' }
+};
+export const STYF = 0.3;
 // Home advantage expressed as team rating: where 1.42e^(0.19g) = 1.08e^(-0.19g).
 export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;
 // Playing a player on the wrong side: a centre player out wide, a wide player in the centre,

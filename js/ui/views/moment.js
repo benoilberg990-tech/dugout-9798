@@ -76,6 +76,15 @@ export function moments(a) {
         l: [line, top()].filter(Boolean)
       });
     }
+    // Manager of the season (history.js mos), in your division.
+    const ms = h.d?.[m.d]?.mos;
+    if (ms && ms.me)
+      q.push({
+        k: 'mos',
+        h: 'Manager of the season',
+        s: `${DIV[m.d]} manager of the season: you.`,
+        l: [`${m.n} finished ${ord(m.pos)}: the best season against expectations in ${DIV[m.d]}.`]
+      });
   }
 }
 // A new job (app.js, after taking one).

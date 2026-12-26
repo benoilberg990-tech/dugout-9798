@@ -64,7 +64,12 @@ test('the summer clears them and keeps assists in the career record', () => {
   // 32 or under, so the summer can't retire him (from 34 at a club, season.js).
   const p = ps.filter(x => x.as && age(x) <= 32).sort((a, b) => b.as - a.as)[0],
     a = p.as;
-  while (S.wk !== 0) assert.equal(advance().ok, true);
+  while (S.wk !== 0) {
+    // A bid waiting for an answer would hold the week up.
+    for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
+    S.conf = 100;
+    assert.equal(advance().ok, true);
+  }
   assert.equal(p.as, undefined);
   assert.equal(p.cs, undefined);
   assert.equal(p.ss.at(-1)[5], a);

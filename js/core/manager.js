@@ -4,8 +4,10 @@
 // A manager: {id, f, l, rep (1-20), by (year of birth), c (club id, -1 = out of work), s (wkAbs he
 // started)}. A vacancy: {c, o (wkAbs it opened), f (wkAbs it is filled), np (no poaching: it
 // was left by a manager poached from it)}. S.ap your applications [{c, due}].
-import { DIV, LW, NAT, NOGO, END } from './data.js';
-import { club, me, msg, myD, wkAbs } from './model.js';
+import { DIV, LW, NAT, NOGO, END, STY } from './data.js';
+
+const STYK = Object.keys(STY);
+import { club, expOf, me, msg, myD, wkAbs } from './model.js';
 import { standings } from './match.js';
 import { clamp, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -64,7 +66,10 @@ function newMgr(rep, c = -1) {
       rep: +clamp(rep, 1, 20).toFixed(1),
       by: (S.yr || YRS) - 36 - Math.floor(hsh(id + 99) * 22),
       c,
-      s: wkAbs()
+      s: wkAbs(),
+      // His style (STY, tactics.js styOf): fixed now, from the world's generator state, so the
+      // same club order does not give the same styles in every world. No rnd draw.
+      st: STYK[Math.floor(hsh(id * 2654435761 + S.rs) * STYK.length)]
     };
   (S.mg ||= []).push(m);
   return m;
@@ -125,12 +130,6 @@ export const hurt = () => {
 };
 
 // ---- AI boards ----
-// Where a club's standing says it should finish (1 = top), from reputation within its division.
-const expOf = (c, t) =>
-  t
-    .slice()
-    .sort((a, b) => b.rep - a.rep || a.id - b.id)
-    .findIndex(x => x.id === c.id) + 1;
 export function open(cid, np = false) {
   const m = mgOf(cid);
   if (m) m.c = -1;

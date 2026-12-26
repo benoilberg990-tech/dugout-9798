@@ -1,6 +1,7 @@
 // Jobs: your reputation, offers waiting, your applications, every vacancy and the managers of
 // your division (manager.js, jobs.js).
-import { DIV } from '../../core/data.js';
+import { DIV, STY } from '../../core/data.js';
+import { mStyle } from '../../core/tactics.js';
 import { MGR, lookWhy, outWks, mgName, mgOf, noMove, repWord, vacOf } from '../../core/manager.js';
 import { out } from '../../core/jobs.js';
 import { standings } from '../../core/match.js';
@@ -50,14 +51,21 @@ export function vJobs() {
           .join('')}</tbody></table></div>`
       : '<p class="mut">No club is looking for a manager just now. Boards judge their managers once a month from October, and again in the summer.</p>'
   }<p class="small mut hlp">A club considers you if your reputation is within ${MGR.look} of its own; the bigger your name against the club's, the likelier the board say yes after the interview. Up to ${MGR.apN} applications at once, each answered within a week. Bigger clubs may also approach you.</p>`;
-  const mgH = `<h3>Managers in ${DIV[d]}</h3><div class="scroll"><table><thead><tr><th>Club</th><th>Manager</th><th>Since</th></tr></thead><tbody>${standings(
+  const mgH = `<h3>Managers in ${DIV[d]}</h3><div class="scroll"><table><thead><tr><th>Club</th><th>Manager</th><th>Style</th><th>Since</th></tr></thead><tbody>${standings(
     d
   )
     .map(c => {
       const m = mgOf(c.id);
-      return `<tr class="${c.id === S.hc ? 'me' : ''}"><td>${esc(c.nm)}</td><td>${c.id === S.hc ? esc(S.mgr) : m ? esc(mgName(m)) : '<span class="mut">Vacant</span>'}</td><td>${c.id === S.hc ? '' : m ? dOf(m.s) : ''}</td></tr>`;
+      return `<tr class="${c.id === S.hc ? 'me' : ''}"><td>${esc(c.nm)}</td><td>${c.id === S.hc ? esc(S.mgr) : m ? esc(mgName(m)) : '<span class="mut">Vacant</span>'}</td><td class="small">${c.id !== S.hc && m ? STY[mStyle(m)].n : ''}</td><td>${c.id === S.hc ? '' : m ? dOf(m.s) : ''}</td></tr>`;
     })
-    .join('')}</tbody></table></div>`;
+    .join('')}</tbody></table></div><p class="small mut hlp">Each manager has his own style: ${Object.values(
+    STY
+  )
+    .filter(y => y.fm)
+    .map(y => `${y.n.toLowerCase()} (${y.fm})`)
+    .join(
+      ', '
+    )}, or balanced, choosing for each match. It shows in his tactics and his favourite formation.</p>`;
   const WHY = { sack: 'Sacked', resign: 'Resigned', move: 'Moved on' },
     sp = (S.sp || []).slice().reverse(),
     spH = sp.length

@@ -1,7 +1,7 @@
 // Tactics: formation and mentality. AI clubs pick the shape that suits their players and a
 // mentality for each match from the strength gap: clearly weaker sides defend, clearly
 // stronger sides attack.
-import { A, FM, HOMEADV, MT } from './data.js';
+import { A, FM, HOMEADV, MT, STY, STYF } from './data.js';
 import { wideQ } from './match.js';
 import { club, fmOf } from './model.js';
 import { hsh } from './rng.js';
@@ -31,10 +31,23 @@ export function planWeek() {
       }
       WK.set(c.id, X);
       c.fm = bestFm(str);
+      // His favourite shape, if its eleven is nearly as good.
+      const f = STY[styOf(c.id)].fm;
+      if (f && f !== c.fm && str[f] >= str[c.fm] - STYF) c.fm = f;
       c.mt = 'N';
       delete c.ins;
     }
 }
+// An AI manager's style (STY): m.st, set when he was created (manager.js newMgr); an older save's
+// managers from hsh of their id. Your club and a club without a manager (a vacancy, a background
+// or European club): B.
+const STYK = Object.keys(STY);
+export const mStyle = m => (STY[m.st] ? m.st : STYK[Math.floor(hsh(m.id * 2654435761 + 17) * STYK.length)]);
+export const styOf = cid => {
+  if (cid === S.hc) return 'B';
+  const m = (S.mg || []).find(x => x.c === cid);
+  return m ? mStyle(m) : 'B';
+};
 // The rating a club is expected to field: the AI's best shape, or your actual team.
 // A club outside the week's cache (a European one) picks its best eleven there and then.
 const strOf = cid =>
@@ -43,8 +56,9 @@ const strOf = cid =>
 // club and round, so the AI is not perfectly predictable.
 export const AIT = { t: 1.5, j: 0.6 };
 export function chooseMt(cid, gap, rd) {
-  const t = AIT.t + (hsh(cid * 7919 + S.yr * 31 + rd * 104729) - 0.5) * AIT.j;
-  return gap < -t ? 'D' : gap > t ? 'A' : 'N';
+  const t = AIT.t + (hsh(cid * 7919 + S.yr * 31 + rd * 104729) - 0.5) * AIT.j,
+    g = gap + STY[styOf(cid)].m;
+  return g < -t ? 'D' : g > t ? 'A' : 'N';
 }
 // Team instructions for a match (INS): the favourite raises the tempo and the underdog slows it;
 // a side with the legs for it (Stamina) presses high when it is not clearly weaker, a clear
@@ -58,11 +72,12 @@ export function chooseIns(cid, gap, rd, X) {
     stam = xs.length
       ? xs.filter(s => s.pos !== 'G').reduce((a, s) => a + s.p.a[A.sta], 0) / (xs.length - 1 || 1)
       : 10,
-    wq = X ? wideQ(X.xi) : 0;
+    wq = X ? wideQ(X.xi) : 0,
+    y = STY[styOf(cid)];
   return {
-    p: gap < -t + j(1) ? 'L' : stam >= AII.st + j(2) && gap > -0.5 ? 'H' : 'N',
-    t: gap > t + j(3) ? 'H' : gap < -t + j(4) ? 'L' : 'N',
-    w: wq > AII.wq + j(5) * 0.5 ? 'H' : wq < -AII.wq + j(6) * 0.5 ? 'L' : 'N'
+    p: gap + y.p < -t + j(1) ? 'L' : stam + y.p >= AII.st + j(2) && gap + y.p > -0.5 ? 'H' : 'N',
+    t: gap + y.t > t + j(3) ? 'H' : gap + y.t < -t + j(4) ? 'L' : 'N',
+    w: wq + y.w > AII.wq + j(5) * 0.5 ? 'H' : wq + y.w < -AII.wq + j(6) * 0.5 ? 'L' : 'N'
   };
 }
 // AI clubs keep the shape that suits their players best and set mentality and instructions.

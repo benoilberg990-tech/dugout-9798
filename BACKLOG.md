@@ -79,9 +79,8 @@ change the golden test on purpose (see CLAUDE.md).
    season, young player of the season, top scorer), a roll of honour, your club's records
    (biggest win and defeat, record crowd, record fees, most appearances and goals under you) and
    your career, on the Table screen's History tab. Older saves start from the season they are
-   in: nothing before it was stored. Left for later: a team of the season, manager of the
-   season (needs AI managers, with the job market), and records for clubs you've never managed
-   beyond matches and fees.
+   in: nothing before it was stored. Team and manager of the season came later (AI manager styles).
+   Left for later: records for clubs you've never managed beyond matches and fees.
 9. ~~**The European Cup.**~~ Done: the champions of England and of 31 other nations (Scotland,
    Sweden and Norway from their leagues, 28 fictional nations' clubs with real squads), a seeded
    first round, two legs a round with away goals, extra time and penalties, a final at a neutral
@@ -104,8 +103,8 @@ change the golden test on purpose (see CLAUDE.md).
    the level of club you manage and what you win, and drops when you're sacked. Jobs screen:
    vacancies, applications (an interview answer within a week), offers, resigning, your career
    spells, the managers of your division. Bigger clubs approach you. Sacked, you're out of work in
-   the same world until a club takes you on. Staff and scouts stay with their club. Left for
-   later: manager of the season, AI managers' own tactics or transfer styles, a pay-off for a
+   the same world until a club takes you on. Staff and scouts stay with their club. AI managers now have
+   tactical styles and there's a manager of the season. Left for later: transfer styles, a pay-off for a
    sacked manager, and the Table screen naming managers (they're on Jobs and Match day).
 
 ## Smaller improvements
