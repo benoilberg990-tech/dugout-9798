@@ -1,3 +1,4 @@
+import { bonusWk, budB } from './contract.js';
 import { A, AT, BG, DM, FM, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
@@ -362,7 +363,7 @@ export function priceWhy(p, c = me()) {
 // His likely wage with you, and how it sits against your wage budget.
 export function wageFit(p, c = me()) {
   const w = demand(p, c),
-    spare = c.wb - bill(c.id) + (p.c === c.id ? p.w : 0);
+    spare = c.wb - budB(c.id) + (p.c === c.id ? p.w + bonusWk(p) : 0);
   return { w, spare, fits: w <= spare };
 }
 export function willing(p, c, s) {

@@ -1,5 +1,5 @@
 import { feeRec } from './history.js';
-import { extraW, sellOn, setExtras, soFee } from './contract.js';
+import { bonusWk, budB, extraW, sellOn, setExtras, soFee } from './contract.js';
 import { DAY, DM, REP, WRATE } from './data.js';
 import { afford, estCrowd } from './finance.js';
 import {
@@ -51,7 +51,7 @@ export function topUp(wk) {
 }
 export function topDown(wk) {
   const c = me();
-  wk = Math.min(wk, Math.floor((c.wb - bill(S.hc)) / 50) * 50);
+  wk = Math.min(wk, Math.floor((c.wb - budB()) / 50) * 50);
   if (wk <= 0) return false;
   c.wb -= wk;
   c.tb += wk * WRATE;
@@ -465,7 +465,8 @@ export function negotiate(w, y, x) {
     p.nx = S.yr;
     return { k: 'nodeal', p, c };
   }
-  const nb = bill(S.hc) - (ren ? p.w : 0) + w;
+  // The wage bill with his expected bonuses (contract.js); a renewal replaces his old ones.
+  const nb = budB() - (ren ? p.w + bonusWk(p) : 0) + w + (x ? bonusWk(p, x.ab || 0, x.gb || 0) : 0);
   if (nb > c.wb) {
     const need = Math.ceil((nb - c.wb) / 250) * 250,
       cost = need * WRATE;

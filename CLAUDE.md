@@ -125,7 +125,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     never more than `CT.max` of his demand). `clauses()` (weekly, yours only): the keenest club
     for whom the clause is a bargain triggers it, likelier the bigger the bargain. Selling, you can
     ask for a sell-on (`bidAccept(m, fee, pc)`, `soFee`, `p.so {c, pc}`); `sellOn` in `complete`
-    pays it out of his next fee (booked `son`). `complete` drops `ab`, `gb` and `rcl`, so AI-to-AI
+    pays it out of his next fee (booked `son`). Your wage-budget checks (talks, loans, staff, `wageFit`,
+    `gettable`, `topDown`, the screens' wage figures) use `budB()`: `bill()` plus `bonusW()`, the
+    bonuses your players expect a week; `bill()` itself, and so the weekly wages, leave them out. `complete` drops `ab`, `gb` and `rcl`, so AI-to-AI
     deals stay plain; none of it uses `rnd` unless one of your players has a clause.
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and

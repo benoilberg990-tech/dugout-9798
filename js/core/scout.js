@@ -7,11 +7,12 @@
 // What a scout sees goes into your knowledge (knowledge.js learn) with his judging, so a poor
 // judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
 // only what you know (estR), never a player's true ability.
+import { budB } from './contract.js';
 import { BG, DIV, PN, SC, theDiv } from './data.js';
 import { bgClubs, LGS } from './bg.js';
 import { estR, kOf, learn, mine, potEst, scoutLine } from './knowledge.js';
 import { noDeal } from './market.js';
-import { askOf, bill, byId, club, demand, divs, isEu, me, msg, nm, posS, wkAbs } from './model.js';
+import { askOf, byId, club, demand, divs, isEu, me, msg, nm, posS, wkAbs } from './model.js';
 import { euClubs, euOn, natName } from './europe.js';
 import { snm } from './staff.js';
 import { S } from './state.js';
@@ -162,7 +163,7 @@ export function gettable(p) {
   const c = me();
   if (mine(p) || noDeal(p)) return false;
   if (p.c >= 0 && askOf(p) > c.tb) return false;
-  return demand(p, c) <= c.wb - bill(S.hc);
+  return demand(p, c) <= c.wb - budB();
 }
 const who = p =>
   p.c >= 0 && isEu(club(p.c))

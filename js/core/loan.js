@@ -4,6 +4,7 @@
 // matches), ws: the share of his wage the borrowing club pays, fee: the loan fee paid (missing =
 // none), ob: the price agreed for an option to buy (yours only; missing = none)}. p.la: you have made him
 // available for loan. Every loan ends by the summer. Nobody can buy a player while he is on loan.
+import { budB } from './contract.js';
 import { END, FM } from './data.js';
 import { complete } from './market.js';
 import {
@@ -82,7 +83,7 @@ export function loanResp(p, ws, len = 'm3') {
       n
     };
   const add = Math.round(p.w * ws),
-    spare = me().wb - bill(S.hc);
+    spare = me().wb - budB();
   if (add > spare)
     return {
       k: 'no',
@@ -129,7 +130,7 @@ export function optWhy(p) {
   if (p.lo.ob > c.tb)
     return `The agreed price of ${money(p.lo.ob)} is more than your ${money(c.tb)} transfer budget.`;
   const add = p.w - Math.round(p.w * p.lo.ws),
-    spare = c.wb - bill(S.hc);
+    spare = c.wb - budB();
   if (add > spare)
     return `His full wage would add ${money(add)} a week, more than the ${money(Math.max(0, spare))} a week left in your wage budget.`;
   return null;

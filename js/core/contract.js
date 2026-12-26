@@ -6,15 +6,16 @@ import { CT } from './data.js';
 import { book } from './finance.js';
 import { complete } from './market.js';
 import {
+  bill,
   byId,
   club,
   demand,
-  rich,
   kr,
   locked,
   me,
   msg,
   nm,
+  rich,
   squad,
   value,
   willing,
@@ -73,6 +74,11 @@ export function payBonus(sd, sc) {
   me().bal -= t;
   book('bon', t);
 }
+// What the board hold against your wage budget: the wage bill plus the bonuses your players
+// expect to earn a week of the year (bonusWk), so bonuses can't take you past the budget. AI
+// clubs pay no bonuses: their checks use bill() alone.
+export const bonusW = () => (S.hc < 0 ? 0 : Math.round(squad(S.hc).reduce((t, p) => t + bonusWk(p), 0)));
+export const budB = (cid = S.hc) => bill(cid) + (cid === S.hc ? bonusW() : 0);
 // What bonuses are likely to cost a match, for the forecast.
 export const bonusBill = () => (S.hc < 0 ? 0 : squad(S.hc).reduce((t, p) => t + bonusM(p), 0));
 // Release clauses: a club pays one only for a bargain. It would pay CT.rcV of his value for a

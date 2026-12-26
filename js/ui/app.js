@@ -1,5 +1,5 @@
 import { A, CT, DAY, DIV, END } from '../core/data.js';
-import { clauseFee } from '../core/contract.js';
+import { bonusW, budB, clauseFee } from '../core/contract.js';
 import {
   bidAccept,
   bidCounter,
@@ -21,7 +21,6 @@ import { PJ, askBoard, chooseSpon, fcast, pjCost, pjGain, startPj } from '../cor
 import { standings } from '../core/match.js';
 import {
   askOf,
-  bill,
   byId,
   club,
   demand,
@@ -250,7 +249,7 @@ export function openTerms() {
     ends = y => (g.k === 'renew' || g.k === 'pre' ? S.yr + 1 + y : S.yr + y);
   modal(
     `Contract talks: ${nm(p)}`,
-    `<p>${g.k === 'pre' ? 'Pre-contract: he would join on 1 July. ' : g.fee ? `Fee agreed: ${money(g.fee)}. ` : ''}His agent is asking for about <b class="v">${money(dm)}</b> a week on a ${pref}-year deal.</p><p class="mut small" id="wbl">Wage bill ${money(bill(S.hc))} of ${money(c.wb)} budget${g.k === 'renew' ? `. He earns ${money(p.w)} now` : ''}.</p><form id="f-terms"><label for="tw">Weekly wage in pounds</label><input id="tw" type="number" inputmode="numeric" min="50" step="50" value="${r50(dm * 0.9)}"><label for="ty">Contract length</label><select id="ty">${[1, 2, 3, 4, 5].map(y => `<option value="${y}"${y === pref ? ' selected' : ''}>${y} year${y > 1 ? 's' : ''} (to 30.6.${String(ends(y)).slice(2)})</option>`).join('')}</select>${g.k === 'pre' ? '' : extrasForm(p)}<div class="row"><button class="bt go" type="submit">Offer contract</button><button class="bt" type="button" data-a="walk">Walk away</button></div><p id="tr" class="resp" aria-live="polite"></p></form>`
+    `<p>${g.k === 'pre' ? 'Pre-contract: he would join on 1 July. ' : g.fee ? `Fee agreed: ${money(g.fee)}. ` : ''}His agent is asking for about <b class="v">${money(dm)}</b> a week on a ${pref}-year deal.</p><p class="mut small" id="wbl">Wage bill ${money(budB())} of ${money(c.wb)} budget${bonusW() ? ', with bonuses' : ''}${g.k === 'renew' ? `. He earns ${money(p.w)} now` : ''}.</p><form id="f-terms"><label for="tw">Weekly wage in pounds</label><input id="tw" type="number" inputmode="numeric" min="50" step="50" value="${r50(dm * 0.9)}"><label for="ty">Contract length</label><select id="ty">${[1, 2, 3, 4, 5].map(y => `<option value="${y}"${y === pref ? ' selected' : ''}>${y} year${y > 1 ? 's' : ''} (to 30.6.${String(ends(y)).slice(2)})</option>`).join('')}</select>${g.k === 'pre' ? '' : extrasForm(p)}<div class="row"><button class="bt go" type="submit">Offer contract</button><button class="bt" type="button" data-a="walk">Walk away</button></div><p id="tr" class="resp" aria-live="polite"></p></form>`
   );
 }
 const r50x = v => (v ? r50(v) : 0);
@@ -264,7 +263,7 @@ function extrasForm(p) {
           `<option value="${m}"${x.rc === m ? ' selected' : ''}>${money(clauseFee(p, m))}: ${m}x value, ${Math.round(d * 100)}% off</option>`
       )
       .join('');
-  return `<details class="ctx"${S.ui.ngx ? ' open' : ''}><summary>Extras: signing-on fee, bonuses, release clause</summary><p class="small mut hlp">He takes less a week for these. A signing-on fee comes out of the transfer budget now (${money(tbFree())} free) and counts as wages spread over the contract. Bonuses are paid for each match he plays and each goal he scores, league or cup, and he values them at a little less than he expects to earn. A release clause lets another club take him without asking you, if it thinks the fee a bargain: the lower the clause, the likelier. Extras can't make up more than half of what he asks for.</p><div class="ctg"><label for="tsf">Signing-on fee</label><input id="tsf" type="number" inputmode="numeric" min="0" step="5000" value="${x.sf || 0}"><label for="tab">Appearance bonus</label><input id="tab" type="number" inputmode="numeric" min="0" step="50" value="${x.ab || 0}"><label for="tgb">Goal bonus</label><input id="tgb" type="number" inputmode="numeric" min="0" step="50" value="${x.gb || 0}"><label for="trc">Release clause</label><select id="trc"><option value="0">None</option>${rc}</select></div></details>`;
+  return `<details class="ctx"${S.ui.ngx ? ' open' : ''}><summary>Extras: signing-on fee, bonuses, release clause</summary><p class="small mut hlp">He takes less a week for these. A signing-on fee comes out of the transfer budget now (${money(tbFree())} free) and counts as wages spread over the contract. Bonuses are paid for each match he plays and each goal he scores, league or cup, and he values them at a little less than he expects to earn; what he expects counts against your wage budget. A release clause lets another club take him without asking you, if it thinks the fee a bargain: the lower the clause, the likelier. Extras can't make up more than half of what he asks for.</p><div class="ctg"><label for="tsf">Signing-on fee</label><input id="tsf" type="number" inputmode="numeric" min="0" step="5000" value="${x.sf || 0}"><label for="tab">Appearance bonus</label><input id="tab" type="number" inputmode="numeric" min="0" step="50" value="${x.ab || 0}"><label for="tgb">Goal bonus</label><input id="tgb" type="number" inputmode="numeric" min="0" step="50" value="${x.gb || 0}"><label for="trc">Release clause</label><select id="trc"><option value="0">None</option>${rc}</select></div></details>`;
 }
 export function doTerms(w, y, x) {
   const r = negotiate(w, y, x),
@@ -818,7 +817,7 @@ document.addEventListener('click', e => {
         if ($('#tr')) {
           $('#tr').textContent =
             `Done. The wage budget is now ${money(me().wb)} a week. Make your offer again.`;
-          $('#wbl').textContent = `Wage bill ${money(bill(S.hc))} of ${money(me().wb)} budget.`;
+          $('#wbl').textContent = `Wage bill ${money(budB())} of ${money(me().wb)} budget.`;
         } else render();
         save();
       }

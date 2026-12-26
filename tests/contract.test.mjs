@@ -5,11 +5,11 @@ import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer } from '../js/core/season.js';
 import { CT } from '../js/core/data.js';
-import { bonusBill, clauseFee, clauses, extraW, soFee } from '../js/core/contract.js';
+import { bonusBill, bonusWk, budB, clauseFee, clauses, extraW, soFee } from '../js/core/contract.js';
 import { complete, negotiate } from '../js/core/market.js';
 import { fcast } from '../js/core/finance.js';
 import { play } from '../js/core/match.js';
-import { demand, me, squad, yrsPref } from '../js/core/model.js';
+import { bill, demand, me, squad, yrsPref } from '../js/core/model.js';
 import { xi } from '../js/core/team.js';
 
 genWorld(5);
@@ -133,4 +133,28 @@ test('a sell-on: the buyer pays less now, you get your share of his next fee', (
   assert.equal(S.f.son, 200000);
   assert.equal(p.so, undefined, 'paid once');
   assert.equal(p.ab, undefined);
+});
+
+test('expected bonuses count against the wage budget', () => {
+  const c = me(),
+    p = mine()[6],
+    dm = demand(p, c),
+    y = yrsPref(p);
+  assert.equal(budB(), bill(S.hc), 'no bonuses: the bill alone');
+  // Room for his wage, but not for big bonuses on top.
+  c.wb = bill(S.hc) + 500;
+  talk(p);
+  const r = negotiate(dm, y, { ab: 5000, gb: 5000 });
+  assert.equal(r.k, 'board');
+  assert.ok(r.nb > c.wb);
+  assert.equal(p.ab, undefined, 'not signed');
+  // With the room, he signs, and the bonuses now count in the bill the board check.
+  c.wb = 1e7;
+  talk(p);
+  assert.equal(negotiate(dm, y, { ab: 5000, gb: 5000 }).k, 'signed');
+  assert.ok(Math.abs(budB() - bill(S.hc) - bonusWk(p)) <= 1);
+  assert.ok(bonusWk(p) > 0);
+  delete p.ab;
+  delete p.gb;
+  S.ng = null;
 });

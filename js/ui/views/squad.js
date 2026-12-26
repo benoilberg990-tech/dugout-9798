@@ -1,6 +1,6 @@
+import { budB } from '../../core/contract.js';
 import { A, AT, BENCH, DIV, FM, HOMEADV, LINE, MT, PN, theDiv } from '../../core/data.js';
 import {
-  bill,
   club,
   fiOf,
   fmOf,
@@ -85,7 +85,7 @@ export function vSquad() {
     up = upNext(),
     nx = up ? { h: up.h === S.hc, n: up.h == null, o: club(oppOf(up)) } : null;
   if (nx) nx.s = clubEst(nx.o.id); // as you know them, not the truth
-  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in ${theDiv(c.d)}</span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span><span>Morale <b class="v">${moWord(teamMo(S.hc))}</b></span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
+  return `<h2 class="hb">Squad · ${sq.length} players</h2><div class="pad"><p class="sum"><span>Team rating <b class="v">${X.str.toFixed(1)}</b></span><span>${ord(rk)} strongest in ${theDiv(c.d)}</span><span>Wages <b class="v">${money(budB())}</b> of ${money(c.wb)} p/w</span><span>Morale <b class="v">${moWord(teamMo(S.hc))}</b></span></p><div class="fmp selm" role="group" aria-label="Who picks the team"><button class="bt${man ? '' : ' on'}" data-a="selm" data-m="auto" aria-pressed="${!man}">Coach picks each week</button><button class="bt${man ? ' on' : ''}" data-a="selm" data-m="me" aria-pressed="${man}">I pick</button>${man ? '<button class="bt" data-a="pfm">Pick for me</button>' : ''}</div><div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
     FM
   )
     .map(
