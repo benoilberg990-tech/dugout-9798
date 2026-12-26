@@ -125,7 +125,9 @@ test('most listed players are sold within a season, to clubs with room for them'
 test('a club over its wage bill lists its big earners and gets back under it', () => {
   toWeek(4);
   const c = ai().find(x => x.d === 2);
-  for (const p of squad(c.id)) p.w = Math.round(p.w * 1.3);
+  // Push its wages up until it is over what it can afford (by 30% or more).
+  for (let k = 0; k < 5 && (k < 1 || !overW(c)); k++)
+    for (const p of squad(c.id)) p.w = Math.round(p.w * 1.3);
   assert.equal(overW(c), true);
   const start = bill(c.id) / afford(c, estCrowd(c), c.tp);
   let rel = 0;

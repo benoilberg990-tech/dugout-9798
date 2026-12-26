@@ -18,6 +18,27 @@ const T = {
     'GOAL! {P} curls it into the top corner.',
     'GOAL! A scramble in the box and {P} pokes it in.'
   ],
+  // Set-piece goals (x[7]): p penalty, f direct free kick, k header from a corner.
+  gp: [
+    'GOAL! {P} sends {K} the wrong way from the spot.',
+    'GOAL! {P} smashes the penalty high into the net.',
+    'GOAL! {P} rolls the penalty into the corner.'
+  ],
+  gf: [
+    'GOAL! {P} curls the free kick over the wall and in.',
+    'GOAL! A stunning free kick from {P}.',
+    'GOAL! {P} whips the free kick inside the near post.'
+  ],
+  gk: [
+    'GOAL! {P} meets the corner with a firm header.',
+    'GOAL! From the corner, {P} heads it in.',
+    'GOAL! {P} rises at the far post from the corner.'
+  ],
+  // A penalty missed (x[4]: s saved, p woodwork, w wide).
+  pen: ['Penalty to {T}! {P} steps up...', 'Penalty! The referee points to the spot. {P} to take it...'],
+  pms: ['saved by {K}!', '{K} dives the right way and saves!'],
+  pmp: ['it hits the post!', 'off the bar!'],
+  pmw: ['he blazes it over!', 'wide of the post!'],
   as: ['{Q} with the assist.', 'Set up by {Q}.', 'A fine ball from {Q}.', '{Q} laid it on.'],
   gh: [
     'GOAL! {P} rises highest and heads it in.',
@@ -128,8 +149,12 @@ export function lines(e) {
     if (k === 'g') {
       sc[side]++;
       // Goals don't record the keeper; x[6] is who set it up (0 = nobody).
-      const set = x[6] ? ` ${pick('as', j).replace('{Q}', sur(x[6]))}` : '';
-      say(m, lab, `${fill(pick(o ? 'gh' : 'g', j))}${set} ${score()}`, 'g', side);
+      const set = x[6] ? ` ${pick('as', j).replace('{Q}', sur(x[6]))}` : '',
+        how = x[7] ? 'g' + x[7] : o ? 'gh' : 'g',
+        pre = x[7] === 'p' ? `${fill(pick('pen', j))} ` : '';
+      say(m, lab, `${pre}${fill(pick(how, j))}${set} ${score()}`, 'g', side);
+    } else if (k === 'pm') {
+      say(m, lab, `${fill(pick('pen', j))} ${fill(pick('pm' + o, j))}`, 'c', side);
     } else if (k === 'c') say(m, lab, fill(pick(o[0] + (o[1] === 'h' ? 'h' : ''), j)), 'c', side);
     else if (k === 'y') say(m, lab, fill(pick('y', j)), 'y', side);
     else if (k === 'r' || k === 'r2') {

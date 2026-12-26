@@ -22,6 +22,7 @@ import { clubEst, isKey } from '../../core/knowledge.js';
 import { endDate, loansOut, pct } from '../../core/loan.js';
 import { backOn } from '../../core/injury.js';
 import { mtOf } from '../../core/tactics.js';
+import { TAKE, bestTaker } from '../../core/match.js';
 import { ab, bench, divAvg, effAt, fitOf, lineup, mySel, outOf, rowsOf, xi } from '../../core/team.js';
 import { age, money, ord } from '../../core/util.js';
 import { RC, band, condS, esc, stars } from '../dom.js';
@@ -112,10 +113,27 @@ ${man && gapBest > 0.05 ? `<p class="small mut" style="text-align:center;margin:
   )}</div><p class="small mut hlp" style="text-align:center;margin:4px 0 0">If a player is injured during a match, the best-suited substitute comes on (three at most).</p>
 <div class="lines">${lines.map(([k, m, gp]) => `<div class="ln"><span>${LINE[k]}</span><b style="color:${RC[band(gp)]}">${m.toFixed(1)}</b><span class="mut">avg ${avg[k].toFixed(1)}</span><b style="color:${RC[band(gp)]}">${gp >= 0 ? '+' : ''}${gp.toFixed(1)}</b></div>`).join('')}</div>
 ${weak && weak.gap < 0 ? `<p class="weak">Weakest spot: <b>${esc(weak.lab)}</b>, where ${esc(nm(weak.p))} rates ${weak.eff.toFixed(1)} against a division average of ${avg[weak.pos].toFixed(1)}. <button class="bt" data-a="need" data-p="${weak.pos}">Find a ${PN[weak.pos].toLowerCase()}</button></p>` : ''}<p class="sum small">${X.cap ? `<span>Captain: <b>${esc(nm(X.cap))}</b> (Influence ${X.cap.a[A.inf]})</span>` : ''}${X.spt ? `<span>Set pieces: <b>${esc(nm(X.spt))}</b> (${X.spt.a[A.set]})</span>` : ''}</p><p class="mut small hlp" style="text-align:center">${man ? 'You pick the team. It stays the same each week until you change it; if a player leaves, the coach fills the gap.' : 'The coach picks the strongest players for your chosen shape each week, matching left and right-sided players to their sides.'}</p></div>
-<div class="pad scroll"><table><thead><tr><th class="pkc">Pick</th><th>Player</th><th>Ability</th><th class="n">Cond</th><th class="n">Wage</th><th class="n">Apps/<wbr>Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr data-pid="${p.id}"><td class="pkc">${p.iw || p.sb ? `<button class="bt pk res" disabled aria-label="${esc(nm(p))}: ${p.iw ? 'injured' : 'suspended'}">${p.iw ? 'Inj' : 'Ban'}</button>` : `<button class="bt pk${ON(sw, { k: 'p', id: p.id })}${where.has(p.id) ? '' : ' res'}" data-a="sw" data-k="p" data-id="${p.id}" aria-pressed="${!!ON(sw, { k: 'p', id: p.id })}" aria-label="${esc(nm(p))}: ${where.get(p.id) || 'not picked'}">${where.get(p.id) || '-'}</button>`}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${p.lo ? '<span class="tag y">Loan</span>' : ''}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.la ? '<span class="tag">For loan</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)} · ${moWord(moOf(p))}${p.iw ? ` · ${esc(p.in)}, back ${backOn(p)}` : ''}</small></button></td><td>${stars(p.r)}</td><td class="n">${condS(fiOf(p))}</td><td class="n">${money(p.lo ? loanW(p) : p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>${outL()}<div id="pcd" class="pcd" aria-live="polite"${sw ? '' : ' hidden'}>${sw ? pickCard(sw) : ''}</div>`;
+<div class="pad scroll"><table><thead><tr><th class="pkc">Pick</th><th>Player</th><th>Ability</th><th class="n">Cond</th><th class="n">Wage</th><th class="n">Apps/<wbr>Gls</th><th class="n">Avg</th></tr></thead><tbody>${sq.map(p => `<tr data-pid="${p.id}"><td class="pkc">${p.iw || p.sb ? `<button class="bt pk res" disabled aria-label="${esc(nm(p))}: ${p.iw ? 'injured' : 'suspended'}">${p.iw ? 'Inj' : 'Ban'}</button>` : `<button class="bt pk${ON(sw, { k: 'p', id: p.id })}${where.has(p.id) ? '' : ' res'}" data-a="sw" data-k="p" data-id="${p.id}" aria-pressed="${!!ON(sw, { k: 'p', id: p.id })}" aria-label="${esc(nm(p))}: ${where.get(p.id) || 'not picked'}">${where.get(p.id) || '-'}</button>`}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${p.lo ? '<span class="tag y">Loan</span>' : ''}${p.ls ? '<span class="tag y">Listed</span>' : ''}${p.la ? '<span class="tag">For loan</span>' : ''}${p.pre != null ? '<span class="tag r">Leaving</span>' : lastYear(p) ? '<span class="tag">Final year</span>' : ''}<small>${posS(p)} · ${age(p)} · to 30.6.${String(p.ce).slice(2)} · ${moWord(moOf(p))}${p.iw ? ` · ${esc(p.in)}, back ${backOn(p)}` : ''}</small></button></td><td>${stars(p.r)}</td><td class="n">${condS(fiOf(p))}</td><td class="n">${money(p.lo ? loanW(p) : p.w)}</td><td class="n">${p.sa}/${p.sg}</td><td class="n">${fmtR(p)}</td></tr>`).join('')}</tbody></table></div>${takers()}${outL()}<div id="pcd" class="pcd" aria-live="polite"${sw ? '' : ' hidden'}>${sw ? pickCard(sw) : ''}</div>`;
 }
 
 // Your players out on loan.
+// Set-piece takers (S.tk; match.js SP): pick one for each, or leave it to the best available on
+// the pitch, the one shown being from today's eleven.
+const TKN = { p: 'Penalties', f: 'Free kicks', c: 'Corners' };
+function takers() {
+  const on = lineup(S.hc)
+      .xi.filter(s => s.p)
+      .map(s => s.p),
+    sq = squad(S.hc)
+      .filter(p => p.p !== 'G')
+      .sort((a, b) => a.l.localeCompare(b.l));
+  const row = k => {
+    const best = bestTaker(on, k),
+      cur = S.tk && S.tk[k];
+    return `<label class="tkr"><span>${TKN[k]}</span><select class="tks" data-k="${k}" id="tk-${k}"><option value="">Best available${best ? ` (${esc(best.l)}, ${Math.round(TAKE[k](best))})` : ''}</option>${sq.map(p => `<option value="${p.id}"${p.id === cur ? ' selected' : ''}>${esc(nm(p))} (${Math.round(TAKE[k](p))})</option>`).join('')}</select></label>`;
+  };
+  return `<h3 class="pad">Set pieces</h3><div class="pad tkg">${Object.keys(TKN).map(row).join('')}</div><p class="pad small mut hlp">Penalties go to shooting and set pieces, free kicks to set pieces and technique, corners to set pieces and passing; the figure is how good he is at it. If your choice is not on the pitch, the best available takes it.</p>`;
+}
 function outL() {
   const ps = loansOut(S.hc);
   if (!ps.length) return '';

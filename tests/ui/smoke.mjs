@@ -719,6 +719,15 @@ try {
     await page.click('[data-v=finances]');
     assert.match(await page.textContent('#mn'), /since you took over/);
   });
+  await step('set-piece takers on the Squad screen', async () => {
+    await page.click('[data-v=squad]');
+    assert.match(await page.textContent('#tk-p option:first-child'), /Best available \(/);
+    const v = await page.locator('#tk-p option').nth(2).getAttribute('value');
+    await page.selectOption('#tk-p', v);
+    assert.equal(await page.evaluate(() => window.dugout.S.tk.p), +v);
+    await page.selectOption('#tk-p', '');
+    assert.equal(await page.evaluate(() => window.dugout.S.tk), undefined);
+  });
   await step('the Stats tab: leaders by division and your squad', async () => {
     await page.click('[data-v=table]');
     await page.click('[data-a=tdiv][data-d=s]');

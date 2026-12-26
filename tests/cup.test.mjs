@@ -286,7 +286,8 @@ test('cup-tied: a player who has played in a cup for one club sits out its ties 
   const played = S.pl.filter(p => p.cu && p.cu.l != null);
   assert.ok(played.length >= 22, 'both sides of every first-round tie');
   assert.ok(
-    played.every(p => p.cu.l === p.c),
+    // At his club, unless he was sold in the same week, after the tie.
+    played.every(p => p.cu.l === p.c || (p.h || []).at(-1)?.to === club(p.c).nm),
     'recorded at his club'
   );
   assert.ok(
