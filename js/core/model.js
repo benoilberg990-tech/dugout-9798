@@ -392,3 +392,10 @@ export const yrsPref = p => {
   const a = age(p);
   return a <= 23 ? 4 : a <= 28 ? 3 : a <= 31 ? 2 : 1;
 };
+// Where a club's standing says it should finish (1 = top), from reputation within its division
+// (t, its table): AI boards (manager.js) and the manager of the season (history.js).
+export const expOf = (c, t) =>
+  t
+    .slice()
+    .sort((a, b) => b.rep - a.rep || a.id - b.id)
+    .findIndex(x => x.id === c.id) + 1;

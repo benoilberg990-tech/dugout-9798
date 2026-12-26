@@ -6,7 +6,7 @@ import { DIV } from '../../core/data.js';
 import { crOf, honours } from '../../core/history.js';
 import { club, me } from '../../core/model.js';
 import { S } from '../../core/state.js';
-import { money } from '../../core/util.js';
+import { money, ord } from '../../core/util.js';
 import { esc } from '../dom.js';
 
 const season = y => `${y}/${String(y + 1).slice(2)}`;
@@ -44,9 +44,15 @@ function seasons() {
           x.pot &&
             `Player of the season: <b>${esc(x.pot.n)}</b> (${esc(x.pot.cn)}${you(x.pot.c)}), ${x.pot.v.toFixed(2)} in ${x.pot.g} games`,
           x.ypy && `Young player: <b>${esc(x.ypy.n)}</b> (${esc(x.ypy.cn)}${you(x.ypy.c)}), aged ${x.ypy.ag}`,
-          x.ts && `Top scorer: <b>${esc(x.ts.n)}</b> (${esc(x.ts.cn)}${you(x.ts.c)}), ${x.ts.v} goals`
+          x.ts && `Top scorer: <b>${esc(x.ts.n)}</b> (${esc(x.ts.cn)}${you(x.ts.c)}), ${x.ts.v} goals`,
+          x.mos &&
+            `Manager of the season: <b>${x.mos.me ? 'You' : esc(x.mos.n)}</b> (${esc(x.mos.cn)}), ${ord(x.mos.pos)}`
         ].filter(Boolean);
-        return `<h4>${esc(x.n)}</h4><p>Champions: <b class="v">${esc(x.ch.n)}</b>${you(x.ch.id)}, ${x.ch.p} points. Runners-up: ${esc(x.ru.n)}${you(x.ru.id)}.${d > 0 && x.up.length ? ` Promoted: ${x.up.map(c => esc(c.n) + (x.po && c.id === x.po.id ? ' (play-offs)' : '')).join(', ')}.` : ''}${x.dn.length ? ` Relegated: ${x.dn.map(c => esc(c.n) + you(c.id)).join(', ')}.` : ''}</p>${aw.length ? `<p class="small">${aw.join('<br>')}</p>` : ''}`;
+        const tm = (x.tm || []).filter(Boolean),
+          tos = tm.length
+            ? `<p class="small">Team of the season: ${tm.map(p => `${esc(p.n)}${you(p.c)} <span class="mut">${esc(p.cn)}</span>`).join(', ')}</p>`
+            : '';
+        return `<h4>${esc(x.n)}</h4><p>Champions: <b class="v">${esc(x.ch.n)}</b>${you(x.ch.id)}, ${x.ch.p} points. Runners-up: ${esc(x.ru.n)}${you(x.ru.id)}.${d > 0 && x.up.length ? ` Promoted: ${x.up.map(c => esc(c.n) + (x.po && c.id === x.po.id ? ' (play-offs)' : '')).join(', ')}.` : ''}${x.dn.length ? ` Relegated: ${x.dn.map(c => esc(c.n) + you(c.id)).join(', ')}.` : ''}</p>${aw.length ? `<p class="small">${aw.join('<br>')}</p>` : ''}${tos}`;
       })
       .join('');
     const cu = h.cu

@@ -6,7 +6,7 @@
 // European Cup's weeks. Each function takes the competition, k: 'e' (the default) or 'w'.
 // S.eu, S.cw = { yr, rd: [round 0.., the final last], w: winner, hd: holders, q: entrants }
 // A tie: { h: at home in the first leg, a, r: [{h, hg, ag, et, pen, wk, g}], w }.
-import { BG, CW, EU, KITS, NAT } from './data.js';
+import { BG, CW, END, EU, KITS, NAT } from './data.js';
 import { bgSquad, bgTable } from './bg.js';
 import { cardLines } from './cards.js';
 import { fin as cupFin, midweek } from './cup.js';
@@ -225,6 +225,17 @@ export function startEu(q) {
         if (id === S.hc) book('eu', C.pz);
       }
   }
+}
+// The entry money club cid will get at the summer's draws (startEu, from the same entrants), for
+// the forecast (finance.js fcast). Only once the title and the Cup final are settled (END).
+export function euEntry(cid) {
+  if (S.wk < END || !euClubs().length || club(cid).lg) return 0;
+  const q = euQual(),
+    hd = k => (stOf(k) && stOf(k).w != null ? stOf(k).w : null),
+    e = entrants(q, hd('e'));
+  let n = e.includes(cid) ? EU.pz : 0;
+  if (cwClubs().length && cwEntrants(q, hd('w'), new Set(e)).includes(cid)) n += CW.pz;
+  return n;
 }
 // The season's opening message, if you're in (after the cups'). first: a new career, whose entry
 // money came with the world.

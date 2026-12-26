@@ -31,7 +31,15 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     Cup-tied (`cupTied`, `setCT`): during a cup tie, `pool` skips anyone who has played in that
     cup this season for another club (`p.cu`). The squad screen marks amber up
     to `POS.amber` of cost, red beyond, nothing for natural or second positions.
-  - `tactics.js` mentality, AI tactics for each match, and the week's cached elevens.
+  - `tactics.js` mentality, AI tactics for each match, and the week's cached elevens. AI
+    managers' styles (`STY` in data.js; `styOf(cid)`, `mStyle(m)`: `m.st`, set in `newMgr` from
+    `hsh` of his id and the generator state `S.rs`, so styles differ between worlds; an older
+    save's managers from their id; yours, vacancies and foreign clubs B): balanced, attacking,
+    cautious, pressing, long ball. Each shifts the gap `chooseMt` and `chooseIns` judge by and
+    has a favourite shape, played when within `STYF` of his best (`planWeek`). The leans cancel
+    out, so total goals stay put; the shapes' multipliers are not symmetric, so check the shape
+    mix (4-5-1 against 4-3-3) before changing a favourite. Shown on Match day (with the
+    assistant's word on it) and the Jobs screen's managers.
   - `injury.js` injury risk and length, weekly recovery, physio messages.
   - `cards.js` bookings and red cards in a match (`CARD`, two card moments a player, scaled by
     Aggression; a booked player is more careful), bans (`discipline`: 5/10/15 bookings 1/2/3
@@ -76,7 +84,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   - `finance.js` sponsorship (`offers`, `chooseSpon`; every AI club signs the win bonus deal),
     parachute payments (`para`), your ground improvements (`PJ`, `startPj`, paid 20% then
     weekly), each week's money (`weekly`), what the club can afford (`afford`) and the summer
-    forecast (`fcast`). Keep `fcast` in step with `weekly` and the prize money in `rollover`.
+    forecast (`fcast`). Keep `fcast` in step with `weekly` and the prize money in `rollover`
+    (European entry money too: `euEntry` in europe.js, from `END` once the places are settled).
   - `cup.js` the League Cup and the Cup: draws, midweek ties (`cupWeek`, played before the
     league round, so the week's elevens are rebuilt after it), prize money, messages. Seven
     rounds for 60 clubs: the 40 below the Premier Division play the first round, Premier clubs
@@ -266,7 +275,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     stays with its club, `c.bld`, `c.gr`), spells `S.sp`. **Out of work, `me()` is undefined**:
     anything that runs in the week or on a screen you can see out of work checks `S.hc >= 0`
     (`myD()` for your division). `tests/jobs.test.mjs` moves clubs every five weeks for two seasons.
-  - `manager.js` managers (`MGR`): every English club's `S.mg` `{id, f, l, rep, by, c, s}` (names
+  - `manager.js` managers (`MGR`): every English club's `S.mg` `{id, f, l, rep, by, c, s, st}` (`st` his style; names
     from `hsh`; `c` -1 = out of work), vacancies `S.vac` `{c, o, f, np}` (opened by `open(cid)`,
     filled by `fill` in `mgWeek`: the pool, or a one-level poach), AI boards (`boards`, monthly
     from `MGR.from`; `mgSummer` after relegation or a poor finish). Your reputation `S.mrep`
@@ -282,7 +291,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   - `history.js` history: `seasonRecord` (from `review` at `END`, once a season) writes `S.hi`:
     each division's champions, runners-up, promoted (play-off winner marked) and relegated clubs,
     the cup finals, the awards (`HI`: player of the season, best average league rating at 20+
-    league games; young player, 21 or under and not the same man; top scorer, league goals) and
+    league games; young player, 21 or under and not the same man; top scorer, league goals; team of
+    the season `tm`, a 4-4-2 (`TOS`) of natural positions at 20+ league games, best average rating
+    slot by slot; manager of the season `mos`, `MOS`: places above `expOf` (model.js) plus the title or
+    promotion, you included, worth `MOS.rep` reputation and a big-moment card) and
     your season (`me`: club, place, points, honours). Club records `S.cr` for English clubs from
     `S.crs`: `clubRec` after every match (biggest win and defeat by margin, record crowd),
     `feeRec` in `complete` (record fee paid and received), and each summer `tally` your club's

@@ -4,9 +4,9 @@
 // draws from rnd or changes a result. Names are kept as text, so a player who has retired or a
 // club's record still reads after he has gone.
 import { DIV } from './data.js';
-import { club, divs, me, nm } from './model.js';
+import { club, divs, expOf, me, nm } from './model.js';
 import { S } from './state.js';
-import { age } from './util.js';
+import { age, ord } from './util.js';
 import { CUP, KEYS, fin, on } from './cup.js';
 import { poWinner } from './playoff.js';
 
@@ -14,6 +14,24 @@ import { poWinner } from './playoff.js';
 // player of the season (the same, `young` or under on the last day of the season), and the top
 // scorer (league goals; ties go to fewer games). Your club's record tallies at most `keep` players.
 export const HI = { min: 20, young: 21, keep: 40 };
+// Manager of the season (mos): the places his club finished above where its standing said it
+// would (expOf), plus ch for the title or up for promotion; rep added to your reputation if you
+// win it. Team of the season: a 4-4-2 (TOS slots, position and side), each the best average league
+// rating in his natural position at HI.min league games or more.
+export const MOS = { ch: 3, up: 2, rep: 0.3 };
+export const TOS = [
+  ['G', ''],
+  ['D', 'L'],
+  ['D', 'C'],
+  ['D', 'C'],
+  ['D', 'R'],
+  ['M', 'L'],
+  ['M', 'C'],
+  ['M', 'C'],
+  ['M', 'R'],
+  ['F', ''],
+  ['F', '']
+];
 const avg = p => (p.rn ? p.rt / p.rn / 10 : 0);
 const tag = p => ({ id: p.id, n: nm(p), c: p.c, cn: club(p.c).nm });
 function awards(d) {
@@ -30,11 +48,36 @@ function awards(d) {
       ps.filter(p => p.sg),
       (a, b) => b.sg - a.sg || a.rn - b.rn || avg(b) - avg(a)
     );
+  // Team of the season: slot by slot, the best rated left in his natural position.
+  const used = new Set(),
+    tm = TOS.map(([p, sd]) => {
+      const x = best(
+        rated.filter(q => !used.has(q) && q.p === p && (!sd || (q.s || 'C') === sd)),
+        (a, b) => avg(b) - avg(a) || b.rn - a.rn || a.id - b.id
+      );
+      if (!x) return null;
+      used.add(x);
+      return { ...tag(x), v: Math.round(avg(x) * 100) / 100, ps: p + sd };
+    });
   return {
+    tm,
     pot: pot && { ...tag(pot), v: Math.round(avg(pot) * 100) / 100, g: pot.rn },
     ypy: ypy && { ...tag(ypy), v: Math.round(avg(ypy) * 100) / 100, g: ypy.rn, ag: age(ypy) },
     ts: ts && { ...tag(ts), v: ts.sg, g: ts.rn }
   };
+}
+// Manager of the season in a division (table t, promoted clubs up): the club furthest above its
+// expected place, the higher finisher on a tie; its manager (you, or S.mg's). None if vacant.
+function mos(d, t, up) {
+  let b = null;
+  t.forEach((c, i) => {
+    const m = c.id === S.hc ? null : (S.mg || []).find(x => x.c === c.id);
+    if (c.id !== S.hc && !m) return;
+    const v = expOf(c, t) - (i + 1) + (i === 0 ? MOS.ch : up.includes(c) ? MOS.up : 0);
+    if (!b || v > b.v)
+      b = { v, c: c.id, cn: c.nm, n: m ? m.f + ' ' + m.l : S.mgr || 'You', me: !m, pos: i + 1 };
+  });
+  return b;
 }
 // Who won each cup and who lost the final (null if the cup was not played).
 function cups() {
@@ -89,11 +132,15 @@ export function seasonRecord(T, upOf) {
         up: up.map(cl),
         po: pw != null ? cl(club(pw)) : null,
         dn: d < last ? t.slice(17).map(cl) : [],
+        mos: mos(d, t, up),
         ...awards(d)
       };
     }),
     cu
   };
+  // Your manager of the season award lifts your reputation a little.
+  if (S.hc >= 0 && h.d.some(x => x.mos && x.mos.me) && S.mrep != null)
+    S.mrep = +Math.min(20, S.mrep + MOS.rep).toFixed(1);
   // Your season: club, division, place, points, and what you won (none if out of work at the end).
   if (S.hc < 0) {
     S.hi.push(h);
@@ -125,6 +172,17 @@ export function awardLines(h) {
     if (x.ypy)
       L.push(`${x.n} young player of the season: ${x.ypy.n}, ${x.ypy.cn}${yours(x.ypy)}, aged ${x.ypy.ag}.`);
     if (x.ts) L.push(`${x.n} top scorer: ${x.ts.n}, ${x.ts.cn}${yours(x.ts)}, ${x.ts.v} league goals.`);
+    if (x.mos)
+      L.push(
+        `${x.n} manager of the season: ${x.mos.me ? 'you' : x.mos.n}, ${x.mos.cn}, ${ord(x.mos.pos)}${x.mos.me ? ` (worth a little to your reputation)` : ''}.`
+      );
+    if (x.tm && x.tm.some(Boolean))
+      L.push(
+        `${x.n} team of the season: ${x.tm
+          .filter(Boolean)
+          .map(p => `${p.n} (${p.cn})`)
+          .join(', ')}.`
+      );
   }
   return L;
 }

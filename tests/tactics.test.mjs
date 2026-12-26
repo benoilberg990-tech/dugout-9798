@@ -2,12 +2,12 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
-import { FM, FS, HOMEADV, MT } from '../js/core/data.js';
+import { FM, FS, HOMEADV, MT, STY } from '../js/core/data.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer, advance } from '../js/core/season.js';
 import { expGoals } from '../js/core/match.js';
 import { me, squad } from '../js/core/model.js';
-import { AIT, chooseMt, endWeek, mtOf, planWeek, setTactics, weekXI } from '../js/core/tactics.js';
+import { AIT, chooseMt, endWeek, mtOf, planWeek, setTactics, styOf, weekXI } from '../js/core/tactics.js';
 import { lineup, pickForMe, setFm, xi } from '../js/core/team.js';
 
 let cid;
@@ -65,9 +65,11 @@ test('mentality scales both sides\' scoring and combines with formation', () => 
 test('AI clubs defend when clearly weaker, attack when clearly stronger', () => {
   for (let rd = 0; rd < 38; rd++)
     for (const c of S.cl) {
-      assert.equal(chooseMt(c.id, -AIT.t - AIT.j / 2 - 0.01, rd), 'D');
-      assert.equal(chooseMt(c.id, AIT.t + AIT.j / 2 + 0.01, rd), 'A');
-      assert.equal(chooseMt(c.id, 0, rd), 'N');
+      // His manager's style (STY) moves the gap he judges by.
+      const m = STY[styOf(c.id)].m;
+      assert.equal(chooseMt(c.id, -AIT.t - AIT.j / 2 - 0.01 - m, rd), 'D');
+      assert.equal(chooseMt(c.id, AIT.t + AIT.j / 2 + 0.01 - m, rd), 'A');
+      assert.equal(chooseMt(c.id, -m, rd), 'N');
     }
 });
 
