@@ -131,6 +131,19 @@ try {
     assert.equal(await page.evaluate(() => window.dugout.S.cl[window.dugout.S.hc].mt), 'D');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
   });
+  await step('pre-season friendlies: three offers a Saturday, arrange one and call it off', async () => {
+    await page.click('[data-v=fixtures]');
+    assert.equal(await page.evaluate(() => window.dugout.S.wk), 0, 'still pre-season');
+    assert.ok((await page.locator('[data-a=fra][data-w="1"]').count()) >= 2, 'offers for the first Saturday');
+    await page.locator('[data-a=fra][data-w="1"]').first().click();
+    assert.equal(await page.evaluate(() => window.dugout.S.fr.g.length), 1);
+    assert.equal(await page.locator('[data-a=frc][data-w="1"]').count(), 1);
+    assert.match(await page.textContent('#mn'), /Friendly/);
+    // Left arranged, the later steps' first week would play it: call it off.
+    await page.click('[data-a=frc][data-w="1"]');
+    assert.equal(await page.evaluate(() => window.dugout.S.fr.g.length), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('transfer search, attribute filters and reset', async () => {
     await page.click('[data-v=transfers]');
     // The filters fold away: open them (they stay open until closed).

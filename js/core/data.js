@@ -421,6 +421,19 @@ export const STY = {
   L: { n: 'Long ball', d: 'goes long and wide', m: 0, p: -1, t: 0, w: 1, fm: '4-4-2' }
 };
 export const STYF = 0.3;
+// Pre-season friendlies (friendly.js): yours only, on the Saturdays of weeks `wks`. A smaller club
+// at home (you keep a gate at `crowd` of a league crowd), a bigger club away (they pay you `fee`
+// by your division) or a tour against a background league's club (you pay `tour`, no gate).
+// Nothing counts: no tables, stats, form, bans or bonuses. Each one a new signing plays takes
+// 1/`settle` off his first-season settling (settle in model.js); `mo` morale for everyone who plays.
+export const FR = {
+  wks: [1, 2, 3],
+  crowd: 0.33,
+  fee: [60000, 25000, 10000],
+  tour: [40000, 20000, 8000],
+  settle: 3,
+  mo: 0.35
+};
 // Home advantage expressed as team rating: where 1.42e^(0.19g) = 1.08e^(-0.19g).
 export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;
 // Playing a player on the wrong side: a centre player out wide, a wide player in the centre,

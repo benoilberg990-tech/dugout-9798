@@ -34,6 +34,7 @@ const INC = [
     ['cp', 'Cup prize money'],
     ['po', 'Play-off gates and prize'],
     ['eu', 'European gates and prizes'],
+    ['fr', 'Friendlies'],
     ['sale', 'Player sales'],
     ['son', 'Sell-on clauses']
   ],
@@ -46,7 +47,8 @@ const INC = [
     ['run', 'Running costs'],
     ['bld', 'Ground work'],
     ['buy', 'Transfer fees'],
-    ['pay', 'Pay-offs']
+    ['pay', 'Pay-offs'],
+    ['frt', 'Friendly tours']
   ];
 const sum = (f, l) => l.reduce((s, [k]) => s + (f[k] || 0), 0);
 
@@ -57,7 +59,9 @@ export function vFin() {
     rows = l =>
       l
         .filter(
-          ([k]) => f[k] || !['para', 'spon', 'bld', 'cg', 'cp', 'po', 'eu', 'son', 'bon', 'sgn'].includes(k)
+          ([k]) =>
+            f[k] ||
+            !['para', 'spon', 'bld', 'cg', 'cp', 'po', 'eu', 'son', 'bon', 'sgn', 'fr', 'frt'].includes(k)
         )
         .map(([k, n]) => [n, f[k] || 0]),
     inc = rows(INC),

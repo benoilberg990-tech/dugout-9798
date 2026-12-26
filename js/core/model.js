@@ -1,13 +1,17 @@
 import { bonusWk, budB } from './contract.js';
-import { A, ABR, AT, BG, DM, FM, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
+import { A, ABR, AT, BG, DM, FM, FR, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
 import { age, fmtD, money, now, roundFee } from './util.js';
 
 export const showA = p => AT.map((n, i) => i).filter(i => p.p === 'G' || !GKONLY.includes(i));
+// Settling in: a new arrival from abroad plays below himself in his first season, less with
+// Adaptability, and a third less for each pre-season friendly he played (p.sf, friendly.js).
 export const settle = p =>
-  p.js === S.yr && !HOME.includes(p.n) ? clamp((12 - p.a[A.adp]) * 0.05, 0, 0.45) : 0;
+  p.js === S.yr && !HOME.includes(p.n)
+    ? clamp((12 - p.a[A.adp]) * 0.05, 0, 0.45) * (1 - Math.min(FR.settle, p.sf || 0) / FR.settle)
+    : 0;
 // Morale (p.mo, 1-20, missing = 10): at the extremes it adds or takes off MOR.eff of ability in
 // a match. The rules that move it are in morale.js.
 export const MOR = { eff: 0.5, vlow: 5 };

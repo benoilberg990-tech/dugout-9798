@@ -74,6 +74,7 @@ import { RN, hire, payOff, renW, renWhy, renew, sack, snm } from '../core/staff.
 import { assign, sendTo } from '../core/scout.js';
 import { cmOf, endOf } from '../core/commentary.js';
 import { TFD, af, afLab, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
+import { arrange, callOff } from '../core/friendly.js';
 
 export const NAV = [
   ['inbox', 'Inbox'],
@@ -706,6 +707,16 @@ document.addEventListener('click', e => {
       }
       break;
     }
+    case 'fra':
+      arrange(+b.dataset.w, b.dataset.k);
+      save();
+      render();
+      break;
+    case 'frc':
+      callOff(+b.dataset.w);
+      save();
+      render();
+      break;
     case 'cmv':
       S.ui.mq = null;
       S.ui.mv = b.dataset.c;

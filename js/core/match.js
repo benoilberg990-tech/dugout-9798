@@ -512,7 +512,7 @@ export function* playG(h, a, rd, d, cup, os) {
     const e = {
       id: `${S.yr}.${S.wk}.${h}.${a}`,
       wk: S.wk,
-      k: cup ? (cup.po ? 'p' : 'c') : 'l',
+      k: cup ? (cup.fr ? 'f' : cup.po ? 'p' : 'c') : 'l',
       h,
       a,
       hg,
@@ -606,7 +606,7 @@ export function* playG(h, a, rd, d, cup, os) {
     cid = e.id;
   }
   tire(sd, et ? 120 : 90);
-  payBonus(sd, sc); // your appearance and goal bonuses (contract.js)
+  if (!(cup && cup.fr)) payBonus(sd, sc); // your appearance and goal bonuses (contract.js)
   const H = { xi: sd[0].played, str: sd[0].X.str },
     A = { xi: sd[1].played, str: sd[1].X.str };
   const ch = club(h),
@@ -620,6 +620,26 @@ export function* playG(h, a, rd, d, cup, os) {
           ? Math.round(att * ((ch.tp + ca.tp) / 2 + head(ch)))
           : 0
         : Math.round(att * (ch.tp + head(ch)));
+  // A friendly (friendly.js): no records, ratings, appearances, bans or money here; the
+  // injuries stand (and the physio says so).
+  if (cup && cup.fr) {
+    const me0 = h === S.hc ? 0 : 1;
+    physio(sd[me0].inj, club(me0 ? h : a).nm);
+    return {
+      h,
+      a,
+      hg,
+      ag,
+      att,
+      gate,
+      sc: sc.map(([pid, mi, s]) => [byId(pid)?.l || 'Own goal', mi, s]),
+      inj: sd.flatMap((o, k) => o.inj.map(([p, w, mi, sub]) => [p.l, mi, sub ? sub.l : null, k])),
+      cd,
+      st,
+      cid,
+      pl: sd[me0].played.filter(s => s.p).map(s => s.p.id)
+    };
+  }
   clubRec(
     h,
     a,

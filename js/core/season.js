@@ -1,4 +1,5 @@
 import { awardLines, seasonRecord, tally, trimTally } from './history.js';
+import { frAt, frG, sides } from './friendly.js';
 import {
   A,
   AT,
@@ -16,7 +17,8 @@ import {
   theDiv,
   TRN,
   TV,
-  W
+  W,
+  FR
 } from './data.js';
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poOf, poWeek, poWinner, startPo } from './playoff.js';
@@ -118,6 +120,11 @@ export function upNext() {
         lab: `${CUP[cn.k].n}, ${f ? 'final' : rnOf(cn.i)}`
       };
     }
+  }
+  const fr = frAt(w);
+  if (fr && !fr.r) {
+    const [h, a] = sides(fr);
+    return { k: 'f', h, a, o: fr.o, t: wkDate(S.yr, w), lab: 'Friendly' };
   }
   const rd = w - 4,
     d = me().d;
@@ -251,7 +258,7 @@ function* restG() {
         }
       }
     if (mine) yield* playG(mine[0], mine[1], rd, mine[2], undefined, os);
-  }
+  } else if (FR.wks.includes(S.wk)) yield* frG(); // a pre-season friendly, if you arranged one
   bgWeek(mw ? rd : -1);
   // Condition back up to the next match day: Wednesday if cup ties are due next week (the rest
   // comes after them), otherwise next Saturday.
@@ -631,7 +638,10 @@ export function rollover() {
         .map(p => `${nm(p)} (+${p.dv.toFixed(1)})`)
         .join(', ')}.`
     );
-  for (const p of S.pl) delete p.dv;
+  for (const p of S.pl) {
+    delete p.dv;
+    delete p.sf; // friendlies played (friendly.js)
+  }
   S.pl = S.pl.filter(p => {
     const ag = age(p);
     const pr =
