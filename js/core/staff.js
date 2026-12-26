@@ -4,12 +4,12 @@
 // What the roles do, wages and AI clubs' levels are in model.js (ROLES, sQ, sWage, aiQ).
 // k is a role, or 'sc' for a scout with i his place in S.sc.
 import { budB } from './contract.js';
-import { DAY, HOMEADV, KN, SC, theDiv } from './data.js';
+import { DAY, HOMEADV, KN, SC, STA, theDiv } from './data.js';
 import { AIT, chooseIns } from './tactics.js';
 import { lineup } from './team.js';
 import { estR, kOf, learn } from './knowledge.js';
-import { AIR, ROLES, aiQ, bill, coF, deF, me, msg, phR, phS, phX, sWage, squad, yoP, yoQ } from './model.js';
-import { clamp, ri, rnd } from './rng.js';
+import { AIR, ROLES, aiQ, coF, deF, me, msg, phR, phS, phX, sWage, squad, yoP, yoQ } from './model.js';
+import { clamp, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { money, now } from './util.js';
 import { pname } from './world.js';
@@ -66,10 +66,11 @@ export function hireWhy(k, s) {
 // Paying off the rest of a contract, as with a player: half the wages still due.
 export const payOff = s =>
   Math.round((s.w * Math.max(0, (Date.UTC(s.ce, 5, 30) - now()) / (7 * DAY)) * 0.5) / 100) * 100;
-function leave(k, why, i) {
+// pay: false when another club takes him (poached, ambition.js): nothing to pay off.
+function leave(k, why, i, pay0 = true) {
   const s = held(k, i);
   if (!s) return 0;
-  const pay = payOff(s);
+  const pay = pay0 ? payOff(s) : 0;
   me().bal -= pay;
   S.f.pay = (S.f.pay || 0) + pay;
   if (k === 'sc') S.sc.splice(i, 1);
@@ -99,15 +100,23 @@ export function hire(k, id, y) {
   return '';
 }
 export const sack = (k, i) => leave(k, 'sacked', i);
+export const poached = (k, i) => leave(k, 'poached', i, false);
+// What he wants to renew: the going rate, plus STA.per a point of quality above 10.
+export const renW = s => r50(sWage(s.q) * (1 + Math.max(0, s.q - 10) * STA.per));
+// Why he won't renew ('' if he will): beyond your club's reach now, as a candidate would be.
+export const renWhy = s =>
+  s.q > reach(me()) ? `${snm(s)} wants to move on to a bigger club than ${me().nm}.` : '';
 // In his final year (contract ends this coming 30 June) you can give him 1-3 more years, at
-// the going rate for his quality.
+// renW (more for a better man), unless he has outgrown your club (renWhy).
 export const finalYear = s => !!s && s.ce === S.yr + 1;
 export function renew(k, y, i) {
   const s = held(k, i),
     c = me();
   if (!finalYear(s)) return 'He has more than a year left.';
-  const w = sWage(s.q),
-    nb = bill(S.hc) - s.w + w;
+  const why = renWhy(s);
+  if (why) return why;
+  const w = renW(s),
+    nb = budB() - s.w + w;
   if (nb > c.wb)
     return `The board won't allow it: the wage bill would rise to ${money(nb)} a week against a budget of ${money(c.wb)}.`;
   s.w = w;

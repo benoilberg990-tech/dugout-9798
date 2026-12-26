@@ -7,6 +7,7 @@ import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { squad } from '../js/core/model.js';
 import { complete } from '../js/core/market.js';
+import { age } from '../js/core/util.js';
 
 genWorld(11);
 startCareer(S.cl.find(c => c.d === 1).id, 'T');
@@ -60,7 +61,8 @@ test('clean sheets: to whoever kept goal (nearly always a keeper), no more than 
 });
 
 test('the summer clears them and keeps assists in the career record', () => {
-  const p = ps.filter(x => x.as).sort((a, b) => b.as - a.as)[0],
+  // 32 or under, so the summer can't retire him (from 34 at a club, season.js).
+  const p = ps.filter(x => x.as && age(x) <= 32).sort((a, b) => b.as - a.as)[0],
     a = p.as;
   while (S.wk !== 0) assert.equal(advance().ok, true);
   assert.equal(p.as, undefined);
