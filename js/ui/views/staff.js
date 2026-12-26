@@ -1,8 +1,9 @@
 // The Staff screen: your coach, physio and youth coach, your scouts and their assignments, and
 // the candidates for each post.
+import { budB } from '../../core/contract.js';
 import { BG, SC, TRN } from '../../core/data.js';
 import { LGS } from '../../core/bg.js';
-import { ROLES, STF, bill, me, scoutW } from '../../core/model.js';
+import { ROLES, STF, me, scoutW } from '../../core/model.js';
 import { asOpts, asText } from '../../core/scout.js';
 import { RN, effText, reach, finalYear, payOff, scSlots, snm } from '../../core/staff.js';
 import { S } from '../../core/state.js';
@@ -59,5 +60,5 @@ export function vStaff() {
         : `<p class="snm bad">Vacant</p><p class="small mut">${k === 'as' ? 'An extra post: without one there is no report on your opponents.' : `With nobody in post: ${esc(effText(k, STF.vac).toLowerCase())}`}</p>`
     }${cands(k, false)}</section>`;
   }).join('');
-  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span></p><p class="small mut hlp">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${training()}${posts}${scouts()}</div>`;
+  return `<h2 class="hb">Backroom staff</h2><div class="pad"><p class="sum"><span>Staff wages <b class="v">${money(sw)}</b> a week</span><span>Scouts <b class="v">${money(scoutW())}</b> a week</span><span>Wage bill <b class="v">${money(budB())}</b> of ${money(c.wb)} p/w</span></p><p class="small mut hlp">Staff wages count in the wage bill. Good staff won't join a club of low standing, and a new candidate turns up every few weeks.</p>${training()}${posts}${scouts()}</div>`;
 }

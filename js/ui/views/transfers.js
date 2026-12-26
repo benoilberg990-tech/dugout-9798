@@ -1,8 +1,8 @@
+import { budB } from '../../core/contract.js';
 import { A, AT, BG, W } from '../../core/data.js';
 import { LGS } from '../../core/bg.js';
 import {
   askOf,
-  bill,
   byId,
   canPre,
   club,
@@ -35,7 +35,7 @@ export function vTransfers() {
   const mine = squad(S.hc).filter(p => p.ls),
     inn = S.pl.filter(p => p.pre === S.hc),
     outp = squad(S.hc).filter(p => p.pre != null);
-  return `<h2 class="hb">Transfers</h2><div class="pad"><p class="sum"><span>Budget <b class="v">${money(c.tb)}</b></span><span>Wages <b class="v">${money(bill(S.hc))}</b> of ${money(c.wb)} p/w</span><span>${preOpen() ? 'Pre-contracts are open' : 'Pre-contracts open 1 January'}</span></p>
+  return `<h2 class="hb">Transfers</h2><div class="pad"><p class="sum"><span>Budget <b class="v">${money(c.tb)}</b></span><span>Wages <b class="v">${money(budB())}</b> of ${money(c.wb)} p/w</span><span>${preOpen() ? 'Pre-contracts are open' : 'Pre-contracts open 1 January'}</span></p>
 <div class="tpl"><div><label for="tf-tp">Ready-made searches</label><select id="tf-tp"><option value="">Choose a search</option><optgroup label="Templates">${Object.keys(
     TPLS
   )
@@ -226,7 +226,7 @@ export function trRes() {
   const f = S.ui.tf,
     mx = +f.mx || 0,
     // The wage he'd want from you: up to a figure, or what fits your spare wage room.
-    mw = f.mw === 'fit' ? Math.max(0, me().wb - bill(S.hc)) : +f.mw || 0,
+    mw = f.mw === 'fit' ? Math.max(0, me().wb - budB()) : +f.mw || 0,
     ag = +f.ag || 0,
     fs = af(),
     so = SORT[f.so] ? f.so : 'r',

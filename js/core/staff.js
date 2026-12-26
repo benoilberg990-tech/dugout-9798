@@ -3,6 +3,7 @@
 // hiring, sacking, renewing, and the summer (contracts ending, retirements, new candidates).
 // What the roles do, wages and AI clubs' levels are in model.js (ROLES, sQ, sWage, aiQ).
 // k is a role, or 'sc' for a scout with i his place in S.sc.
+import { budB } from './contract.js';
 import { DAY, HOMEADV, KN, SC, theDiv } from './data.js';
 import { AIT, chooseIns } from './tactics.js';
 import { lineup } from './team.js';
@@ -54,7 +55,7 @@ const held = (k, i) => (k === 'sc' ? (S.sc || [])[i] || null : S.st[k]);
 export function hireWhy(k, s) {
   const c = me(),
     old = k === 'sc' ? null : S.st[k],
-    nb = bill(S.hc) - (old ? old.w : 0) + s.w;
+    nb = budB() - (old ? old.w : 0) + s.w;
   if (s.q > reach(c)) return `${snm(s)} doesn't think ${c.nm} are big enough for him yet.`;
   if (k === 'sc' && (S.sc || []).length >= scSlots())
     return `You already have ${(S.sc || []).length === 1 ? 'a scout' : `${S.sc.length} scouts`}, the most a club in ${theDiv(c.d)} can employ. Sack one to make room.`;
