@@ -1,4 +1,5 @@
 import { feeRec } from './history.js';
+import { extraW, sellOn, setExtras, soFee } from './contract.js';
 import { DAY, DM, REP, WRATE } from './data.js';
 import { afford, estCrowd } from './finance.js';
 import {
@@ -62,12 +63,18 @@ export function complete(p, to, fee, w, y) {
   if (from === S.hc && S.hc >= 0) wasMine(p);
   ev(p, { f: from >= 0 ? club(from).nm : '', to: tc.nm, fee });
   feeRec(p, from, to, fee);
+  // A sell-on clause takes its share out of what the selling club receives (contract.js).
+  const kept = from >= 0 ? sellOn(p, from, to, fee) : fee;
   if (from >= 0) {
     const fc = club(from);
-    fc.bal += fee;
-    fc.tb += Math.round(fee * (from === S.hc ? 0.75 : 0.5));
-    if (from === S.hc) S.f.sale += fee;
+    fc.bal += kept;
+    fc.tb += Math.round(kept * (from === S.hc ? 0.75 : 0.5));
+    if (from === S.hc) S.f.sale += kept;
   }
+  // Bonuses and a release clause are for your contracts only; sign() sets yours afresh.
+  delete p.ab;
+  delete p.gb;
+  delete p.rcl;
   tc.bal -= fee;
   tc.tb = Math.max(0, tc.tb - fee);
   if (to === S.hc) S.f.buy += fee;
@@ -396,7 +403,8 @@ export function pending() {
     return true;
   });
 }
-export function bidAccept(m, fee) {
+// pc: a sell-on share you ask for (CT.so); the club takes some of it off its bid (soFee).
+export function bidAccept(m, fee, pc) {
   const a = m.act,
     p = byId(a.pid),
     c = club(a.cid);
@@ -408,8 +416,10 @@ export function bidAccept(m, fee) {
     a.done = `${c.nm} can no longer afford the deal.`;
     return;
   }
+  if (pc) fee = soFee(fee, pc);
   complete(p, c.id, fee, demand(p, c), yrsPref(p));
-  a.done = `Deal done: ${nm(p)} has joined ${c.nm} for ${money(fee)}.`;
+  if (pc) p.so = { c: S.hc, pc };
+  a.done = `Deal done: ${nm(p)} has joined ${c.nm} for ${money(fee)}${pc ? ` with a ${Math.round(pc * 100)}% sell-on clause` : ''}.`;
   m.rd = true;
 }
 export function bidCounter(m, v) {
@@ -444,7 +454,8 @@ export function release(p) {
   msg(`${nm(p)} released`, `${nm(p)} has left by mutual consent. The pay-off cost ${money(pay)}.`);
   toFree(p, 'rel');
 }
-export function negotiate(w, y) {
+// x: the contract extras offered {sf signing-on fee, ab, gb bonuses, rc release clause multiple}.
+export function negotiate(w, y, x) {
   const g = S.ng,
     p = byId(g.pid),
     c = me(),
@@ -460,15 +471,19 @@ export function negotiate(w, y) {
       cost = need * WRATE;
     return { k: 'board', nb, wb: c.wb, need, cost, spare: tbFree() };
   }
+  if (x && x.sf > tbFree()) return { k: 'tb', spare: tbFree() };
   const pref = yrsPref(p),
     far = Math.abs(y - pref) > 1,
     dm = r50(demand(p, c) * (far ? 1.1 : 1)),
-    fl = r50(dm * (0.88 + hsh(p.id * 31 + S.yr * 7) * 0.09));
-  if (w >= fl) {
-    sign(w, y);
+    fl = r50(dm * (0.88 + hsh(p.id * 31 + S.yr * 7) * 0.09)),
+    // The extras count as wage to him (contract.js), so he takes less a week with them.
+    ex = extraW(p, x, y, dm),
+    v = w + ex;
+  if (v >= fl) {
+    sign(w, y, x);
     return { k: 'signed', p };
   }
-  const close = w >= fl * 0.93;
+  const close = v >= fl * 0.93;
   g.tries += close ? 1 : 2;
   if (g.tries >= 3) {
     S.ng = null;
@@ -476,9 +491,17 @@ export function negotiate(w, y) {
     if (ren) push(p, -MO.talks, 'talks');
     return { k: 'walk', p, ren };
   }
-  return { k: 'counter', close, ask: r50(Math.max(fl, (w + dm) / 2)), dm, far, pref };
+  return {
+    k: 'counter',
+    close,
+    ask: r50(Math.max(fl, (v + dm) / 2) - ex),
+    dm: r50(dm - ex),
+    far,
+    pref,
+    ex: ex > 0
+  };
 }
-export function sign(w, y) {
+export function sign(w, y, x) {
   const g = S.ng,
     p = byId(g.pid);
   S.ng = null;
@@ -486,6 +509,7 @@ export function sign(w, y) {
     push(p, MO.ctr, 'ctr');
     p.w = w;
     p.ce = S.yr + 1 + y;
+    setExtras(p, x);
     msg(
       `${nm(p)} signs a new contract`,
       `${nm(p)} has agreed a new deal worth ${money(w)} a week until 30 June ${p.ce}.`,
@@ -504,6 +528,7 @@ export function sign(w, y) {
     const from = p.c,
       fee = g.fee || 0;
     complete(p, S.hc, fee, w, y);
+    setExtras(p, x);
     msg(
       `${nm(p)} signs`,
       from >= 0

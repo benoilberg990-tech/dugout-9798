@@ -83,6 +83,24 @@ export function vPlayer() {
         ]
       : []),
     ['Contract', p.c < 0 ? 'None' : 'Until 30.6.' + String(p.ce).slice(2)],
+    // Extras are for your contracts only (contract.js); a sell-on can follow him anywhere.
+    ...(p.c === S.hc && (p.ab || p.gb || p.rcl)
+      ? [
+          [
+            'Extras',
+            [
+              p.ab && `${money(p.ab)} a match`,
+              p.gb && `${money(p.gb)} a goal`,
+              p.rcl && `release clause ${money(p.rcl)}`
+            ]
+              .filter(Boolean)
+              .join(', ')
+          ]
+        ]
+      : []),
+    ...(p.so && p.so.c === S.hc
+      ? [['Sell-on', `You get ${Math.round(p.so.pc * 100)}% of his next transfer fee`]]
+      : []),
     ['Value', money(value(p))],
     ['Fitness', p.iw ? `Injured: ${p.in}. Back around ${backOn(p)}` : 'Fit'],
     ...(p.c >= 0 || p.sb ? [['Discipline', cardText(p)]] : [])

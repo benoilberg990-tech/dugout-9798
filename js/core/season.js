@@ -23,6 +23,7 @@ import { poOf, poWeek, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
 import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidsForMe, listAt, overW, pending } from './market.js';
+import { clauses } from './contract.js';
 import { play, playG, setHT, standings } from './match.js';
 import {
   base,
@@ -266,6 +267,7 @@ function* restG() {
   if (S.hc >= 0) {
     // Yours alone: bids for your players, the board and your contracts (none out of work).
     bidsForMe();
+    clauses();
     humanChecks();
   }
   if (S.wk === LW) startPo();

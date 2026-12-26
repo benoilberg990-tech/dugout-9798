@@ -117,6 +117,16 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     tempo and low press, high press with the legs for it, width from `wideQ`); the assistant
     suggests the same for you (`asReport`). Half-time can change them for the second half
     (`{mt, subs, ins}`). `tests/ins.test.mjs` checks that no setting dominates.
+  - `contract.js` contract extras for your contracts (`CT` in data.js). In talks (`negotiate(w,
+    y, x)`, `x` `{sf, ab, gb, rc}`; not for pre-contracts) a signing-on fee (from the transfer
+    budget, booked `sgn`), appearance and goal bonuses (`p.ab`, `p.gb`; paid by `payBonus` at the
+    end of every match you play, booked `bon`; in `fcast` per league match as `bonusBill`) and a
+    release clause (`p.rcl`, `clauseFee`: 1.5x or 2x his value) count as wage to him (`extraW`,
+    never more than `CT.max` of his demand). `clauses()` (weekly, yours only): the keenest club
+    for whom the clause is a bargain triggers it, likelier the bigger the bargain. Selling, you can
+    ask for a sell-on (`bidAccept(m, fee, pc)`, `soFee`, `p.so {c, pc}`); `sellOn` in `complete`
+    pays it out of his next fee (booked `son`). `complete` drops `ab`, `gb` and `rcl`, so AI-to-AI
+    deals stay plain; none of it uses `rnd` unless one of your players has a clause.
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
     `loanSummer`. Loan fees (`loanFee`, `LOAN.fee` of his value, none at 21 or under) and an
@@ -312,7 +322,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 - Player: `a` attributes (index with `A.pac` etc., 1-20), `r` ability, `pa` hidden potential,
   `x` second positions as codes (`['DC', 'MR']`; `pc`/`posS` in model.js, shown DR/DC/MR; missing =
   none; `secondPos` sets them from `hsh` and his attributes; `S.xv` = older saves have had theirs),
-  `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June), `cu` cup-tied: the club he has played each cup for this
+  `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June), `ab`/`gb`/`rcl` your contract's
+  appearance and goal bonuses and release clause fee, `so` `{c, pc}` the club owed pc of his next
+  fee (all missing = none; contract.js), `cu` cup-tied: the club he has played each cup for this
   season `{l, c}` (missing = none),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,
