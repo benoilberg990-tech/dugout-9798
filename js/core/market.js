@@ -1,6 +1,6 @@
 import { feeRec } from './history.js';
 import { bonusWk, budB, extraW, sellOn, setExtras, soFee } from './contract.js';
-import { DAY, DM, REP, WRATE } from './data.js';
+import { ABR, DAY, DM, REP, WRATE } from './data.js';
 import { afford, estCrowd } from './finance.js';
 import {
   ask,
@@ -26,7 +26,7 @@ import {
   fiEff,
   rich,
   isBg,
-  isEu,
+  abroad,
   myD,
   tier,
   wageFor,
@@ -65,7 +65,8 @@ export function complete(p, to, fee, w, y) {
   feeRec(p, from, to, fee);
   // A sell-on clause takes its share out of what the selling club receives (contract.js).
   const kept = from >= 0 ? sellOn(p, from, to, fee) : fee;
-  if (from >= 0) {
+  // Foreign clubs have no money: the fee leaves England and goes nowhere.
+  if (from >= 0 && !abroad(p)) {
     const fc = club(from);
     fc.bal += kept;
     fc.tb += Math.round(kept * (from === S.hc ? 0.75 : 0.5));
@@ -99,7 +100,10 @@ export function complete(p, to, fee, w, y) {
 }
 // A starter as the club judges him for buying and selling: without his morale or tiredness: AI clubs buy on ability, not mood or fitness.
 const base0 = s => (s.p ? s.eff - moEff(s.p) + fiEff(s.p) : s.eff);
+// Players AI clubs have signed from abroad this season (S.abr {yr, n}; missing = none).
+export const abN = () => (S.abr && S.abr.yr === S.yr ? S.abr.n : 0);
 // One AI club (c, or one picked at random) tries to sign someone better than its weakest starter.
+// Only Premier clubs buy abroad, ABR.ai a season between them.
 export function aiBuy(c0) {
   const cs = c0 ? [c0] : S.cl.filter(c => c.id !== S.hc && c.tb >= 40000 && c.bal > -od(c) * 0.5);
   if (!cs.length || (c0 && (c0.tb < 40000 || c0.bal <= -od(c0) * 0.5))) return null;
@@ -111,7 +115,8 @@ export function aiBuy(c0) {
     room = c.wb * 1.05 - bill(c.id) + (out ? out.w : 0);
   // AI clubs judge a player by his true ability, but only notice him by reputation and chance,
   // and rank the ones they notice the same way: cheap, little-known players last longer.
-  const need = base0(wk) + 1;
+  const need = base0(wk) + 1,
+    abOk = c.d === 0 && abN() < ABR.ai;
   let best = null,
     bs = 0,
     bf = 0;
@@ -122,7 +127,7 @@ export function aiBuy(c0) {
       p.lo ||
       locked(p) ||
       p.p !== wk.pos ||
-      (p.c >= 0 && isEu(club(p.c))) ||
+      (abroad(p) && !abOk) ||
       p.c === c.id ||
       p.c === S.hc ||
       p.pre != null ||
@@ -133,7 +138,7 @@ export function aiBuy(c0) {
     if (rnd() >= clamp(REP.see + REP.seePer * (kr(p) - need), REP.seeMin, 1)) continue;
     const fee = ask(p);
     if (fee > c.tb || demand(p, c) > room) continue;
-    if (p.c >= 0 && (squad(p.c).length <= 18 || (tier(club(p.c)) < c.d && key(p)))) continue;
+    if (p.c >= 0 && (squad(p.c).length <= ABR.keep || (tier(club(p.c)) < c.d && key(p)))) continue;
     if (!willing(p, c, X.str)) continue;
     const sc = kr(p) + gauss() * REP.noise;
     if (!best || sc > bs) {
@@ -146,6 +151,7 @@ export function aiBuy(c0) {
   const from = best.c,
     w = r50(demand(best, c) * (1 + rich(c))),
     y = yrsPref(best);
+  if (abroad(best)) S.abr = { yr: S.yr, n: abN() + 1 };
   complete(best, c.id, bf, w, y);
   if (out && out !== best) listAt(out);
   const show = c.d === myD() || (from >= 0 && !isBg(club(from)) && club(from).d === myD()) || bf >= 1e6;
@@ -361,8 +367,6 @@ export function bidsForMe() {
 // Why you can't sign him at all right now, before any fee or wage (null when you can try).
 // k: 'bid' for a player at another club, 'free' for a free agent, 'pre' for a pre-contract.
 export function noDeal(p, k = p.c < 0 ? 'free' : 'bid') {
-  if (p.c >= 0 && isEu(club(p.c)))
-    return `${club(p.c).nm} don't sell to English clubs: transfers from abroad aren't open yet.`;
   if (p.lo)
     return p.lo.f === S.hc
       ? `${nm(p)} is your player, on loan at ${club(p.c).nm}.`
@@ -375,7 +379,8 @@ export function noDeal(p, k = p.c < 0 ? 'free' : 'bid') {
     return k === 'bid'
       ? `${nm(p)} has no interest in joining a club of our standing, so ${club(p.c).nm} won't discuss a fee.`
       : `${nm(p)} has no interest in joining a club of our standing.`;
-  if (k === 'bid' && squad(p.c).length <= 16) return `${club(p.c).nm} can't afford to lose any more players.`;
+  if (k === 'bid' && squad(p.c).length <= (abroad(p) ? ABR.keep : 16))
+    return `${club(p.c).nm} can't afford to lose any more players.`;
   return null;
 }
 export function offerResp(p, fee) {

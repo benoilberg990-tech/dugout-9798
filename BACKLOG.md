@@ -89,7 +89,9 @@ change the golden test on purpose (see CLAUDE.md).
    Scotland, Sweden and Norway; a cup-winning club for each of the 12 strongest nations; the
    holders), never a club in both, so it shares the European Cup's weeks from its second round;
    about half the European Cup's money. A two-season save grew from 1.56m to 1.67m characters
-   (314 more players). Left for later: transfers from abroad, more than one club for the big
+   (314 more players). Transfers from abroad since
+   opened: a quarter more on the fee, 15% more in wages, a squad of 18 kept, the usual settling-in by
+   Adaptability, and Premier AI clubs signing four a season between them. Left for later: more than one club for the big
    nations, and a third competition (the UEFA Cup) for the league's next-best clubs.
 10. ~~**The manager job market.**~~ Done: every English club has a fictional manager, boards sack
    them when results fall well short of the club's standing (about seven a season across 60

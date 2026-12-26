@@ -230,9 +230,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     final at a neutral ground in week `END`. `euDue(w)` for recovery, `euNext()` for `upNext`.
     Money: the home club keeps the whole gate (`cup.eu`; a foreign home crowd is `att0`, no gate),
     `EU.pz` to take part, `EU.rd` a round won, `EU.win` for the cup, booked as `S.f.eu`; reputation
-    and board confidence per round won. Foreign clubs have no money: `noDeal` refuses their players
-    ("transfers from abroad aren't open yet"), `noLoan`, `aiBuy`, `moWeek` and the transfer search
-    skip them. Each summer `euSummer` gives a nation a new champion with chance `EU.new` (the old
+    and board confidence per round won. Foreign clubs have no money (a fee paid to one goes
+    nowhere, `complete`), `noLoan` and `moWeek` skip them. Transfers from abroad (`ABR`, data.js;
+    `abroad(p)` in model.js): `ask` adds `ABR.prem`, `demand` `ABR.wage` (not the background
+    leagues), `priceWhy` says so; `noDeal` keeps `ABR.keep` in a foreign squad, and `bgWeek` tops it
+    up with youngsters; a new arrival settles in by Adaptability as before (`settle`). AI clubs:
+    Premier only, `ABR.ai` a season between them (`S.abr {yr, n}`, `abN()`, missing = none). Each summer `euSummer` gives a nation a new champion with chance `EU.new` (the old
     club's players are removed, never free agents) or, in an older save, creates the clubs.
     History: `S.hi[].cu.e` (`wf`/`rf` mark a foreign winner or runner-up), `e` in the roll of
     honour for English winners. Scout assignment `{k: 'e'}` watches the clubs still in either cup.

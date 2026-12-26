@@ -1,12 +1,12 @@
 import { budB } from '../../core/contract.js';
 import { A, AT, BG, W } from '../../core/data.js';
 import { LGS } from '../../core/bg.js';
+import { euClubs } from '../../core/europe.js';
 import {
   askOf,
   byId,
   canPre,
   club,
-  isEu,
   demand,
   lastYear,
   locked,
@@ -131,7 +131,12 @@ export function vTransfers() {
       ? sel(
           'tf-lg',
           'League',
-          [['', 'Any league'], ['ENG', 'England'], ...LGS.map(lg => [lg, BG.lg[lg].nm])],
+          [
+            ['', 'Any league'],
+            ['ENG', 'England'],
+            ...LGS.map(lg => [lg, BG.lg[lg].nm]),
+            ...(euClubs().length ? [['EU', 'European cup clubs']] : [])
+          ],
           f.lg ?? ''
         )
       : ''
@@ -248,7 +253,6 @@ export function trRes() {
             p =>
               p.c !== S.hc &&
               p.pre !== S.hc &&
-              !(p.c >= 0 && isEu(club(p.c))) &&
               afOk(p) &&
               (!f.pos || p.p === f.pos) &&
               (f.ty !== 'free' || p.c < 0) &&

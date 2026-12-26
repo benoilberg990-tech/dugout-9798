@@ -262,13 +262,20 @@ test('out of work with no jobs open: a struggling club makes room by week MGR.ma
     S.vac = S.vac.filter(v => v.c === cid);
     for (const c of S.cl) if (c.id !== cid && !mgOf(c.id)) S.mg.find(m => m.c < 0).c = c.id;
   };
+  // A board may still sack its manager during a week, and that club come to you in the usual
+  // way: those offers are turned down, as this is about the last resort (which sets S.mk).
+  const last = /give you a chance|want you to take over/,
+    usual = () => {
+      for (const x of S.msg) if (x.act && x.act.k === 'job' && !x.act.done && !last.test(x.b)) decline(x);
+    };
   let w = 0,
     m = null;
   while (!m && w < MGR.make + 1) {
     clear();
+    usual();
     step();
     w++;
-    m = S.msg.find(x => x.act && x.act.k === 'job' && !x.act.done);
+    m = S.msg.find(x => x.act && x.act.k === 'job' && !x.act.done && last.test(x.b));
   }
   assert.ok(m, `an offer within ${w} weeks`);
   assert.ok(w <= MGR.make, `week ${w}`);
@@ -276,9 +283,11 @@ test('out of work with no jobs open: a struggling club makes room by week MGR.ma
   assert.ok(vacOf(m.act.cid), 'the job is open');
   decline(m);
   // Turned down: the next club makes room no sooner than MGR.remake weeks later.
+  const mk = S.mk;
   let n = 0;
-  while (!S.msg.some(x => x.act && x.act.k === 'job' && !x.act.done) && n < MGR.remake + 2) {
+  while (S.mk === mk && n < MGR.remake + 2) {
     clear();
+    usual();
     step();
     n++;
   }

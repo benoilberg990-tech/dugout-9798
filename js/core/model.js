@@ -1,5 +1,5 @@
 import { bonusWk, budB } from './contract.js';
-import { A, AT, BG, DM, FM, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
+import { A, ABR, AT, BG, DM, FM, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -333,8 +333,11 @@ export function ask(p) {
   if (p.c < 0) return 0;
   let v = value(p);
   if (key(p)) v *= 1.35;
+  if (abroad(p)) v *= 1 + ABR.prem;
   return roundFee(v * (1 - offAsk(p)));
 }
+// A player at a foreign club (the European cups'): dearer to buy, and he wants more to move.
+export const abroad = p => p.c >= 0 && isEu(club(p.c));
 // What his club wants from you: the asking price, plus a premium when a higher-division club
 // sells a first-team player down. This is the price the club answers bids against.
 export function askOf(p, c = me()) {
@@ -347,6 +350,7 @@ export function priceWhy(p, c = me()) {
   const sl = club(p.c),
     r = [];
   if (key(p)) r.push(`he's a regular in ${sl.nm}'s first team (+35%)`);
+  if (abroad(p)) r.push(`clubs abroad charge more to sell to England (+${ABR.prem * 100}%)`);
   if (tier(sl) < c.d && key(p))
     r.push(`they charge extra to sell a first-team player to a lower division (+50%)`);
   if (p.ls)
@@ -378,7 +382,11 @@ export function demand(p, c) {
   if (age(p) >= 32) b *= 0.85;
   if (p.c === c.id) return r50(Math.max(p.w * 1.05, b));
   const down = p.c >= 0 && tier(club(p.c)) < c.d;
-  return r50(Math.max(p.w * (down ? 0.9 : 1.1), b) * (p.c < 0 || lastYear(p) ? 1.2 : 1.05));
+  return r50(
+    Math.max(p.w * (down ? 0.9 : 1.1), b) *
+      (p.c < 0 || lastYear(p) ? 1.2 : 1.05) *
+      (abroad(p) ? 1 + ABR.wage : 1)
+  );
 }
 export const yrsPref = p => {
   const a = age(p);

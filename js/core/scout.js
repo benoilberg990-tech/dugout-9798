@@ -166,9 +166,7 @@ export function gettable(p) {
   return demand(p, c) <= c.wb - budB();
 }
 const who = p =>
-  p.c >= 0 && isEu(club(p.c))
-    ? `${nm(p)} (${posS(p)}, ${age(p)}, ${club(p.c).nm}, ${natName(club(p.c))}: not for sale to English clubs)`
-    : `${nm(p)} (${posS(p)}, ${age(p)}, ${p.c < 0 ? 'free agent' : club(p.c).nm}${p.c >= 0 ? `, about ${money(askOf(p))}` : ''}, wants about ${money(demand(p, me()))} a week)`;
+  `${nm(p)} (${posS(p)}, ${age(p)}, ${p.c < 0 ? 'free agent' : club(p.c).nm}${p.c >= 0 && isEu(club(p.c)) ? `, ${natName(club(p.c))}` : ''}${p.c >= 0 ? `, about ${money(askOf(p))}` : ''}, wants about ${money(demand(p, me()))} a week)`;
 // The clubs a European assignment covers: those still in this season's European cups, not yours
 // (every European club before the draws).
 function euWatch() {
