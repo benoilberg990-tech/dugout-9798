@@ -4,6 +4,7 @@ import { answerPoach, answerRise } from '../core/ambition.js';
 import {
   bestOffers,
   bidAccept,
+  noRenew,
   bidCounter,
   bidReject,
   tbFree,
@@ -27,6 +28,7 @@ import {
   byId,
   club,
   demand,
+  moTalk,
   freeFrom,
   locked,
   me,
@@ -250,10 +252,23 @@ export function openTerms() {
     c = me(),
     dm = demand(p, c),
     pref = yrsPref(p),
-    ends = y => (g.k === 'renew' || g.k === 'pre' ? S.yr + 1 + y : S.yr + y);
+    ends = y => (g.k === 'renew' || g.k === 'pre' ? S.yr + 1 + y : S.yr + y),
+    mf = moTalk(p, c),
+    own = p.c === S.hc,
+    // His morale moves the demand (MOT in model.js): say which way.
+    mn =
+      Math.abs(mf - 1) < 0.02
+        ? ''
+        : mf < 1
+          ? own
+            ? ' He is happy here, so he is asking a little less.'
+            : ` He is unhappy at ${club(p.c).nm}, so he is asking a little less to move.`
+          : own
+            ? ' He is unhappy, so he is asking for more.'
+            : ` He is happy at ${club(p.c).nm}, so it takes a little more to move him.`;
   modal(
     `Contract talks: ${nm(p)}`,
-    `<p>${g.k === 'pre' ? 'Pre-contract: he would join on 1 July. ' : g.fee ? `Fee agreed: ${money(g.fee)}. ` : ''}His agent is asking for about <b class="v">${money(dm)}</b> a week on a ${pref}-year deal.</p><p class="mut small" id="wbl">Wage bill ${money(budB())} of ${money(c.wb)} budget${bonusW() ? ', with bonuses' : ''}${g.k === 'renew' ? `. He earns ${money(p.w)} now` : ''}.</p><form id="f-terms"><label for="tw">Weekly wage in pounds</label><input id="tw" type="number" inputmode="numeric" min="50" step="50" value="${r50(dm * 0.9)}"><label for="ty">Contract length</label><select id="ty">${[1, 2, 3, 4, 5].map(y => `<option value="${y}"${y === pref ? ' selected' : ''}>${y} year${y > 1 ? 's' : ''} (to 30.6.${String(ends(y)).slice(2)})</option>`).join('')}</select>${g.k === 'pre' ? '' : extrasForm(p)}<div class="row"><button class="bt go" type="submit">Offer contract</button><button class="bt" type="button" data-a="walk">Walk away</button></div><p id="tr" class="resp" aria-live="polite"></p></form>`
+    `<p>${g.k === 'pre' ? 'Pre-contract: he would join on 1 July. ' : g.fee ? `Fee agreed: ${money(g.fee)}. ` : ''}His agent is asking for about <b class="v">${money(dm)}</b> a week on a ${pref}-year deal.${mn}</p><p class="mut small" id="wbl">Wage bill ${money(budB())} of ${money(c.wb)} budget${bonusW() ? ', with bonuses' : ''}${g.k === 'renew' ? `. He earns ${money(p.w)} now` : ''}.</p><form id="f-terms"><label for="tw">Weekly wage in pounds</label><input id="tw" type="number" inputmode="numeric" min="50" step="50" value="${r50(dm * 0.9)}"><label for="ty">Contract length</label><select id="ty">${[1, 2, 3, 4, 5].map(y => `<option value="${y}"${y === pref ? ' selected' : ''}>${y} year${y > 1 ? 's' : ''} (to 30.6.${String(ends(y)).slice(2)})</option>`).join('')}</select>${g.k === 'pre' ? '' : extrasForm(p)}<div class="row"><button class="bt go" type="submit">Offer contract</button><button class="bt" type="button" data-a="walk">Walk away</button></div><p id="tr" class="resp" aria-live="polite"></p></form>`
   );
 }
 const r50x = v => (v ? r50(v) : 0);
@@ -736,6 +751,8 @@ document.addEventListener('click', e => {
       if (!m) break;
       const why = answerRise(m, a === 'rgive' ? 'give' : a === 'rtalk' ? 'talk' : 'refuse');
       if (why) modal('A rise', `<p>${esc(why)}</p>${okBtn()}`);
+      else if (a === 'rtalk' && byId(m.act.pid) && noRenew(byId(m.act.pid)))
+        modal('A rise', `<p>${esc(noRenew(byId(m.act.pid)))}</p>${okBtn()}`);
       else if (a === 'rtalk' && byId(m.act.pid)) {
         S.ng = { pid: m.act.pid, fee: 0, k: 'renew', tries: 0 };
         delete S.ui.ngx;

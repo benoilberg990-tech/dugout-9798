@@ -24,7 +24,10 @@ change the golden test on purpose (see CLAUDE.md).
    the captain's Influence softens drops, and it drifts back each week (faster with
    Determination). It is worth up to half a point of ability in a match either way. Three weeks
    at Very low and a player asks for a transfer: AI clubs list him, you choose List or Refuse.
-   Left for later: morale in contract and wage talks, and morale in match ratings.
+   ~~Morale in contract and wage talks, and in match ratings~~: done (`MOT`, `moTalk` in
+   model.js): your happy players ask up to 8% less, unhappy ones up to 11% more, and at Very
+   low they won't renew; another club's unhappy player asks you less and is keener to come.
+   AI clubs' talks are unchanged. A point of morale is worth 0.02 on a match rating.
 5. ~~**Loans.**~~ Done: borrow players outside their club's best eleven (three months or to the
    end of the season, 50-100% of the wage, up to four at once, no fee); make your own players
    available and accept offers; recalls after four weeks (AI clubs recall when short in his

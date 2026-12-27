@@ -191,6 +191,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     message), `answerReq`, `teamMo`. `MOR.eff` (model.js) caps the match effect at ±0.5 of
     ability through `moEff` in `effAt`. AI buying and selling judge starters without morale
     (`base0` in market.js), so a happy eleven doesn't stop a club selling.
+    Morale in talks (`MOT`, `moTalk` in model.js; yours only, so AI clubs' talks are unchanged):
+    `demand` for your own player falls `MOT.happy` a point of morale above 10 (never below his
+    wage) and rises `MOT.sad` a point below; at Very low he won't renew (`noRenew` in market.js,
+    player screen and a rise's Talk). Another club's player asks you `MOT.keen` less a point below
+    10 (`MOT.stay` more above) and `willing` takes `MOT.will` a point off the gap. Rises read
+    `demand`, so a happy player asks for one less often. `rateGame` adds `MOT.rate` a point to
+    his match rating (ratings change no result).
   - Fitness (`FIT`, `fiOf`, `fiDrop`, `fiRec`, `fiEff` in model.js): condition `p.fi` for his next
     match. A match takes `fiDrop` (26 less 0.6 a point of Stamina) for 90 minutes, pro rata
     (`tire` in match.js: from coming on, `s.on`, to going off); `recover(days)` (season.js) gives

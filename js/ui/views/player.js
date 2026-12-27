@@ -31,7 +31,7 @@ import {
   shOf,
   shWord
 } from '../../core/model.js';
-import { noDeal } from '../../core/market.js';
+import { noDeal, noRenew } from '../../core/market.js';
 import { LOAN, canRecall, endDate, noLoan, optWhy, pct } from '../../core/loan.js';
 import { star } from './transfers.js';
 import { cardText } from '../../core/cards.js';
@@ -159,7 +159,11 @@ export function vPlayer() {
     if (p.ls)
       b.push(`<button class="bt" data-a="unlist" data-id="${p.id}">Take off the transfer list</button>`);
     if (p.pre == null && p.ce <= S.yr + 2 && p.nx !== S.yr)
-      b.push(`<button class="bt go" data-a="renew" data-id="${p.id}">Offer new contract</button>`);
+      b.push(
+        noRenew(p)
+          ? `<button class="bt" disabled title="${esc(noRenew(p))}">Offer new contract</button>`
+          : `<button class="bt go" data-a="renew" data-id="${p.id}">Offer new contract</button>`
+      );
     b.push(`<button class="bt" data-a="rel" data-id="${p.id}">Release</button>`);
     if (!p.ls && p.pre == null)
       b.push(
@@ -233,5 +237,5 @@ export function vPlayer() {
           )}</div><p class="mut small aky"><b>Bold:</b> what counts most for a ${PN[p.p].toLowerCase()}${mine(p) ? '' : ', and the easiest to judge without scouting him'}.</p></div>`
   }
 <div><div class="kv">${kv.map(([k, v]) => `<div><span>${k}</span><b>${k === 'Ability' || k === 'Potential' ? v : esc(v)}</b></div>`).join('')}</div><p class="sc"><b>Scout:</b> ${scoutView(p)}${own && settle(p) ? ' He is still settling in to English football.' : ''}${!own && !HOME.includes(p.n) && (pvAt(p, A.adp) ?? 20) <= 8 ? ' He may take time to adapt to English football.' : ''}${own || lin || lout || whyBid ? '' : ' He would consider joining us.'}${!own && !p.lo && lastYear(p) && !preOpen() ? ' His contract ends this summer: pre-contracts open on 1 January.' : ''}</p>${!own && abroad(p) ? `<p class="small mut hlp">A transfer from abroad: ${esc(club(p.c).nm)} charge ${ABR.prem * 100}% more than an English club would, he would want ${ABR.wage * 100}% more in wages to move, and a player from abroad can take his first season to settle (his Adaptability).</p>` : ''}${own || lin || lout ? '' : scoutBox(p)}
-${deal}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
+${deal}${own && p.pre == null && p.ce <= S.yr + 2 && p.nx !== S.yr && noRenew(p) ? `<p class="note">${esc(noRenew(p))}</p>` : ''}<div class="row">${b.join('')}<button class="bt" data-a="back">Back</button></div></div></div>`;
 }
