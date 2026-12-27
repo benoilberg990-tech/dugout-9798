@@ -15,8 +15,10 @@ import {
   fmOf,
   isBg,
   isEu,
+  locked,
   me,
   msg,
+  myD,
   nm,
   squad,
   value,
@@ -220,7 +222,57 @@ function short(p) {
     fit = squad(c.id).filter(x => x.p === p.p && !x.iw).length;
   return fit < slots;
 }
-// End of each week: loans that are up, recalls by AI clubs, and offers for your players.
+// AI clubs lend each other young players (AIL): a bigger English club, now and then (ch a week),
+// lends one of its own players of age or under, outside its best top by ability, fit and not
+// listed and not just signed (locked), to a smaller English club (lower division, or rep less) that needs cover in his position
+// (fewer fit players there than its shape has slots and one more) and would play him (at least its
+// weakest starter there less gap), with room for half his wage. No fee (he is 21 or under), three
+// months or to the end of the season. Never your club either way. News for your division only.
+export const AIL = { ch: 0.06, age: 21, top: 16, rep: 2, gap: 1, ws: 0.5 };
+function aiLoans() {
+  if (S.wk > LOAN.last) return [];
+  const out = [],
+    X = new Map(),
+    xOf = id => X.get(id) || X.set(id, xi(id)).get(id);
+  for (const c of S.cl) {
+    if (c.id === S.hc || rnd() >= AIL.ch) continue;
+    const own = squad(c.id).filter(p => !p.lo && p.c === c.id);
+    if (own.length <= 20) continue;
+    const fringe = own
+      .slice()
+      .sort((a, b) => b.r - a.r || a.id - b.id)
+      .slice(AIL.top)
+      .filter(p => age(p) <= AIL.age && !p.iw && !p.ls && !p.sb && p.pre == null && !locked(p));
+    for (const p of fringe.sort((a, b) => b.r - a.r || a.id - b.id)) {
+      const to = S.cl.filter(b => {
+        if (b.id === c.id || b.id === S.hc || (b.d <= c.d && b.rep > c.rep - AIL.rep)) return false;
+        if (loansIn(b.id).length >= LOAN.max || squad(b.id).length >= 28) return false;
+        if (b.wb * 1.05 - bill(b.id) < p.w * AIL.ws) return false;
+        const sq = squad(b.id),
+          slots = p.p === 'G' ? 1 : (FM[fmOf(b)] || FM['4-4-2'])[p.p],
+          fit = sq.filter(x => x.p === p.p && !x.iw && !x.sb).length;
+        if (fit > slots) return false;
+        const weak = Math.min(
+          ...xOf(b.id)
+            .xi.filter(x => x.pos === p.p && x.p)
+            .map(x => x.eff)
+        );
+        return p.r >= weak - AIL.gap;
+      });
+      if (!to.length) continue;
+      const b = pick(to);
+      startLoan(p, b.id, AIL.ws, rnd() < 0.5 ? 'm3' : 'end');
+      X.delete(b.id);
+      X.delete(c.id);
+      if (c.d === myD() || b.d === myD())
+        out.push(`${nm(p)} joins ${b.nm} on loan from ${c.nm} until ${endDate(p)}.`);
+      break;
+    }
+  }
+  return out;
+}
+// End of each week: loans that are up, recalls by AI clubs, AI clubs' loans to each other, and
+// offers for your players.
 export function loanWeek() {
   for (const p of S.pl) {
     if (!p.lo) continue;
@@ -230,6 +282,8 @@ export function loanWeek() {
   }
   for (const m of S.msg)
     if (m.act && m.act.k === 'loan' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The offer has lapsed.';
+  const news = aiLoans();
+  if (news.length) msg('Loan news', news.join('\n'), null, 'n');
   offers();
 }
 // The summer: everyone goes back.
