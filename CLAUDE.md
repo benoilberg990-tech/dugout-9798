@@ -55,6 +55,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `hsh`, not `rnd`, so the half-time commentary matches the full-time one. Missed chances (`CH`: saved, woodwork, blocked or
     wide; a better keeper saves more) follow the same strengths as the goals but never change
     the score. Your matches record their events in `S.cm` for the commentary.
+    AI half-time changes (`aiHalf`, `AIH`): every side but yours, in every match, decides at
+    half-time on the first half alone (before your changes, no `rnd`, so stopping changes
+    nothing): behind, mentality a step up (two down: Attacking and high tempo); ahead, a step
+    down unless `AIH.gap` the stronger (two up: always, low tempo); then up to `AIH.n` substitutes,
+    keeping `AIH.keep` for injuries, whoever a fresh bench man beats by `AIH.sub` over the second
+    half with tiredness counted. Recorded as 's' and 't' (u/d) events; `AIH.off` is for tests.
+    They add about 0.07 goals a game (fresh legs widen the strength gap, and goals rise faster
+    with it than they fall).
   - `commentary.js` the commentary text from those events (`lines`, phrases picked with `hsh`,
     so a match always reads the same; `cmOf`, `endOf`). The match screen (`views/match.js`)
     replays it after Continue (`S.ui.mq`; menu and Continue hidden until it ends) or reads it

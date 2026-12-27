@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer } from '../js/core/season.js';
-import { insMul, insOf, play, wideQ } from '../js/core/match.js';
+import { AIH, insMul, insOf, play, wideQ } from '../js/core/match.js';
 import { chooseIns } from '../js/core/tactics.js';
 import { fiRec, squad } from '../js/core/model.js';
 import { xi } from '../js/core/team.js';
@@ -48,6 +48,9 @@ test('no setting dominates: two evenly matched clubs, each setting against Norma
       .sort((a, b) => a[1] - b[1]),
     [A, B] = [P[9][0], P[10][0]],
     N = 800;
+  // The instruction as set before the match, kept all game: no AI half-time changes here (with
+  // them on, two runs of Normal against Normal differ by up to 0.17 points a game).
+  AIH.off = true;
   const run = ins => {
     let pts = 0;
     for (let i = 0; i < N; i++) {
@@ -75,4 +78,5 @@ test('no setting dominates: two evenly matched clubs, each setting against Norma
     const d = run(ins) - base;
     assert.ok(Math.abs(d) < 0.15, `${JSON.stringify(ins)}: ${d.toFixed(3)} points a game`);
   }
+  delete AIH.off;
 });

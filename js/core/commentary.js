@@ -82,6 +82,16 @@ const T = {
   i: ['{P} is hurt and cannot carry on. {Q} comes on.', '{P} limps off, replaced by {Q}.'],
   i0: ['{P} is hurt, and {T} have nobody left to bring on. They are down to {N}.'],
   sb: ['{T} make a change at the break: {Q} on for {P}.', '{Q} replaces {P} for the second half.'],
+  // An AI side's half-time change of approach (match.js aiHalf): u pushing on when behind, d
+  // sitting back when ahead.
+  tu: [
+    '{T} come out for the second half with more men forward.',
+    '{T} change things at the break and go for it.'
+  ],
+  td: [
+    '{T} come out more cautious for the second half.',
+    '{T} sit back after the break to protect their lead.'
+  ],
   pk1: ['{P} scores.', '{P} sends the keeper the wrong way.', '{P} makes no mistake.'],
   pk0: ['{P} misses!', '{P} hits it wide!', 'Saved! {P} is denied.']
 };
@@ -164,6 +174,7 @@ export function lines(e) {
       if (!o) men[side]--;
       say(m, lab, fill(pick(o ? 'i' : 'i0', j)), 'i', side);
     } else if (k === 's') say(m, 'HT', fill(pick('sb', j)), 's', side);
+    else if (k === 't') say(m, 'HT', fill(pick('t' + o, j)), 's', side);
   });
   // Stopped at half-time (htp): the commentary so far ends there.
   if (e.htp) {

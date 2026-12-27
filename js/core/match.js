@@ -1,4 +1,4 @@
-import { A, FM, INS, MT, PRICE } from './data.js';
+import { A, FM, HOMEADV, INS, MT, PRICE, STY } from './data.js';
 import { FIT, MOT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm, sharpen } from './model.js';
 import { clamp, gauss, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -6,7 +6,7 @@ import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
 import { moMatch } from './morale.js';
 import { physio, injure, length, risk } from './injury.js';
 import { bench, benchFor, effAt, fitOf, lineup } from './team.js';
-import { mtOf, weekXI } from './tactics.js';
+import { mtOf, styOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 import { seen } from './knowledge.js';
 import { clubRec } from './history.js';
@@ -336,6 +336,48 @@ function hurt(o, i, m) {
   } else o.now[i] = { ...sl, p: null, eff: 0 };
   o.inj.push([p, w, m, sub]);
 }
+// AI half-time changes (AIH): every side but yours, in every match, decided on the first half as
+// it stands (before your own changes) and without rnd, so stopping at half-time changes nothing.
+// Mentality and tempo from the score and the strength gap (the manager's style, STY m, shifts the
+// gap as before the match): behind, push up a step (two goals down, all out, with high tempo);
+// ahead, a side sits back a step unless AIH.gap or more the stronger (two goals up, any side;
+// low tempo only then). Then up to two substitutions, keeping AIH.keep for injuries: whoever a fresh man on
+// the bench beats by AIH.sub over the second half, tiredness counted, best first.
+// AIH.off (tests only) turns them off.
+export const AIH = { keep: 1, n: 2, sub: 0.15, gap: 3 };
+const UP = { D: 'N', N: 'A', A: 'A' },
+  DOWN = { A: 'N', N: 'D', D: 'D' };
+function aiHalf(sd, k, gd, adv, mt) {
+  const o = sd[k],
+    lean = strNow(o, 45) - strNow(sd[1 - k], 45) + adv + STY[styOf(o.cid)].m;
+  let m = mt,
+    t = null;
+  if (gd <= -2) m = 'A';
+  else if (gd < 0) m = UP[mt];
+  else if (gd >= 2 || (gd > 0 && lean < AIH.gap)) m = DOWN[mt];
+  if (m !== mt && Math.abs(gd) >= 2) t = MT[m].a > MT[mt].a ? 'H' : 'L';
+  if (m !== mt) o.tc = MT[m].a > MT[mt].a ? 'u' : 'd';
+  if (t) o.ins = { ...o.ins, t };
+  for (let n = Math.min(AIH.n, 3 - o.used - AIH.keep); n > 0; n--) {
+    let best = null;
+    o.now.forEach((s, i) => {
+      if (!s.p || s.pos === 'G') return;
+      const stay = s.eff - fade(s, 67.5, o.tf || 1);
+      for (const q of o.subs) {
+        const g = effAt(q, s) - fade({ p: q, on: 45 }, 67.5, o.tf || 1) - stay;
+        if (g > AIH.sub && (!best || g > best.g)) best = { i, q, g };
+      }
+    });
+    if (!best) break;
+    const sl = o.now[best.i];
+    o.used++;
+    o.subs = o.subs.filter(x => x !== best.q);
+    o.hs.push([sl.p.id, best.q.id]);
+    o.now[best.i] = { ...sl, p: best.q, eff: effAt(best.q, sl), on: 45 };
+    o.played.push(o.now[best.i]);
+  }
+  return m;
+}
 // A penalty shoot-out: five each, then sudden death. The best finishers on the pitch take them;
 // a good goalkeeper saves more. Returns [home, away] penalties scored.
 export function shootout(sd, kk = []) {
@@ -511,6 +553,7 @@ export function* playG(h, a, rd, d, cup, os) {
     sd.forEach((o, k) => o.cd.forEach(([p, mi, kd]) => ev2.push([mi, kd, k, p.id])));
     sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => ev2.push([m, 'i', k, p.id, sub ? sub.id : 0])));
     sd.forEach((o, k) => o.hs.forEach(([off, on]) => ev2.push([45.5, 's', k, off, on])));
+    sd.forEach((o, k) => o.tc && ev2.push([45.5, 't', k, 0, o.tc]));
     const e = {
       id: `${S.yr}.${S.wk}.${h}.${a}`,
       wk: S.wk,
@@ -545,6 +588,27 @@ export function* playG(h, a, rd, d, cup, os) {
   // The first half, then half-time (always a break in the goal periods, paused or not).
   for (const x of ev) if (x[0] <= 45) step(x);
   period(45);
+  // The AI sides decide now, on the first half alone; their changes are made after yours.
+  const nu = cup && cup.nu,
+    aiCh = [0, 1].map(k => {
+      if (sd[k].cid === S.hc || AIH.off) return null;
+      const o = {
+          ...sd[k],
+          ins: { ...sd[k].ins },
+          now: sd[k].now.slice(),
+          subs: sd[k].subs.slice(),
+          hs: [],
+          played: []
+        },
+        mt = aiHalf(
+          [k ? sd[0] : o, k ? o : sd[1]],
+          k,
+          k ? ag - hg : hg - ag,
+          nu ? 0 : k ? -HOMEADV : HOMEADV,
+          k ? ma : mh
+        );
+      return { o, mt };
+    });
   if (rec && HT && !(cup && cup.po)) {
     const me0 = h === S.hc ? 0 : 1,
       o = sd[me0];
@@ -580,6 +644,16 @@ export function* playG(h, a, rd, d, cup, os) {
       }
     }
   }
+  aiCh.forEach((c, k) => {
+    if (!c) return;
+    const o = sd[k];
+    Object.assign(o, { ins: c.o.ins, now: c.o.now, subs: c.o.subs, used: c.o.used, tc: c.o.tc });
+    o.hs.push(...c.o.hs);
+    o.played.push(...c.o.played);
+    if (k) ma = c.mt;
+    else mh = c.mt;
+  });
+  if (aiCh.some(c => c)) setTf();
   for (const x of ev) if (x[0] > 45) step(x);
   period(90);
   // Level after 90 minutes (or, in a second leg, level on aggregate: lv is the home side's
