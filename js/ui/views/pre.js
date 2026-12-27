@@ -5,7 +5,7 @@ import { BG, DIV, FM, MT, STY } from '../../core/data.js';
 import { euWhat } from '../../core/europe.js';
 import { clubEst } from '../../core/knowledge.js';
 import { formLine, standings } from '../../core/match.js';
-import { club, fiOf, fmOf, isEu, me, nm } from '../../core/model.js';
+import { club, fiOf, fmOf, isEu, me, nm, shOf } from '../../core/model.js';
 import { oppOf, upNext } from '../../core/season.js';
 import { S } from '../../core/state.js';
 import { mtOf, styOf } from '../../core/tactics.js';
@@ -73,6 +73,13 @@ export function vPre() {
     tw = tr.length
       ? `<p class="pmt-w"><b class="bad">Tired:</b> ${tr.map(p => `${esc(nm(p))} ${condS(fiOf(p))}`).join(', ')}. A tired player plays below his best and tires sooner in the match.${sel ? '' : ' The coach picks the team, so he rests a tired player when someone fresher would do better.'}</p>${sel ? '<div class="row"><button class="bt" data-a="rest">Rest tired players</button></div>' : ''}`
       : '',
+    ru = X.xi.filter(s => s.p && shOf(s.p) < 78).map(s => s.p),
+    // Before the league everyone is rusty: say so once rather than list the eleven.
+    rw = !ru.length
+      ? ''
+      : S.wk < 4
+        ? `<p class="pmt-w"><b class="amb">Rusty:</b> every player is short of games before the season. A friendly sharpens whoever plays in it.</p>`
+        : `<p class="pmt-w"><b class="amb">Rusty:</b> ${ru.map(p => esc(nm(p))).join(', ')}. ${ru.length > 1 ? 'They are' : 'He is'} short of games and will play a little below ${ru.length > 1 ? 'their' : 'his'} best until ${ru.length > 1 ? 'they have' : 'he has'} had a few.</p>`,
     rs = S.ui.rsr ? `<p class="resp" aria-live="polite">${esc(S.ui.rsr)}</p>` : '',
     mk = [
       marks.r ? `<b class="bad">${marks.r} red !</b>` : '',
@@ -80,7 +87,7 @@ export function vPre() {
     ]
       .filter(Boolean)
       .join(' and ');
-  return `<h2 class="hb">Match day</h2><div class="pad pre"><p class="pmc">${esc(up.lab)} · ${fmtD(up.t)}</p><h3 class="pmv">${esc((away ? o : c).nm)} <span class="mut">v</span> ${esc((away ? c : o).nm)}</h3><p class="pmc mut">${where}</p><div class="scroll"><table class="pmt"><thead><tr><th></th><th>${esc(c.nm)}</th><th>${esc(o.nm)}</th></tr></thead><tbody><tr><td>Rating</td><td class="v">${X.str.toFixed(1)}</td><td class="v">${est == null ? '?' : est.toFixed(1)}</td></tr><tr><td>Position</td><td>${place(c)}</td><td>${place(o)}</td></tr><tr><td>Form</td><td>${form(c.id)}</td><td>${form(o.id)}</td></tr><tr><td>Manager</td><td>${esc(S.mgr)}</td><td>${mgOf(o.id) ? `${esc(mgName(mgOf(o.id)))} <small class="mut">${STY[styOf(o.id)].n}</small>` : '-'}</td></tr></tbody></table></div><p class="small mut hlp">Their rating is as far as you know their players${est == null ? `: you know too little about them. A scout watching ${isEu(o) ? 'the European cup clubs' : 'their division'} would help` : ''}.</p>${report(o, X.str, est, up.h == null ? 0 : away ? -1 : 1)}<p>Your team: <b>${fm}</b>, ${MT[mt].n.toLowerCase()}. ${mk ? `${mk} in your eleven.` : 'Everyone in a position he knows.'}${fills.length ? ` The coach will fill gaps in your chosen team: ${fills.map(([lab, p]) => `${esc(nm(p))} at ${esc(lab)}`).join(', ')}.` : ''}</p>${tw}${rs}<div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
+  return `<h2 class="hb">Match day</h2><div class="pad pre"><p class="pmc">${esc(up.lab)} · ${fmtD(up.t)}</p><h3 class="pmv">${esc((away ? o : c).nm)} <span class="mut">v</span> ${esc((away ? c : o).nm)}</h3><p class="pmc mut">${where}</p><div class="scroll"><table class="pmt"><thead><tr><th></th><th>${esc(c.nm)}</th><th>${esc(o.nm)}</th></tr></thead><tbody><tr><td>Rating</td><td class="v">${X.str.toFixed(1)}</td><td class="v">${est == null ? '?' : est.toFixed(1)}</td></tr><tr><td>Position</td><td>${place(c)}</td><td>${place(o)}</td></tr><tr><td>Form</td><td>${form(c.id)}</td><td>${form(o.id)}</td></tr><tr><td>Manager</td><td>${esc(S.mgr)}</td><td>${mgOf(o.id) ? `${esc(mgName(mgOf(o.id)))} <small class="mut">${STY[styOf(o.id)].n}</small>` : '-'}</td></tr></tbody></table></div><p class="small mut hlp">Their rating is as far as you know their players${est == null ? `: you know too little about them. A scout watching ${isEu(o) ? 'the European cup clubs' : 'their division'} would help` : ''}.</p>${report(o, X.str, est, up.h == null ? 0 : away ? -1 : 1)}<p>Your team: <b>${fm}</b>, ${MT[mt].n.toLowerCase()}. ${mk ? `${mk} in your eleven.` : 'Everyone in a position he knows.'}${fills.length ? ` The coach will fill gaps in your chosen team: ${fills.map(([lab, p]) => `${esc(nm(p))} at ${esc(lab)}`).join(', ')}.` : ''}</p>${tw}${rw}${rs}<div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
     FM
   )
     .map(

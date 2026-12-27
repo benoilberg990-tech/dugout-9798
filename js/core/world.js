@@ -16,7 +16,8 @@ import {
   moved,
   setC,
   secondPos,
-  fwdSide
+  fwdSide,
+  rusty
 } from './model.js';
 import { clamp, gauss, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S, setS } from './state.js';
@@ -246,4 +247,5 @@ export function genWorld(seed) {
   genEu();
   startEu(null);
   genMgrs();
+  rusty();
 }

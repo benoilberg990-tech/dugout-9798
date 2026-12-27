@@ -1,5 +1,5 @@
 import { A, BENCH, FS, LINE, POS, SIDEP } from './data.js';
-import { FIT, byId, club, fiEff, fiOf, fmOf, moEff, msg, nm, rateAs, settle, squad } from './model.js';
+import { FIT, byId, club, fiEff, fiOf, fmOf, moEff, msg, nm, rateAs, settle, shEff, squad } from './model.js';
 import { S } from './state.js';
 
 export let KC = null;
@@ -40,7 +40,7 @@ function rawAt(p, sl) {
   return secIn(p, sl) ? Math.max(v, (p.p === sl.pos ? p.r : rateAs(p, sl.pos)) - POS.x) : v;
 }
 // A player's rating in a slot, less while he settles in, with his morale and condition.
-export const effAt = (p, sl) => rawAt(p, sl) - settle(p) + moEff(p) - fiEff(p);
+export const effAt = (p, sl) => rawAt(p, sl) - settle(p) + moEff(p) - fiEff(p) - shEff(p);
 // What playing him there costs against his natural position (0 when he is in position).
 export const outOf = (p, sl) => p.r - rawAt(p, sl);
 // How well he fits a slot, for the squad screen: n natural, x a second position, a (amber) a

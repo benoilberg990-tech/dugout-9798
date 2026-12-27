@@ -49,6 +49,7 @@ test('side penalties: centre out wide, wide in the centre, wrong flank', () => {
 
 test('wrong line still costs a tenth, on top of any side penalty', () => {
   const p = squad(cid).find(x => x.p === 'D' && x.s === 'L' && x.js !== S.yr);
+  delete p.sh; // fully sharp (model.js SH), so only the line and side count
   const lm = slot('4-4-2', 'left midfield'), rm = slot('4-4-2', 'right midfield');
   assert.equal(effAt(p, lm), rateAs(p, 'M') * 0.9);
   assert.equal(effAt(p, rm), rateAs(p, 'M') * 0.9 - SIDEP.LR);

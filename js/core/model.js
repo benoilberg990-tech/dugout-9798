@@ -30,6 +30,28 @@ export const fiDrop = p => FIT.d - FIT.ds * p.a[A.sta];
 export const fiRec = p =>
   (FIT.r + FIT.rs * p.a[A.sta]) * (S.tf === 'F' && S.hc >= 0 && p.c === S.hc ? TRN.F.rec : 1);
 export const fiEff = p => (p.fi == null ? 0 : (100 - p.fi) * FIT.k);
+// Match sharpness (p.sh, 0-100, missing = sharp): SH.st at the start of each season, SH.g for 90
+// minutes played (pro rata, friendlies too; tire in match.js), SH.l lost each league week
+// (sharpWeek in season.js) down to SH.lo. Below 100 he plays SH.k of ability a point lower
+// (70, the start and the floor, costs 0.3). Background and foreign clubs' players are not followed: always sharp.
+export const SH = { st: 70, g: 10, l: 3, lo: 70, k: 0.01 };
+export const shOf = p => p.sh ?? 100;
+export const shEff = p => (p.sh == null ? 0 : (100 - p.sh) * SH.k);
+export const shWord = sh => (sh >= 92 ? 'Sharp' : sh >= 78 ? 'Fairly sharp' : 'Rusty');
+export function sharpen(p, mins) {
+  if (p.sh == null) return;
+  const v = p.sh + (SH.g * mins) / 90;
+  if (v >= 100) delete p.sh;
+  else p.sh = Math.round(v * 10) / 10;
+}
+// Every English and free player starts the season rusty (a new world, and each summer); one
+// league week's lost edge (sharpWeek).
+export function rusty() {
+  for (const p of S.pl) if (p.c < 0 || !isBg(club(p.c))) p.sh = SH.st;
+}
+export function sharpWeek() {
+  for (const p of S.pl) if (p.c < 0 || !isBg(club(p.c))) p.sh = Math.max(SH.lo, shOf(p) - SH.l);
+}
 export const moWord = mo =>
   mo >= 16 ? 'Superb' : mo >= 12.5 ? 'Good' : mo >= 8 ? 'Fine' : mo >= MOR.vlow ? 'Low' : 'Very low';
 export const fmOf = c => (FM[c.fm] ? c.fm : '4-4-2');
