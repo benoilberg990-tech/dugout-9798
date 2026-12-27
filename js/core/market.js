@@ -33,7 +33,8 @@ import {
   wageFor,
   wasMine,
   wkAbs,
-  setC
+  setC,
+  MOR
 } from './model.js';
 import { clamp, gauss, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -561,6 +562,11 @@ export function release(p) {
   toFree(p, 'rel');
 }
 // x: the contract extras offered {sf signing-on fee, ab, gb bonuses, rc release clause multiple}.
+// Your player too unhappy to talk about a new contract (MOR.vlow, MOT); null when he will.
+export const noRenew = p =>
+  p.mo != null && p.mo < MOR.vlow
+    ? `${nm(p)} is too unhappy to talk about a new contract. Lift his morale first.`
+    : null;
 export function negotiate(w, y, x) {
   const g = S.ng,
     p = byId(g.pid),

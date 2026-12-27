@@ -17,6 +17,17 @@ export const settle = p =>
 export const MOR = { eff: 0.5, vlow: 5 };
 export const moOf = p => p.mo ?? 10;
 export const moEff = p => (p.mo == null ? 0 : clamp((p.mo - 10) / 10, -1, 1) * MOR.eff);
+// Morale in talks with you (MOT), a point of morale from 10: your own player asks happy less a
+// week, unhappy sad more, and at Very low won't renew (noRenew, market.js); another club's player
+// unhappy there asks keen less to move and is keener (will off the gap in willing), a happy one
+// stay more. Nothing changes for AI clubs' talks. rate: on his match rating (rateGame).
+export const MOT = { happy: 0.008, sad: 0.012, keen: 0.008, stay: 0.005, will: 0.05, rate: 0.02 };
+export function moTalk(p, c) {
+  if (!c || c.id !== S.hc || p.mo == null || p.c < 0) return 1;
+  const d = p.mo - 10;
+  if (p.c === c.id) return 1 - d * (d >= 0 ? MOT.happy : MOT.sad);
+  return 1 + d * (d < 0 ? MOT.keen : MOT.stay);
+}
 // Condition (p.fi, 0-100, missing = 100): fitness for his next match. Every match takes FIT.d
 // less FIT.ds a point of Stamina off it for 90 minutes (26 at Stamina 0, 14 at 20), pro rata;
 // each day back FIT.r plus FIT.rs a point of Stamina (a week is always enough after one match). Recovery is applied up to the next match
@@ -415,17 +426,22 @@ export function willing(p, c, s) {
   let gap = kr(p) - s;
   if (p.c >= 0 && tier(club(p.c)) < c.d) gap += 1.2;
   if (p.c < 0) gap -= 1;
+  // Unhappy at his club and it's you asking: keener to go (MOT).
+  if (c.id === S.hc && p.c >= 0 && p.c !== c.id && p.mo != null) gap -= Math.max(0, 10 - p.mo) * MOT.will;
   return hsh(p.id * 7919 + c.id * 104729 + S.yr * 31) >= clamp((gap - 1.5) * 0.3, 0, 0.95);
 }
 export function demand(p, c) {
   let b = wageFor(kr(p)) * DM[c.d];
   if (age(p) >= 32) b *= 0.85;
-  if (p.c === c.id) return r50(Math.max(p.w * 1.05, b));
+  const mf = moTalk(p, c);
+  // Your own player: never less than he earns now, however happy.
+  if (p.c === c.id) return r50(Math.max(p.w, Math.max(p.w * 1.05, b) * mf));
   const down = p.c >= 0 && tier(club(p.c)) < c.d;
   return r50(
     Math.max(p.w * (down ? 0.9 : 1.1), b) *
       (p.c < 0 || lastYear(p) ? 1.2 : 1.05) *
-      (abroad(p) ? 1 + ABR.wage : 1)
+      (abroad(p) ? 1 + ABR.wage : 1) *
+      mf
   );
 }
 export const yrsPref = p => {

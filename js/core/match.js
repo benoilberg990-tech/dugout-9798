@@ -1,5 +1,5 @@
 import { A, FM, INS, MT, PRICE } from './data.js';
-import { FIT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm, sharpen } from './model.js';
+import { FIT, MOT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm, sharpen } from './model.js';
 import { clamp, gauss, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
@@ -28,6 +28,7 @@ export function rateGame(X, O, gf, ga, sc, side, lg = true) {
       g * 0.8 +
       (back && ga === 0 ? 0.5 : 0) -
       (back ? Math.max(0, ga - 1) * 0.25 : 0) +
+      (p.mo == null ? 0 : (p.mo - 10) * MOT.rate) + // morale: a little on his rating, not the result
       gauss() * 0.55;
     v = Math.round(clamp(v, 3, 10) * 10) / 10;
     (p.mr || (p.mr = [])).push(v);
