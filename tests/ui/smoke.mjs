@@ -157,6 +157,33 @@ try {
     assert.equal(await page.locator('.ms').count(), all);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
   });
+  await step('two bids for one player: ask both for their best offer', async () => {
+    // Two rival bids put straight into the inbox (bidsForMe would need weeks of luck).
+    await page.evaluate(() => {
+      const d = window.dugout, S = d.S, p = S.pl.find(x => x.c === S.hc && !x.iw),
+        cs = S.cl.filter(c => c.id !== S.hc && c.tb > 200000).slice(0, 2);
+      p.ls = true;
+      p.lp = 100000;
+      for (const c of cs)
+        S.msg.unshift({ id: ++S.mid, d: 'Sat 19.7.97', t: `${c.nm} bid £60k`, b: 'A bid.', rd: false, g: 't',
+          act: { k: 'bid', pid: p.id, cid: c.id, fee: 60000, mx: 100000, exp: S.wk + 2 } });
+      S.ui.ib = 'r';
+      S.ui.v = 'inbox';
+      d.render();
+    });
+    await page.locator('.ms .mh').first().click();
+    await page.locator('[data-a=bbest]').first().click();
+    assert.equal(await page.locator('[data-a=bbest]').count(), 0, 'asked once');
+    const acts = await page.evaluate(() => window.dugout.S.msg.slice(0, 2).map(m => [m.act.done || '', m.act.bo]));
+    assert.equal(acts.filter(a => /dropped out/.test(a[0])).length, 1, 'one club drops out');
+    assert.equal(acts.filter(a => !a[0]).length, 1, 'one best offer stands');
+    // Turn it down, so the week can go on (open it first if the one shown was the other club's).
+    if (!(await page.locator('[data-a=brej]').count())) await page.locator('.ms .mh').first().click();
+    await page.locator('[data-a=brej]').first().click();
+    assert.equal(await page.evaluate(() => window.dugout.S.msg.slice(0, 2).every(m => m.act.done)), true);
+    await page.click('[data-a=ibt][data-k=a]'); // back to All for the steps after
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('transfer search, attribute filters and reset', async () => {
     await page.click('[data-v=transfers]');
     // The filters fold away: open them (they stay open until closed).

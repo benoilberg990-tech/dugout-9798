@@ -61,7 +61,7 @@ export function riseWeek() {
     `${nm(p)} wants a rise`,
     `${nm(p)} believes he's worth more than his ${money(p.w)} a week and wants ${money(w)}, on his present contract (to 30.6.${yy(p.ce)}).\n\nGive him the rise, open contract talks, or refuse: his morale will drop and he won't ask again for ${RISE.wait} weeks. No answer within ${RISE.exp} weeks counts as a no.`,
     { k: 'rise', pid: p.id, w, exp: now + RISE.exp },
-    't'
+    'c'
   );
 }
 // Your answer: 'give', 'talk' (the contract screen opens) or 'refuse'. Returns why it can't be

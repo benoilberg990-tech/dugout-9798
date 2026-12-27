@@ -332,11 +332,13 @@ export const canPre = p => p.c >= 0 && p.c !== S.hc && !p.lo && lastYear(p) && p
 // g: the Inbox tab it goes under (MSGG: t transfers, m matches, c club, n news; missing in an
 // older save's messages, guessed by msgG).
 export const MSGG = { t: 'Transfers', m: 'Matches', c: 'Club', n: 'News' };
-const ACTG = { bid: 't', loan: 't', pl: 't', pls: 't', treq: 't', rise: 't', cm: 'm', job: 'c', poach: 'c' };
+const ACTG = { bid: 't', loan: 't', pl: 't', pls: 't', treq: 't', rise: 'c', cm: 'm', job: 'c', poach: 'c' };
 export const msgG = m =>
   m.g ||
   (m.act && ACTG[m.act.k]) ||
-  (/^Transfer news|lose their manager|appoint |sack /.test(m.t)
+  (/^Transfer news|lose their manager|appoint |sack |^Season review|^Welcome to the |^The \d{4}\/\d\d season/.test(
+    m.t
+  )
     ? 'n'
     : /draw$|final|Physio|Suspension|^The cups|play-offs|\d-\d/i.test(m.t)
       ? 'm'
