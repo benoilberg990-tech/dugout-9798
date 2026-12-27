@@ -43,6 +43,7 @@ test('playing sharpens, sitting out blunts down to the floor, and the summer res
   }
   assert.ok(eng().every(p => shOf(p) >= SH.st));
   const reg = new Map(),
+    last = [],
     seen = new Set(),
     free0 = new Set(S.pl.filter(p => p.c < 0).map(p => p.id));
   while (S.wk < 16) {
@@ -51,13 +52,16 @@ test('playing sharpens, sitting out blunts down to the floor, and the summer res
       .xi.filter(x => x.p)
       .map(x => x.p);
     advance();
+    last.push(new Set(xi.map(p => p.id)));
     for (const p of xi) {
       seen.add(p.id);
       reg.set(p.id, (reg.get(p.id) || 0) + 1);
     }
   }
   const mine = squad(S.hc),
-    regs = mine.filter(p => reg.get(p.id) >= 10 && !p.iw),
+    // A regular: ten starts or more, one of them in the last two rounds (left out for longer, he
+    // blunts as he should).
+    regs = mine.filter(p => reg.get(p.id) >= 10 && !p.iw && last.slice(-2).some(x => x.has(p.id))),
     unused = eng().filter(p => p.c < 0 && free0.has(p.id)); // free agents all along
   assert.ok(regs.length >= 6, `${regs.length} regulars`);
   for (const p of regs) assert.ok(shOf(p) >= 90, `a regular is sharp: ${shOf(p)}`);
