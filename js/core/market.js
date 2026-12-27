@@ -459,6 +459,55 @@ export function bidAccept(m, fee, pc) {
       o.rd = true;
     }
 }
+// Two clubs bidding for the same player (rival bids, CHEAP): the other open bids for him.
+export const rivals = m =>
+  S.msg.filter(
+    o => o !== m && o.act && o.act.k === 'bid' && o.act.pid === m.act.pid && !o.act.done && !m.act.done
+  );
+// Ask every club bidding for him for its best offer (BEST). Each raises once, to between your
+// asking price (his value if he isn't listed) and BEST.top more, within its transfer budget, or,
+// with chance BEST.firm, stands by its bid. The best offer stands as final (a counter above it ends
+// the talks); ties go to the first bidder, and the others walk away. rnd only on the ask.
+export const BEST = { top: 0.2, firm: 0.2 };
+// Down to £5k (£25k from £1m), finer than roundFee, so close offers rarely tie and none passes the top.
+const bestRound = x => {
+  const u = x < 1e6 ? 5e3 : 25e3;
+  return Math.floor(x / u) * u;
+};
+export function bestOffers(m) {
+  const all = [m, ...rivals(m)].sort((x, y) => x.id - y.id),
+    p = byId(m.act.pid);
+  if (all.length < 2 || !p || p.c !== S.hc) return null;
+  const lp = p.ls ? (p.lp ?? value(p)) : value(p);
+  for (const o of all) {
+    const a = o.act,
+      c = club(a.cid),
+      up = rnd() < BEST.firm ? a.fee : bestRound(Math.min(c.tb, lp * (1 + BEST.top * rnd())));
+    a.of = a.fee; // what they offered before
+    a.fee = Math.max(a.fee, up);
+    a.mx = a.fee;
+    a.bo = 1;
+  }
+  const win = all.reduce((b, o) => (o.act.fee > b.act.fee ? o : b)),
+    wc = club(win.act.cid);
+  for (const o of all) {
+    const a = o.act,
+      c = club(a.cid);
+    if (o === win) {
+      o.t = `${c.nm}: best offer ${money(a.fee)} for ${nm(p)}`;
+      o.b += `
+
+Asked for their best offer, ${c.nm} ${a.fee > a.of ? `raised their bid to ${money(a.fee)}` : `stood by their bid of ${money(a.fee)}`}. It is the best one, and they say it is final.`;
+    } else {
+      a.done =
+        a.fee < win.act.fee
+          ? `${wc.nm} offered more (${money(win.act.fee)} against ${money(a.fee)}), so ${c.nm} have dropped out.`
+          : `Both offered ${money(a.fee)} and ${wc.nm} bid first, so ${c.nm} have dropped out.`;
+      o.rd = true;
+    }
+  }
+  return win;
+}
 // A bid you turn down (rejected, lapsed, or they walk away after your counter).
 // A bigger club (a higher division, or RISE.rep more reputation) he would join: he's unsettled.
 export function unsettle(m) {
@@ -480,7 +529,13 @@ export function bidCounter(m, v) {
     a.fee = a.mx;
     m.t = `${club(a.cid).nm} raise their bid to ${money(a.mx)}`;
     m.b += `\n\nThey have improved their offer to ${money(a.mx)}. They say it is their final offer.`;
-  } else bidReject(m, `${club(a.cid).nm} have walked away after your counter-offer.`);
+  } else
+    bidReject(
+      m,
+      a.bo
+        ? `${club(a.cid).nm} said that was their final offer, and have walked away.`
+        : `${club(a.cid).nm} have walked away after your counter-offer.`
+    );
 }
 // Transfer listing one of your players at an asking price, never below half his value.
 export const minPrice = p => roundFee(value(p) / 2);

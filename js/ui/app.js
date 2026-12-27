@@ -2,6 +2,7 @@ import { A, CT, DAY, DIV, END } from '../core/data.js';
 import { bonusW, budB, clauseFee } from '../core/contract.js';
 import { answerPoach, answerRise } from '../core/ambition.js';
 import {
+  bestOffers,
   bidAccept,
   bidCounter,
   bidReject,
@@ -794,6 +795,13 @@ document.addEventListener('click', e => {
     case 'bso': {
       const m = S.msg.find(x => x.id === id);
       bidAccept(m, m.act.fee, +b.dataset.k);
+      save();
+      render();
+      break;
+    }
+    case 'bbest': {
+      const m = S.msg.find(x => x.id === id);
+      bestOffers(m);
       save();
       render();
       break;

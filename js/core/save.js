@@ -38,6 +38,11 @@ export function oldSave() {
 export function migrate() {
   if (!inGame()) return;
   delete S.htp; // a career is never loaded mid-match
+  // Inbox tabs moved: rises and scouting to Club, the season review and welcome to News.
+  for (const m of S.msg || []) {
+    if (m.g === 't' && ((m.act && m.act.k === 'rise') || /^Scout(ing)? re/.test(m.t))) m.g = 'c';
+    if (m.g === 'c' && /^Season review|^Welcome to the |^The \d{4}\/\d\d season/.test(m.t)) m.g = 'n';
+  }
   // Hidden gems used to carry g, how far the world under-rated them; that is now reputation.
   for (const p of S.pl)
     if (p.g) {

@@ -401,7 +401,7 @@ export function review() {
       'Season review',
       `A season out of the game. ${champs}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nPress Start next season to move to the summer. Clubs change managers over the summer too: keep an eye on the Jobs list.`,
       null,
-      'c'
+      'n'
     );
     return;
   }
@@ -420,7 +420,7 @@ export function review() {
         ''
       )}${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nEvery season is kept on the History screen (Table, History).\n\nPress Start next season to move to the summer. Contracts end on 30 June.`,
     null,
-    'c'
+    'n'
   );
 }
 export function setTarget() {
@@ -752,7 +752,7 @@ export function rollover() {
       `The ${S.yr}/${String(S.yr + 1).slice(2)} season`,
       `A new season starts, and you are still out of work. Clubs that make a bad start often change their manager in the autumn: watch the Jobs list.${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`,
       null,
-      'c'
+      'n'
     );
     return;
   }
@@ -773,7 +773,7 @@ export function rollover() {
     `Welcome to the ${S.yr}/${String(S.yr + 1).slice(2)} season`,
     `${pro ? `${c.nm} have been promoted to ${theDiv(c.d)}.\n` : ''}${rel ? `${c.nm} have been relegated to ${DIV[c.d]}.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`,
     null,
-    'c'
+    'n'
   );
   const wid = S.mid;
   cupIntro();
