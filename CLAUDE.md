@@ -199,7 +199,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     0-100, missing = sharp. Every English and free player starts each season (and a new world) at
     `SH.st` (`rusty`); minutes played add `SH.g` a 90 (`sharpen` in `tire`, friendlies too); each
     league week takes `SH.l` from everyone down to `SH.lo` (`sharpWeek` in `restG`; not in
-    pre-season), so a regular stays near 100 and an unused player drifts to the floor.
+    pre-season), so a regular stays near 100 and an unused player drifts back to the floor,
+    which is where he started (a lower floor pushed the bottom AI club below the balance range).
     `shEff` takes `SH.k` of ability a point below 100 in `effAt`; `base0` adds it back.
     Background and foreign players are not followed (always sharp). Shown for your players only
     (Squad, player screen, the squad card, half-time bench, Match day's Rusty line).

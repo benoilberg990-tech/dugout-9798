@@ -61,16 +61,21 @@ test('clean sheets: to whoever kept goal (nearly always a keeper), no more than 
 });
 
 test('the summer clears them and keeps assists in the career record', () => {
-  // 32 or under, so the summer can't retire him (from 34 at a club, season.js).
-  const p = ps.filter(x => x.as && age(x) <= 32).sort((a, b) => b.as - a.as)[0],
-    a = p.as;
+  // Anyone with assists who is still in the game after the summer (a released player nobody
+  // signs leaves it, and who that is depends on the season).
+  const was = new Map(ps.filter(x => x.as).map(x => [x, x.as]));
   while (S.wk !== 0) {
     // A bid waiting for an answer would hold the week up.
     for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
     S.conf = 100;
     assert.equal(advance().ok, true);
   }
-  assert.equal(p.as, undefined);
-  assert.equal(p.cs, undefined);
-  assert.equal(p.ss.at(-1)[5], a);
+  const left = new Set(S.pl),
+    kept = [...was].filter(([p]) => left.has(p));
+  assert.ok(kept.length > 100, `${kept.length} with assists still playing`);
+  for (const [p, a] of kept) {
+    assert.equal(p.as, undefined);
+    assert.equal(p.cs, undefined);
+    assert.equal(p.ss.at(-1)[5], a);
+  }
 });

@@ -33,8 +33,8 @@ export const fiEff = p => (p.fi == null ? 0 : (100 - p.fi) * FIT.k);
 // Match sharpness (p.sh, 0-100, missing = sharp): SH.st at the start of each season, SH.g for 90
 // minutes played (pro rata, friendlies too; tire in match.js), SH.l lost each league week
 // (sharpWeek in season.js) down to SH.lo. Below 100 he plays SH.k of ability a point lower
-// (70 costs 0.3). Background and foreign clubs' players are not followed: always sharp.
-export const SH = { st: 70, g: 10, l: 3, lo: 60, k: 0.01 };
+// (70, the start and the floor, costs 0.3). Background and foreign clubs' players are not followed: always sharp.
+export const SH = { st: 70, g: 10, l: 3, lo: 70, k: 0.01 };
 export const shOf = p => p.sh ?? 100;
 export const shEff = p => (p.sh == null ? 0 : (100 - p.sh) * SH.k);
 export const shWord = sh => (sh >= 92 ? 'Sharp' : sh >= 78 ? 'Fairly sharp' : 'Rusty');
