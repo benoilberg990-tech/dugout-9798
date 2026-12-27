@@ -76,7 +76,9 @@ export function chooseSpon(i) {
   S.so = null;
   msg(
     `${o.nm} sponsorship signed`,
-    `${o.nm} will sponsor the club until 30 June ${me().sp.y + 1}: ${sponText(o)}. Promotion or relegation ends the deal early, and new offers follow in the summer.`
+    `${o.nm} will sponsor the club until 30 June ${me().sp.y + 1}: ${sponText(o)}. Promotion or relegation ends the deal early, and new offers follow in the summer.`,
+    null,
+    'c'
   );
   return true;
 }
@@ -88,7 +90,9 @@ export function autoSpon() {
   S.so = null;
   msg(
     `${o.nm} sponsorship signed`,
-    `You hadn't chosen a sponsor, so the board signed the steady deal with ${o.nm}: ${sponText(o)} until 30 June ${me().sp.y + 1}.`
+    `You hadn't chosen a sponsor, so the board signed the steady deal with ${o.nm}: ${sponText(o)} until 30 June ${me().sp.y + 1}.`,
+    null,
+    'c'
   );
 }
 const repQ = c => {
@@ -180,7 +184,9 @@ export function startPj(k) {
   c.bld = { k, cost, left: cost - dep, wl: wks };
   msg(
     `Building work starts: ${PJ[k].n.toLowerCase()}`,
-    `The board have approved ${PJ[k].n.toLowerCase()} for ${money(cost)}. You paid ${money(dep)} today, and the rest comes out at about ${money(Math.round((cost - dep) / wks))} a week for ${wks} weeks, when the work is finished.`
+    `The board have approved ${PJ[k].n.toLowerCase()} for ${money(cost)}. You paid ${money(dep)} today, and the rest comes out at about ${money(Math.round((cost - dep) / wks))} a week for ${wks} weeks, when the work is finished.`,
+    null,
+    'c'
   );
   return true;
 }
@@ -201,7 +207,9 @@ function buildWeek(c) {
     `Building work finished: ${PJ[b.k].n.toLowerCase()}`,
     b.k === 'st'
       ? `The new stand is open. The ground now holds ${c.cap.toLocaleString('en-GB')}.`
-      : `The ${PJ[b.k].n.toLowerCase()} ${b.k === 'bx' ? 'are' : 'is'} open and earning: ${pjGainDone(b.k, c)}.`
+      : `The ${PJ[b.k].n.toLowerCase()} ${b.k === 'bx' ? 'are' : 'is'} open and earning: ${pjGainDone(b.k, c)}.`,
+    null,
+    'c'
   );
 }
 const pjGainDone = (k, c) =>
@@ -340,7 +348,9 @@ export function askBoard(k) {
       ? k === 't'
         ? `The board have agreed to add ${money(v.add)} to the transfer budget, which is now ${money(v.n)}.`
         : `The board have agreed to raise the wage budget to ${money(v.n)} a week.`
-      : `The board have said no. ${v.why}\nThey didn't enjoy being asked: confidence is down a little. You can ask again in ${ASK.every} weeks.`
+      : `The board have said no. ${v.why}\nThey didn't enjoy being asked: confidence is down a little. You can ask again in ${ASK.every} weeks.`,
+    null,
+    'c'
   );
   return v;
 }

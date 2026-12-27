@@ -769,7 +769,8 @@ export function myResult(rd) {
   msg(
     `${club(m.h).nm} ${m.hg}-${m.ag} ${club(m.a).nm}`,
     `You ${mf > of ? 'beat' : mf === of ? 'drew with' : 'lost to'} ${opp.nm} ${home ? 'at home' : 'away'}. You played ${fmOf(me())} (${MT[mtOf(me())].n.toLowerCase()}); they played ${fmOf(opp)} (${MT[mtOf(opp)].n.toLowerCase()}).${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(m.cd, home ? 0 : 1, opp.nm)}${shotLine(m.st, home ? 0 : 1)}${m.mom ? `\nPlayer of the match: ${m.mom[0]}${m.mom[2] ? '' : ` (${opp.nm})`}, rated ${m.mom[1].toFixed(1)}` : ''}\nAttendance: ${m.att.toLocaleString('en-GB')}${home ? '\nGate receipts: ' + money(m.att * (me().tp + head(me()))) : ''}${mf > of && me().sp && me().sp.k === 'w' ? `\nWin bonus from ${me().sp.nm}: ${money(me().sp.b)}` : ''}`,
-    m.cid ? { k: 'cm', id: m.cid } : null
+    m.cid ? { k: 'cm', id: m.cid } : null,
+    'm'
   );
 }
 export const standings = d =>

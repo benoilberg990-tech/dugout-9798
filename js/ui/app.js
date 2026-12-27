@@ -487,6 +487,11 @@ document.addEventListener('click', e => {
     case 'back':
       go(S.ui.prev || 'squad');
       break;
+    case 'ibt':
+      S.ui.ib = b.dataset.k;
+      S.ui.open = 0;
+      render();
+      break;
     case 'msg': {
       const m = S.msg.find(x => x.id === id);
       m.rd = true;

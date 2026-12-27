@@ -120,7 +120,8 @@ export function startLoan(p, to, ws, len, o = {}) {
     msg(
       to === S.hc ? `${nm(p)} joins on loan` : `${nm(p)} goes on loan`,
       `${nm(p)} ${to === S.hc ? `has joined on loan from ${club(from).nm}` : `has joined ${club(to).nm} on loan`} until ${endDate(p)}. ${club(to).id === S.hc ? 'You pay' : `${club(to).nm} pay`} ${pct(ws)} of his wage${fee ? `, and a loan fee of ${money(fee)}` : ''}.${o.ob ? ` You can buy him for ${money(o.ob)} at any time during the loan.` : ''}`,
-      { k: 'pl', pid: p.id }
+      { k: 'pl', pid: p.id },
+      't'
     );
 }
 // Using an option to buy: why not (null when you can).
@@ -147,7 +148,8 @@ export function buyOut(p) {
   msg(
     `${nm(p)} signs`,
     `You have used the option to buy ${nm(p)} from ${club(from).nm} for ${money(fee)}. He stays on his current wage of ${money(p.w)} a week.`,
-    { k: 'pl', pid: p.id }
+    { k: 'pl', pid: p.id },
+    't'
   );
   return true;
 }
@@ -167,7 +169,7 @@ export function endLoan(p, why) {
         ? `You have recalled ${nm(p)} from ${club(from).nm}.`
         : `${club(to).nm} have recalled ${nm(p)} because they are short of players.`
       : `${nm(p)}'s loan ${to === S.hc ? `at ${club(from).nm}` : `from ${club(to).nm}`} has ended and he has gone back.`;
-  msg(`${nm(p)} ${why === 'recall' ? 'recalled' : 'returns from loan'}`, t, { k: 'pl', pid: p.id });
+  msg(`${nm(p)} ${why === 'recall' ? 'recalled' : 'returns from loan'}`, t, { k: 'pl', pid: p.id }, 't');
 }
 
 // Offers for players you've made available, made at the end of a week.
@@ -194,7 +196,8 @@ function offers() {
     msg(
       `${c.nm} want ${nm(p)} on loan`,
       `${c.nm} would like ${nm(p)} on loan ${len === 'm3' ? 'for three months' : 'until the end of the season'}. They would pay ${pct(ws)} of his ${money(p.w)} a week wage${fee ? `, and a loan fee of ${money(fee)}` : ''}. The offer stands for two weeks.`,
-      { k: 'loan', pid: p.id, cid: c.id, ws, len, exp: S.wk + 2, fee }
+      { k: 'loan', pid: p.id, cid: c.id, ws, len, exp: S.wk + 2, fee },
+      't'
     );
   }
 }

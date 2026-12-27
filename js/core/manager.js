@@ -144,7 +144,9 @@ function sackAI(c, m, why) {
   if (news(c))
     msg(
       `${c.nm} sack ${mgName(m)}`,
-      `${c.nm} have sacked their manager, ${mgName(m)}, ${why}. The job is on the Jobs list.`
+      `${c.nm} have sacked their manager, ${mgName(m)}, ${why}. The job is on the Jobs list.`,
+      null,
+      'n'
     );
 }
 // Once a month in the season: boards of clubs well below where they should be may act.
@@ -225,7 +227,12 @@ function fill(v) {
       m = emp;
       open(from.id, true);
       if (news(from))
-        msg(`${from.nm} lose their manager`, `${mgName(emp)} has left ${from.nm} to take over at ${c.nm}.`);
+        msg(
+          `${from.nm} lose their manager`,
+          `${mgName(emp)} has left ${from.nm} to take over at ${c.nm}.`,
+          null,
+          'n'
+        );
     }
   }
   if (!m) m = newMgr(c.rep - 1 + spread(c.id + S.yr));
@@ -233,7 +240,12 @@ function fill(v) {
   m.s = wkAbs();
   S.vac = S.vac.filter(x => x !== v);
   if (news(c))
-    msg(`${c.nm} appoint ${mgName(m)}`, `${c.nm} have appointed ${mgName(m)} as their new manager.`);
+    msg(
+      `${c.nm} appoint ${mgName(m)}`,
+      `${c.nm} have appointed ${mgName(m)} as their new manager.`,
+      null,
+      'n'
+    );
   while (pool().length < MGR.pool) newMgr(2 + rnd() * 11);
 }
 
@@ -296,7 +308,8 @@ function offer(c, why) {
       k: 'job',
       cid: c.id,
       exp: wkAbs() + MGR.offer
-    }
+    },
+    'c'
   );
 }
 // Apply for the job at club cid.
@@ -353,12 +366,13 @@ export function mgWeek() {
     S.ap = S.ap.filter(x => x !== a);
     const c = club(a.c);
     if (!vacOf(c.id)) {
-      msg(`${c.nm}: no interview`, `${c.nm} have appointed someone else before seeing you.`);
+      msg(`${c.nm}: no interview`, `${c.nm} have appointed someone else before seeing you.`, null, 'c');
       continue;
     }
     const yes = rnd() < clamp(0.4 + (S.mrep - c.rep) * 0.2, 0.1, 0.9);
     if (yes) offer(c, `${c.nm} interviewed you, and they were impressed.`);
-    else msg(`${c.nm} turn you down`, `${c.nm} interviewed you but have decided to look elsewhere.`);
+    else
+      msg(`${c.nm} turn you down`, `${c.nm} interviewed you but have decided to look elsewhere.`, null, 'c');
   }
   if (noMove() || S.wk > END) return;
   // Clubs that come to you: once for each vacancy.

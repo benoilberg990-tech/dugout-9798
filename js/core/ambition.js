@@ -60,7 +60,8 @@ export function riseWeek() {
   msg(
     `${nm(p)} wants a rise`,
     `${nm(p)} believes he's worth more than his ${money(p.w)} a week and wants ${money(w)}, on his present contract (to 30.6.${yy(p.ce)}).\n\nGive him the rise, open contract talks, or refuse: his morale will drop and he won't ask again for ${RISE.wait} weeks. No answer within ${RISE.exp} weeks counts as a no.`,
-    { k: 'rise', pid: p.id, w, exp: now + RISE.exp }
+    { k: 'rise', pid: p.id, w, exp: now + RISE.exp },
+    't'
   );
 }
 // Your answer: 'give', 'talk' (the contract screen opens) or 'refuse'. Returns why it can't be
@@ -113,7 +114,8 @@ export function poachWeek() {
   msg(
     `${c.nm} want ${snm(s)}`,
     `${c.nm} have offered your ${RN[k].toLowerCase()}, ${snm(s)}, ${money(w)} a week to join them (he's on ${money(s.w)}).\n\nMatch it and he stays on a new contract to 30.6.${yy(S.yr + 3)}, or let him go. No answer within ${STA.exp} weeks and he goes.`,
-    { k: 'poach', post: k, sid: s.id, cid: c.id, w, exp: now + STA.exp }
+    { k: 'poach', post: k, sid: s.id, cid: c.id, w, exp: now + STA.exp },
+    'c'
   );
 }
 // Your answer: 'match' or 'go'. Returns why it can't be done ('' when it is).

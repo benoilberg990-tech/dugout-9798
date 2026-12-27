@@ -42,7 +42,9 @@ export function startPo() {
       })
       .join(
         '\n'
-      )}\n\nThe top two in each division are promoted. Clubs 3rd to 6th play two-legged semi-finals on ${fmtD(wkDate(S.yr, PO.s1))} and ${fmtD(wkDate(S.yr, PO.s2))}, the higher-placed club at home in the second leg, then a final at a neutral ground on ${fmtD(wkDate(S.yr, PO.f))}. The winner takes the third promotion place.${mine ? `\n\n${c.nm} are in the ${DIV[c.d]} play-offs.` : ''}`
+      )}\n\nThe top two in each division are promoted. Clubs 3rd to 6th play two-legged semi-finals on ${fmtD(wkDate(S.yr, PO.s1))} and ${fmtD(wkDate(S.yr, PO.s2))}, the higher-placed club at home in the second leg, then a final at a neutral ground on ${fmtD(wkDate(S.yr, PO.f))}. The winner takes the third promotion place.${mine ? `\n\n${c.nm} are in the ${DIV[c.d]} play-offs.` : ''}`,
+    null,
+    'm'
   );
   return S.po;
 }
@@ -130,7 +132,9 @@ export function poWeek() {
             d =>
               `${club(S.po.d[d].w).nm} won the ${DIV[d]} play-off final and are promoted to ${theDiv(d - 1)}.`
           )
-          .join('\n')
+          .join('\n'),
+        null,
+        'm'
       );
   }
   return any;
@@ -156,6 +160,7 @@ function report(d, t, res, what, pz) {
   msg(
     `${what}: ${club(r.h).nm} ${score(r)} ${club(away).nm}`,
     `${what === 'Play-off final' ? 'Played at a neutral ground' : home ? 'Played at home' : 'Played away'} on ${fmtD(wkDate(S.yr, S.wk))}.${t.r.length === 2 ? ` Aggregate: ${club(t.h).nm} ${g[t.h]}-${g[t.a]} ${club(t.a).nm}.` : ''} ${out}${mine.length ? '\nYour scorers: ' + mine.join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${shotLine(res.st, side)}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz && t.w === S.hc ? `\nPrize money: ${money(pz)}` : ''}`,
-    res.cid ? { k: 'cm', id: res.cid } : null
+    res.cid ? { k: 'cm', id: res.cid } : null,
+    'm'
   );
 }

@@ -55,7 +55,9 @@ export function migrate() {
     oldRep();
     msg(
       'New: managers and the job market',
-      `Every club now has a manager, and their boards sack them when results go badly. Vacancies are on the Jobs list (Game screen), where you can apply for any job you're considered for, and bigger clubs may approach you. If you're sacked you're out of work, not out of the game: offers come in, or you can apply. Your reputation as a manager: ${repWord(S.mrep)} (${S.mrep.toFixed(1)} out of 20), from the level of club you manage and what you've won.`
+      `Every club now has a manager, and their boards sack them when results go badly. Vacancies are on the Jobs list (Game screen), where you can apply for any job you're considered for, and bigger clubs may approach you. If you're sacked you're out of work, not out of the game: offers come in, or you can apply. Your reputation as a manager: ${repWord(S.mrep)} (${S.mrep.toFixed(1)} out of 20), from the level of club you manage and what you've won.`,
+      null,
+      'c'
     );
   }
   // A career sacked before you could be out of work (S.over) carries on, out of work.
@@ -74,7 +76,9 @@ export function migrate() {
     S.st.as = null;
     msg(
       'New: assistant manager',
-      'You can now hire an assistant manager on the Staff screen. Before each match he reports on the opponent: their danger man, a suggested mentality, and a better idea of their players the better he is. The post is vacant until you hire someone; his wage counts in the wage bill.'
+      'You can now hire an assistant manager on the Staff screen. Before each match he reports on the opponent: their danger man, a suggested mentality, and a better idea of their players the better he is. The post is vacant until you hire someone; his wage counts in the wage bill.',
+      null,
+      'c'
     );
   }
   // History (history.js) is new: it starts from this season; tell an older career once.
@@ -82,7 +86,9 @@ export function migrate() {
     S.hin = 1;
     msg(
       'New: history and awards',
-      'Each season is now kept on the History screen (Table, then History): the champions, who went up and down, the cup winners and the awards (player of the season, young player of the season and top scorer in each division). Your club records and your career are there too. Records begin with this season, so the first entry is written when it ends.'
+      'Each season is now kept on the History screen (Table, then History): the champions, who went up and down, the cup winners and the awards (player of the season, young player of the season and top scorer in each division). Your club records and your career are there too. Records begin with this season, so the first entry is written when it ends.',
+      null,
+      'c'
     );
   }
   // Forwards had no side; now wide forward slots want a left or right-sided one.
@@ -91,7 +97,9 @@ export function migrate() {
   if (nf.length && S.hc >= 0)
     msg(
       'New: wide forwards',
-      `Forwards now have a side: most play through the middle, some are left or right-sided (FL, FR). Any forward can play striker or centre forward, but 4-3-3's wide forwards and 4-2-4's wingers cost a centre forward ${SIDEP.CW} of his rating out on the flank. Check your shape on the Squad screen.`
+      `Forwards now have a side: most play through the middle, some are left or right-sided (FL, FR). Any forward can play striker or centre forward, but 4-3-3's wide forwards and 4-2-4's wingers cost a centre forward ${SIDEP.CW} of his rating out on the flank. Check your shape on the Squad screen.`,
+      null,
+      'c'
     );
   // Ground work used to be yours (S.gr, S.bld); now it belongs to the club (finance.js).
   if ((S.gr || S.bld) && S.hc >= 0) {
@@ -108,7 +116,9 @@ export function migrate() {
     me().wb += staffW();
     msg(
       'New: backroom staff',
-      `You now have a coach, a physio and a youth coach, on the Staff screen. Their wages (${money(staffW())} a week) used to be part of the running costs; they now count in your wage bill, and the board have raised your wage budget to match. Better staff help players develop, recover from injury and come through the youth team.`
+      `You now have a coach, a physio and a youth coach, on the Staff screen. Their wages (${money(staffW())} a week) used to be part of the running costs; they now count in your wage bill, and the board have raised your wage budget to match. Better staff help players develop, recover from injury and come through the youth team.`,
+      null,
+      'c'
     );
   }
   // Careers from before scouts: one scout of your club's standard, watching your own division.
@@ -120,7 +130,9 @@ export function migrate() {
     me().wb += scoutW();
     msg(
       'New: scouts',
-      `You now have a scout, ${S.sc[0].f} ${S.sc[0].l}, on the Staff screen (${money(scoutW())} a week, and the board have raised your wage budget to match). You know your own players fully, your own division's partly, and others little: their skills show as ranges. Scouts narrow them. Send one to watch a division, the free agents or a single player, and he will report in the inbox, with recommendations every four weeks.`
+      `You now have a scout, ${S.sc[0].f} ${S.sc[0].l}, on the Staff screen (${money(scoutW())} a week, and the board have raised your wage budget to match). You know your own players fully, your own division's partly, and others little: their skills show as ranges. Scouts narrow them. Send one to watch a division, the free agents or a single player, and he will report in the inbox, with recommendations every four weeks.`,
+      null,
+      'c'
     );
   }
   // Careers from before sponsorship: every AI club signs a deal and you get three offers.
@@ -131,7 +143,9 @@ export function migrate() {
     clearKC();
     msg(
       'New: second positions',
-      "Most players can now play a second position, and some two: a right back who can play centre back, say, shown as DR/DC. There they lose a little (0.2), far less than out of position. On the Squad screen an amber ! means a player can do a job where he is, a red one that he's out of position. Wing-backs suit full-backs and wide midfielders alike."
+      "Most players can now play a second position, and some two: a right back who can play centre back, say, shown as DR/DC. There they lose a little (0.2), far less than out of position. On the Squad screen an amber ! means a player can do a job where he is, a red one that he's out of position. Wing-backs suit full-backs and wide midfielders alike.",
+      null,
+      'c'
     );
   }
   if (!S.fv) {
@@ -139,7 +153,9 @@ export function migrate() {
     startFin();
     msg(
       'New: sponsorship and ground improvements',
-      "Every club now has a shirt sponsor. Three offers are waiting for you on the Finances screen; if you haven't chosen by the first league match of a season, the board sign the steady deal. You can also build executive boxes, better catering or a new stand there, paid for in weekly instalments."
+      "Every club now has a shirt sponsor. Three offers are waiting for you on the Finances screen; if you haven't chosen by the first league match of a season, the board sign the steady deal. You can also build executive boxes, better catering or a new stand there, paid for in weekly instalments.",
+      null,
+      'c'
     );
   }
   // Careers from before the cups: they start with next season's draws (null = none this season).
@@ -147,7 +163,9 @@ export function migrate() {
     S.cup = null;
     msg(
       'New: cup competitions',
-      'From next season there are two cups for every club: the League Cup, settled on the night with extra time and penalties, and the Cup, with replays. Ties are played midweek, each club keeps 45% of the gate and every round won brings prize money. The draws are made at the start of next season.'
+      'From next season there are two cups for every club: the League Cup, settled on the night with extra time and penalties, and the Cup, with replays. Ties are played midweek, each club keeps 45% of the gate and every round won brings prize money. The draws are made at the start of next season.',
+      null,
+      'c'
     );
   }
   // Careers from before Division Two: it is formed at the next summer (see rollover). d2n: told.
@@ -155,7 +173,9 @@ export function migrate() {
     S.d2n = 1;
     msg(
       'New: Division Two',
-      'The league grows to three divisions at the end of this season. Twenty new clubs will form Division Two: the bottom three in Division One drop into it, and its three strongest clubs are elected to Division One. From then on three clubs go up and three come down between each division. Your club, players and money carry on as they are.'
+      'The league grows to three divisions at the end of this season. Twenty new clubs will form Division Two: the bottom three in Division One drop into it, and its three strongest clubs are elected to Division One. From then on three clubs go up and three come down between each division. Your club, players and money carry on as they are.',
+      null,
+      'c'
     );
   }
   if (S.hv) return;

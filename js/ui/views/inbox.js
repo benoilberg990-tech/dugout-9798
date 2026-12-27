@@ -2,14 +2,26 @@ import { pending } from '../../core/market.js';
 import { CT } from '../../core/data.js';
 import { soFee } from '../../core/contract.js';
 import { cmOf } from '../../core/commentary.js';
-import { byId, fmtR, formOf, joined, nm, wkAbs } from '../../core/model.js';
+import { MSGG, byId, fmtR, formOf, joined, msgG, nm, wkAbs } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { money } from '../../core/util.js';
 import { esc } from '../dom.js';
 
+// The tabs: all, waiting for your answer, then each kind (MSGG, msgG in model.js).
+const REPLY = ['bid', 'loan', 'rise', 'poach', 'treq'];
+export const needsReply = m =>
+  !!m.act && !m.act.done && (REPLY.includes(m.act.k) || (m.act.k === 'job' && wkAbs() <= m.act.exp));
+const TABS = [['a', 'All'], ['r', 'Needs a reply'], ...Object.entries(MSGG)];
+const inTab = (m, t) => t === 'a' || (t === 'r' ? needsReply(m) : msgG(m) === t);
 export function vInbox() {
-  const n = pending().length;
-  return `<h2 class="hb">Inbox</h2>${n ? `<p class="wait">${n} offer${n > 1 ? 's are' : ' is'} waiting for your answer. Accept, counter or reject ${n > 1 ? 'them' : 'it'} to carry on.</p>` : ''}${S.msg.length ? '' : '<p class="pad mut">No messages.</p>'}${S.msg
+  const n = pending().length,
+    t = TABS.some(x => x[0] === S.ui.ib) ? S.ui.ib : 'a',
+    ms = S.msg.filter(m => inTab(m, t)),
+    tabs = TABS.map(([k, l]) => {
+      const u = S.msg.filter(m => inTab(m, k) && (k === 'r' || !m.rd)).length;
+      return `<button class="bt${t === k ? ' on' : ''}" data-a="ibt" data-k="${k}" aria-pressed="${t === k}">${l}${u ? ` <small>(${u})</small>` : ''}</button>`;
+    }).join('');
+  return `<h2 class="hb">Inbox</h2>${n ? `<p class="wait">${n} offer${n > 1 ? 's are' : ' is'} waiting for your answer. Accept, counter or reject ${n > 1 ? 'them' : 'it'} to carry on.</p>` : ''}<div class="pad ibt"><div class="row" style="margin-top:0">${tabs}</div><p class="small mut hlp">The number after each tab is how many messages there are still to read (for Needs a reply, how many are waiting for your answer).</p></div>${ms.length ? '' : `<p class="pad mut">${S.msg.length ? 'No messages here.' : 'No messages.'}</p>`}${ms
     .map(m => {
       const op = S.ui.open === m.id;
       return `<article class="ms${m.rd ? '' : ' un'}${op ? ' op' : ''}"><button class="mh" data-a="msg" data-id="${m.id}" aria-expanded="${op}"><span class="mdt">${esc(m.d)}</span><span class="mt">${esc(m.t)}</span></button>${op ? `<div class="mb">${esc(m.b).replace(/\n/g, '<br>')}${acts(m)}</div>` : ''}</article>`;

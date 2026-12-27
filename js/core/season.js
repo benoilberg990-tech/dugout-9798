@@ -306,7 +306,9 @@ export function humanChecks() {
     const ex = squad(S.hc).filter(p => p.ce === S.yr + 1 && p.pre == null);
     msg(
       'Contracts and the Bosman rule',
-      `${ex.length ? `These players' contracts run out on 30 June. Offer new terms or they leave on a free:\n${ex.map(p => `${nm(p)} (${posS(p)}, ${age(p)})`).join('\n')}\n\n` : ''}You can now agree pre-contracts with other clubs' players whose deals expire this summer. Look for "Contracts expiring" in Transfers.`
+      `${ex.length ? `These players' contracts run out on 30 June. Offer new terms or they leave on a free:\n${ex.map(p => `${nm(p)} (${posS(p)}, ${age(p)})`).join('\n')}\n\n` : ''}You can now agree pre-contracts with other clubs' players whose deals expire this summer. Look for "Contracts expiring" in Transfers.`,
+      null,
+      't'
     );
   }
   if (mo >= 1 && mo <= 4) {
@@ -323,7 +325,8 @@ export function humanChecks() {
           msg(
             `${nm(p)} agrees to join ${to.nm}`,
             `${nm(p)} has signed a pre-contract with ${to.nm}. He will leave on a free transfer when his contract ends on 30 June.`,
-            { k: 'pl', pid: p.id }
+            { k: 'pl', pid: p.id },
+            't'
           );
         }
       }
@@ -334,14 +337,18 @@ export function humanChecks() {
       S.odw = S.wk;
       msg(
         'Board warning: overdraft',
-        `The bank balance of ${money(c.bal)} is past the agreed overdraft limit of ${money(-od(c))}. The board expect you to raise money quickly. At this rate they will lose patience in about ${odWeeks()} week${odWeeks() > 1 ? 's' : ''}.`
+        `The bank balance of ${money(c.bal)} is past the agreed overdraft limit of ${money(-od(c))}. The board expect you to raise money quickly. At this rate they will lose patience in about ${odWeeks()} week${odWeeks() > 1 ? 's' : ''}.`,
+        null,
+        'c'
       );
     }
   } else if (c.bal < -od(c) * 0.75 && (S.wk - (S.odv ?? -99) >= 6 || S.wk < S.odv)) {
     S.odv = S.wk;
     msg(
       'Board concern: overdraft',
-      `The bank balance of ${money(c.bal)} is close to the agreed overdraft limit of ${money(-od(c))}. Go past it and the board's confidence will fall every week until the balance recovers. The Finances screen shows where the balance should be after the summer.`
+      `The bank balance of ${money(c.bal)} is close to the agreed overdraft limit of ${money(-od(c))}. Go past it and the board's confidence will fall every week until the balance recovers. The Finances screen shows where the balance should be after the summer.`,
+      null,
+      'c'
     );
   }
   if (S.conf <= 0)
@@ -386,7 +393,9 @@ export function review() {
   if (S.hc < 0) {
     msg(
       'Season review',
-      `A season out of the game. ${champs}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nPress Start next season to move to the summer. Clubs change managers over the summer too: keep an eye on the Jobs list.`
+      `A season out of the game. ${champs}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nPress Start next season to move to the summer. Clubs change managers over the summer too: keep an eye on the Jobs list.`,
+      null,
+      'c'
     );
     return;
   }
@@ -403,7 +412,9 @@ export function review() {
       .map(l => '\n' + l)
       .join(
         ''
-      )}${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nEvery season is kept on the History screen (Table, History).\n\nPress Start next season to move to the summer. Contracts end on 30 June.`
+      )}${top && top.sg ? `\nYour top scorer: ${nm(top)} with ${top.sg}.` : ''}\n\nThe awards:\n${awardLines(h).join('\n')}\n\nEvery season is kept on the History screen (Table, History).\n\nPress Start next season to move to the summer. Contracts end on 30 June.`,
+    null,
+    'c'
   );
 }
 export function setTarget() {
@@ -564,7 +575,9 @@ export function rollover() {
   if (fresh)
     msg(
       `${DIV[LAST]} is formed`,
-      `The league has grown to three divisions. Twenty clubs make up the new ${DIV[LAST]}; ${andList(up[LAST].map(x => x.nm))} have been elected to ${DIV[LAST - 1]} in place of ${andList(down[LAST - 1].map(x => x.nm))}. Three clubs now go up and three come down between each division, and both cups take in all 60 clubs.`
+      `The league has grown to three divisions. Twenty clubs make up the new ${DIV[LAST]}; ${andList(up[LAST].map(x => x.nm))} have been elected to ${DIV[LAST - 1]} in place of ${andList(down[LAST - 1].map(x => x.nm))}. Three clubs now go up and three come down between each division, and both cups take in all 60 clubs.`,
+      null,
+      'n'
     );
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'The bid lapsed over the summer.';
@@ -730,7 +743,9 @@ export function rollover() {
   if (S.hc < 0) {
     msg(
       `The ${S.yr}/${String(S.yr + 1).slice(2)} season`,
-      `A new season starts, and you are still out of work. Clubs that make a bad start often change their manager in the autumn: watch the Jobs list.${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
+      `A new season starts, and you are still out of work. Clubs that make a bad start often change their manager in the autumn: watch the Jobs list.${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`,
+      null,
+      'c'
     );
     return;
   }
@@ -749,7 +764,9 @@ export function rollover() {
   if (newSp) money2.push('Three sponsorship offers are waiting on the Finances screen.');
   msg(
     `Welcome to the ${S.yr}/${String(S.yr + 1).slice(2)} season`,
-    `${pro ? `${c.nm} have been promoted to ${theDiv(c.d)}.\n` : ''}${rel ? `${c.nm} have been relegated to ${DIV[c.d]}.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`
+    `${pro ? `${c.nm} have been promoted to ${theDiv(c.d)}.\n` : ''}${rel ? `${c.nm} have been relegated to ${DIV[c.d]}.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`,
+    null,
+    'c'
   );
   const wid = S.mid;
   cupIntro();
@@ -856,7 +873,9 @@ export function startCareer(cid, name, mode = 'classic') {
   S.fv = 1;
   msg(
     `Welcome to ${c.nm}`,
-    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Three sponsorship offers are waiting on the Finances screen.`
+    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Three sponsorship offers are waiting on the Finances screen.`,
+    null,
+    'c'
   );
   S.hv = 1;
   S.ui.td = c.d;

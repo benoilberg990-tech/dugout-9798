@@ -110,10 +110,10 @@ change the golden test on purpose (see CLAUDE.md).
 ## Smaller improvements
 
 - ~~Sort transfer search results; show more than the best 50.~~ Done in the transfer review:
-  sort by ability, price, age or wage, 50 more at a time, and a shortlist. Sorting by a single
-  attribute is still open.
-- Transfers, left from the review: pricing a listed player below his value brings no more bids
-  than pricing him at it, only lower fees (cheaper could mean more bidders). Bid replies are
+  sort by ability, price, age or wage, 50 more at a time, and a shortlist. ~~Sorting by a single
+  attribute~~ done too (on what you think he has; unknowns last).
+- ~~Pricing a listed player below his value brings no more bids.~~ Done: up to twice as many at
+  half his value, and a rival club may bid the same week. Bid replies are
   instant; replies by the next week, CM-style, were considered and left out for phone pace.
   Clubs accept down to about 83% of the asking price because fees are rounded.
 - ~~Cards and suspensions (uses Aggression).~~ Done: about 3 bookings a match, a red card

@@ -208,7 +208,8 @@ function report(s, p, W) {
   msg(
     `Scout report: ${nm(p)}`,
     `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${scoutView(p)}\nWe now know about ${kOf(p)}% of his game.`,
-    { k: 'pl', pid: p.id }
+    { k: 'pl', pid: p.id },
+    't'
   );
 }
 
@@ -272,7 +273,8 @@ function recommend(W) {
     r.length
       ? `Your scouts recommend ${r.length === 1 ? 'one player' : `these ${r.length} players`}, all within reach of your budgets:\n${r.map(x => `${last.has(x.p.id) ? '' : 'New: '}${who(x.p)} - ${VT[x.v]}`).join('\n')}`
       : `None of the players your scouts know well enough would improve the squad and are within reach of your budgets right now. Send them to watch another division, or more players, to widen the search.`,
-    r.length ? { k: 'pls', ids: r.map(x => x.p.id) } : null
+    r.length ? { k: 'pls', ids: r.map(x => x.p.id) } : null,
+    't'
   );
 }
 // For the Staff screen's assignment list.

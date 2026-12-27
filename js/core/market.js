@@ -327,8 +327,12 @@ export function aiWeek(mw) {
     aiWages(c);
   }
   deals.push(...aiSales());
-  if (deals.length) msg('Transfer news', deals.slice(0, 8).join('\n'));
+  if (deals.length) msg('Transfer news', deals.slice(0, 8).join('\n'), null, 'n');
 }
+// Your player listed below his value (lp < v): bids come more often, up to 1 + CHEAP.more times as
+// often at half his value, and a second club may bid the same week (CHEAP.rival at half value).
+export const CHEAP = { more: 1, rival: 0.5 };
+export const cheapBy = (lp, v) => clamp(2 * (1 - lp / v), 0, 1); // 0 at his value, 1 at half
 export function bidsForMe() {
   const s = xi(S.hc).str;
   for (const p of squad(S.hc)) {
@@ -342,8 +346,16 @@ export function bidsForMe() {
       continue;
     const v = value(p),
       lp = p.ls ? (p.lp ?? v) : 0, // your asking price (older saves listed without one: his value)
-      // Listed: a bid about one week in three at or below his value, rarer above it, none at twice.
-      pr = p.ls ? 0.3 * clamp(2 - lp / v, 0, 1) : kr(p) >= s + 1 ? 0.04 : kr(p) >= s ? 0.015 : 0;
+      cb = p.ls ? cheapBy(lp, v) : 0,
+      // Listed: a bid about one week in three at his value, rarer above it, none at twice; more
+      // often below it.
+      pr = p.ls
+        ? 0.3 * clamp(2 - lp / v, 0, 1) * (1 + CHEAP.more * cb)
+        : kr(p) >= s + 1
+          ? 0.04
+          : kr(p) >= s
+            ? 0.015
+            : 0;
     if (!pr || rnd() >= pr) continue;
     const cs = S.cl.filter(c => c.id !== S.hc && c.tb >= (p.ls ? lp : v * 0.7) && c.bal > 0);
     if (!cs.length) continue;
@@ -351,18 +363,31 @@ export function bidsForMe() {
       X = xi(c.id),
       weak = Math.min(...X.xi.filter(x => x.pos === p.p).map(x => x.eff));
     if (!p.ls && kr(p) < weak - 0.5) continue;
-    // Listed: they bid 80-100% of your price and will go to your price if you counter with it.
-    const fee = roundFee(Math.min(c.tb, p.ls ? lp * (0.8 + rnd() * 0.2) : v * (0.85 + rnd() * 0.35))),
-      mx = p.ls
-        ? Math.max(fee, lp) // they can afford your price, so a counter at it is accepted
-        : roundFee(Math.min(c.tb, fee * (1.05 + rnd() * 0.25)));
-    if (fee < 5000) continue;
-    msg(
-      `${c.nm} bid ${money(fee)} for ${nm(p)}`,
-      `${c.nm} have offered ${money(fee)} for ${nm(p)}. He is valued at about ${money(v)}${p.ls ? ` and your asking price is ${money(lp)}` : ''}.\nYou need to reply before you can continue.`,
-      { k: 'bid', pid: p.id, cid: c.id, fee, mx, exp: S.wk + 2 }
-    );
+    const m1 = bidMsg(p, c, v, lp);
+    if (!m1 || !cb || rnd() >= CHEAP.rival * cb) continue;
+    // A rival bid: another club wants him at that price too.
+    const cs2 = cs.filter(x => x.id !== c.id);
+    if (!cs2.length) continue;
+    const c2 = pick(cs2),
+      m2 = bidMsg(p, c2, v, lp, c);
+    if (m2) m1.b += `\n\n${c2.nm} have bid for him as well, so you can choose between the offers.`;
   }
+}
+// One club's bid for your player (r: the club that bid first this week). Listed: 80-100% of your
+// price, and they will go to your price if you counter with it.
+function bidMsg(p, c, v, lp, r) {
+  const fee = roundFee(Math.min(c.tb, p.ls ? lp * (0.8 + rnd() * 0.2) : v * (0.85 + rnd() * 0.35))),
+    mx = p.ls
+      ? Math.max(fee, lp) // they can afford your price, so a counter at it is accepted
+      : roundFee(Math.min(c.tb, fee * (1.05 + rnd() * 0.25)));
+  if (fee < 5000) return null;
+  msg(
+    `${c.nm} bid ${money(fee)} for ${nm(p)}`,
+    `${c.nm} have offered ${money(fee)} for ${nm(p)}. He is valued at about ${money(v)}${p.ls ? ` and your asking price is ${money(lp)}` : ''}.${r ? ` ${r.nm} have bid for him too.` : ''}\nYou need to reply before you can continue.`,
+    { k: 'bid', pid: p.id, cid: c.id, fee, mx, exp: S.wk + 2 },
+    't'
+  );
+  return S.msg[0];
 }
 // Why you can't sign him at all right now, before any fee or wage (null when you can try).
 // k: 'bid' for a player at another club, 'free' for a free agent, 'pre' for a pre-contract.
@@ -426,6 +451,12 @@ export function bidAccept(m, fee, pc) {
   if (pc) p.so = { c: S.hc, pc };
   a.done = `Deal done: ${nm(p)} has joined ${c.nm} for ${money(fee)}${pc ? ` with a ${Math.round(pc * 100)}% sell-on clause` : ''}.`;
   m.rd = true;
+  // Any rival bid for him lapses: he's gone.
+  for (const o of S.msg)
+    if (o !== m && o.act && o.act.k === 'bid' && o.act.pid === p.id && !o.act.done) {
+      o.act.done = `${nm(p)} joined ${c.nm} instead.`;
+      o.rd = true;
+    }
 }
 // A bid you turn down (rejected, lapsed, or they walk away after your counter).
 // A bigger club (a higher division, or RISE.rep more reputation) he would join: he's unsettled.
@@ -470,7 +501,7 @@ export function release(p) {
     pay = Math.round((p.w * wl * 0.5) / 100) * 100;
   me().bal -= pay;
   S.f.pay += pay;
-  msg(`${nm(p)} released`, `${nm(p)} has left by mutual consent. The pay-off cost ${money(pay)}.`);
+  msg(`${nm(p)} released`, `${nm(p)} has left by mutual consent. The pay-off cost ${money(pay)}.`, null, 't');
   toFree(p, 'rel');
 }
 // x: the contract extras offered {sf signing-on fee, ab, gb bonuses, rc release clause multiple}.
@@ -533,7 +564,8 @@ export function sign(w, y, x) {
     msg(
       `${nm(p)} signs a new contract`,
       `${nm(p)} has agreed a new deal worth ${money(w)} a week until 30 June ${p.ce}.`,
-      { k: 'pl', pid: p.id }
+      { k: 'pl', pid: p.id },
+      't'
     );
   } else if (g.k === 'pre') {
     p.pre = S.hc;
@@ -542,7 +574,8 @@ export function sign(w, y, x) {
     msg(
       `${nm(p)} agrees a pre-contract`,
       `${nm(p)} will join on a free transfer on 1 July when his contract with ${club(p.c).nm} ends. Agreed wage: ${money(w)} a week for ${y} year${y > 1 ? 's' : ''}.`,
-      { k: 'pl', pid: p.id }
+      { k: 'pl', pid: p.id },
+      't'
     );
   } else {
     const from = p.c,
@@ -554,7 +587,8 @@ export function sign(w, y, x) {
       from >= 0
         ? `${nm(p)} has joined from ${club(from).nm} for ${money(fee)} on ${money(w)} a week until 30 June ${p.ce}.`
         : `${nm(p)} has joined on a free transfer on ${money(w)} a week until 30 June ${p.ce}.`,
-      { k: 'pl', pid: p.id }
+      { k: 'pl', pid: p.id },
+      't'
     );
   }
 }

@@ -229,7 +229,9 @@ function final(k, t, r) {
   const l = t.w === t.h ? t.a : t.h;
   msg(
     `${CUP[k].n} final: ${club(t.w).nm} win`,
-    `${club(r.h).nm} ${score(r)} ${club(r.h === t.h ? t.a : t.h).nm}. ${club(t.w).nm} beat ${club(l).nm} to win the ${CUP[k].sn}.`
+    `${club(r.h).nm} ${score(r)} ${club(r.h === t.h ? t.a : t.h).nm}. ${club(t.w).nm} beat ${club(l).nm} to win the ${CUP[k].sn}.`,
+    null,
+    'm'
   );
 }
 // Your result: the message, prize money and the board's view.
@@ -257,7 +259,8 @@ function mine(k, i, t, r, res) {
   msg(
     `${label(k, i, t.r.length > 1)}: ${club(r.h).nm} ${score(r)} ${club(r.h === t.h ? t.a : t.h).nm}`,
     `Played on ${fmtD(midweek(S.wk))} ${i === fin() ? 'at a neutral ground' : home ? 'at home' : 'away'}. ${what}${sc.length ? '\nYour scorers: ' + sc.join(', ') : ''}${inj.length ? '\nInjured: ' + inj.map(([n, mi, sub]) => `${n} ${mi}' (${sub ? 'replaced by ' + sub : 'no substitute, played with ten'})`).join(', ') : ''}${cardLines(res.cd, side, club(opp).nm)}${shotLine(res.st, side)}${res.mom ? `\nPlayer of the match: ${res.mom[0]}${res.mom[2] === S.hc ? '' : ` (${club(opp).nm})`}, rated ${res.mom[1].toFixed(1)}` : ''}\nAttendance: ${res.att.toLocaleString('en-GB')}\nYour share of the gate: ${money(res.gate)}${pz ? `\nPrize money: ${money(pz)}` : ''}`,
-    res.cid ? { k: 'cm', id: res.cid } : null
+    res.cid ? { k: 'cm', id: res.cid } : null,
+    'm'
   );
 }
 // Draw round i from the winners of the round before and the clubs waiting to join. While more
@@ -281,7 +284,9 @@ export function draw(k, i) {
   if (t)
     msg(
       `${CUP[k].n} ${rnOf(i)} draw`,
-      `${i === fin() ? 'In the final' : 'In the ' + rnOf(i)}, ${me().nm} will play ${club(t.h === S.hc ? t.a : t.h).nm} ${i === fin() ? 'at a neutral ground' : t.h === S.hc ? 'at home' : 'away'} on ${fmtD(midweek(wkOf(k, i)))}.${CUP[k].rp && i < fin() ? ' A draw means a replay at the other ground.' : ' If it is level after 90 minutes, there will be extra time and penalties.'}\nPrize money for winning: ${money(pzOf(k, i))}.`
+      `${i === fin() ? 'In the final' : 'In the ' + rnOf(i)}, ${me().nm} will play ${club(t.h === S.hc ? t.a : t.h).nm} ${i === fin() ? 'at a neutral ground' : t.h === S.hc ? 'at home' : 'away'} on ${fmtD(midweek(wkOf(k, i)))}.${CUP[k].rp && i < fin() ? ' A draw means a replay at the other ground.' : ' If it is level after 90 minutes, there will be extra time and penalties.'}\nPrize money for winning: ${money(pzOf(k, i))}.`,
+      null,
+      'm'
     );
 }
 // The season's opening cup message for you.
@@ -295,7 +300,9 @@ export function cupIntro() {
   });
   msg(
     'The cups',
-    `${lines.join('\n')}\n\nCup ties are played midweek. Each club keeps 45% of the gate, and every round won brings prize money. The League Cup is settled on the night with extra time and penalties; in the Cup a draw means a replay, and replays and the final go to extra time and penalties. Both finals are at a neutral ground, the Cup final after the last league match.`
+    `${lines.join('\n')}\n\nCup ties are played midweek. Each club keeps 45% of the gate, and every round won brings prize money. The League Cup is settled on the night with extra time and penalties; in the Cup a draw means a replay, and replays and the final go to extra time and penalties. Both finals are at a neutral ground, the Cup final after the last league match.`,
+    null,
+    'm'
   );
 }
 // For the season review: each cup's winners and how far you went.

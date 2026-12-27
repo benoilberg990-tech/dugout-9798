@@ -144,6 +144,19 @@ try {
     assert.equal(await page.evaluate(() => window.dugout.S.fr.g.length), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
   });
+  await step('inbox tabs: all, needs a reply and each kind', async () => {
+    await page.click('[data-v=inbox]');
+    assert.equal(await page.locator('[data-a=ibt]').count(), 6);
+    const all = await page.locator('.ms').count();
+    await page.click('[data-a=ibt][data-k=c]');
+    const club = await page.locator('.ms').count();
+    assert.ok(club >= 1 && club <= all, `club ${club} of ${all}`);
+    await page.click('[data-a=ibt][data-k=r]');
+    assert.equal(await page.getAttribute('[data-a=ibt][data-k=r]', 'aria-pressed'), 'true');
+    await page.click('[data-a=ibt][data-k=a]');
+    assert.equal(await page.locator('.ms').count(), all);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');
+  });
   await step('transfer search, attribute filters and reset', async () => {
     await page.click('[data-v=transfers]');
     // The filters fold away: open them (they stay open until closed).
@@ -250,6 +263,10 @@ try {
     assert.equal(await page.locator('#trs tbody tr').count(), 1, 'one player on the shortlist');
     assert.equal(await page.isDisabled('#tf-pos'), true, 'other filters greyed out on the shortlist');
     await page.selectOption('#tf-ty', 'all');
+    // One attribute: Pace (11), shown under every row.
+    await page.selectOption('#tf-so', 'a11');
+    assert.match(await page.textContent('#trs'), /sorted by pace/);
+    assert.ok((await page.locator('#trs .afv', { hasText: 'Pace' }).count()) > 5, 'pace shown in the rows');
     await page.selectOption('#tf-so', 'r');
     await page.selectOption('#tf-wj', '1');
     await page.locator('#trs .lk', { hasNotText: 'Free agent' }).first().click();
