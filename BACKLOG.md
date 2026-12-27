@@ -57,7 +57,8 @@ change the golden test on purpose (see CLAUDE.md).
    round's other scores since added; your match is played last so the others are in. AI sides
    now change at half-time too (`aiHalf`, `AIH` in match.js): behind they push on, ahead they
    sit back, and up to two tired or weaker men come off, one change kept for injuries; your
-   commentary says what they changed. Left for
+   commentary says what they changed. AI managers also have a transfer style (youth, bargains,
+   big names, steady; `TS`), shown on Jobs and Match day, which steers who they buy. Left for
    later: a chance-by-chance engine where every shot is rolled against the keeper, changes at
    any other minute, and possession (the engine has none, so it would be invented).
 - ~~Backroom staff.~~ Done: a coach, a physio and a youth coach on a new Staff screen, quality

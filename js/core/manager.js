@@ -4,9 +4,10 @@
 // A manager: {id, f, l, rep (1-20), by (year of birth), c (club id, -1 = out of work), s (wkAbs he
 // started)}. A vacancy: {c, o (wkAbs it opened), f (wkAbs it is filled), np (no poaching: it
 // was left by a manager poached from it)}. S.ap your applications [{c, due}].
-import { DIV, LW, NAT, NOGO, END, STY } from './data.js';
+import { DIV, LW, NAT, NOGO, END, STY, TS } from './data.js';
 
-const STYK = Object.keys(STY);
+const STYK = Object.keys(STY),
+  TSK = Object.keys(TS);
 import { club, expOf, me, msg, myD, wkAbs } from './model.js';
 import { standings } from './match.js';
 import { clamp, hsh, ri, rnd } from './rng.js';
@@ -69,7 +70,9 @@ function newMgr(rep, c = -1) {
       s: wkAbs(),
       // His style (STY, tactics.js styOf): fixed now, from the world's generator state, so the
       // same club order does not give the same styles in every world. No rnd draw.
-      st: STYK[Math.floor(hsh(id * 2654435761 + S.rs) * STYK.length)]
+      st: STYK[Math.floor(hsh(id * 2654435761 + S.rs) * STYK.length)],
+      // His transfer style (TS, tactics.js tsOf), the same way from another hash.
+      ts: TSK[Math.floor(hsh(id * 40503 + S.rs + 977) * TSK.length)]
     };
   (S.mg ||= []).push(m);
   return m;

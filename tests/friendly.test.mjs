@@ -108,6 +108,11 @@ test('a friendly counts for nothing but settles, teaches and pays', () => {
   assert.ok(settle(p) < s0, 'settling in');
   toWk(3);
   assert.ok(S.f.fr >= FR.fee[c.d], 'the fee from the bigger club');
+  // Sent off in a League Cup tie that week (Division Two clubs play from week 3), he misses the third.
+  if (p.sb) {
+    assert.equal(p.sf, 2);
+    return;
+  }
   assert.equal(p.sf, 3);
   assert.equal(settle(p), 0, 'three friendlies and he has settled');
 });

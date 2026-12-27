@@ -40,6 +40,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     out, so total goals stay put; the shapes' multipliers are not symmetric, so check the shape
     mix (4-5-1 against 4-3-3) before changing a favourite. Shown on Match day (with the
     assistant's word on it) and the Jobs screen's managers.
+    Transfer styles (`TS` in data.js; `tsOf(cid)`, `mTs(m)`: `m.ts`, set in `newMgr` like `m.st`;
+    an older save's managers from their id; yours and vacancies none): youth, bargains, big names,
+    steady. They change who is bought, never how often or within what budget: `aiBuy` adds `tsAdd`
+    to each noticed player's ranking (and a youth manager signs no one over `TS.Y.to`), and
+    `aiSales` gives a listed player to one of the clubs that want him weighted `TSW` to the power
+    of `tsFit` (-1/0/1; one `rnd`, as a plain pick). Free agents are unchanged. Over 8 worlds x 2
+    seasons AI spending moved +1%; youth managers buy at 24.8, steady ones at 27; bargain hunters
+    pay 0.88 of value against 0.94 for big names. Shown on Match day and the Jobs screen.
   - `injury.js` injury risk and length, weekly recovery, physio messages.
   - `cards.js` bookings and red cards in a match (`CARD`, two card moments a player, scaled by
     Aggression; a booked player is more careful), bans (`discipline`: 5/10/15 bookings 1/2/3

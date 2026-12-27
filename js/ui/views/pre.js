@@ -1,14 +1,14 @@
 // Match day: your next match before it is played (upNext in season.js). Change the formation or
 // mentality here, or the team on the Squad screen, then kick off. On the Game screen it can be
 // switched off (S.pmo).
-import { BG, DIV, FM, MT, STY } from '../../core/data.js';
+import { BG, DIV, FM, MT, STY, TS } from '../../core/data.js';
 import { euWhat } from '../../core/europe.js';
 import { clubEst } from '../../core/knowledge.js';
 import { formLine, standings } from '../../core/match.js';
 import { club, fiOf, fmOf, isEu, me, nm, shOf } from '../../core/model.js';
 import { oppOf, upNext } from '../../core/season.js';
 import { S } from '../../core/state.js';
-import { mtOf, styOf } from '../../core/tactics.js';
+import { mtOf, styOf, tsOf } from '../../core/tactics.js';
 import { mgName, mgOf } from '../../core/manager.js';
 import { fitOf, lineup, mySel, resolve, tired, xi } from '../../core/team.js';
 import { fmtD, ord } from '../../core/util.js';
@@ -87,7 +87,7 @@ export function vPre() {
     ]
       .filter(Boolean)
       .join(' and ');
-  return `<h2 class="hb">Match day</h2><div class="pad pre"><p class="pmc">${esc(up.lab)} · ${fmtD(up.t)}</p><h3 class="pmv">${esc((away ? o : c).nm)} <span class="mut">v</span> ${esc((away ? c : o).nm)}</h3><p class="pmc mut">${where}</p><div class="scroll"><table class="pmt"><thead><tr><th></th><th>${esc(c.nm)}</th><th>${esc(o.nm)}</th></tr></thead><tbody><tr><td>Rating</td><td class="v">${X.str.toFixed(1)}</td><td class="v">${est == null ? '?' : est.toFixed(1)}</td></tr><tr><td>Position</td><td>${place(c)}</td><td>${place(o)}</td></tr><tr><td>Form</td><td>${form(c.id)}</td><td>${form(o.id)}</td></tr><tr><td>Manager</td><td>${esc(S.mgr)}</td><td>${mgOf(o.id) ? `${esc(mgName(mgOf(o.id)))} <small class="mut">${STY[styOf(o.id)].n}</small>` : '-'}</td></tr></tbody></table></div><p class="small mut hlp">Their rating is as far as you know their players${est == null ? `: you know too little about them. A scout watching ${isEu(o) ? 'the European cup clubs' : 'their division'} would help` : ''}.</p>${report(o, X.str, est, up.h == null ? 0 : away ? -1 : 1)}<p>Your team: <b>${fm}</b>, ${MT[mt].n.toLowerCase()}. ${mk ? `${mk} in your eleven.` : 'Everyone in a position he knows.'}${fills.length ? ` The coach will fill gaps in your chosen team: ${fills.map(([lab, p]) => `${esc(nm(p))} at ${esc(lab)}`).join(', ')}.` : ''}</p>${tw}${rw}${rs}<div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
+  return `<h2 class="hb">Match day</h2><div class="pad pre"><p class="pmc">${esc(up.lab)} · ${fmtD(up.t)}</p><h3 class="pmv">${esc((away ? o : c).nm)} <span class="mut">v</span> ${esc((away ? c : o).nm)}</h3><p class="pmc mut">${where}</p><div class="scroll"><table class="pmt"><thead><tr><th></th><th>${esc(c.nm)}</th><th>${esc(o.nm)}</th></tr></thead><tbody><tr><td>Rating</td><td class="v">${X.str.toFixed(1)}</td><td class="v">${est == null ? '?' : est.toFixed(1)}</td></tr><tr><td>Position</td><td>${place(c)}</td><td>${place(o)}</td></tr><tr><td>Form</td><td>${form(c.id)}</td><td>${form(o.id)}</td></tr><tr><td>Manager</td><td>${esc(S.mgr)}</td><td>${mgOf(o.id) ? `${esc(mgName(mgOf(o.id)))} <small class="mut">${STY[styOf(o.id)].n}${tsOf(o.id) ? `, ${TS[tsOf(o.id)].d}` : ''}</small>` : '-'}</td></tr></tbody></table></div><p class="small mut hlp">Their rating is as far as you know their players${est == null ? `: you know too little about them. A scout watching ${isEu(o) ? 'the European cup clubs' : 'their division'} would help` : ''}.</p>${report(o, X.str, est, up.h == null ? 0 : away ? -1 : 1)}<p>Your team: <b>${fm}</b>, ${MT[mt].n.toLowerCase()}. ${mk ? `${mk} in your eleven.` : 'Everyone in a position he knows.'}${fills.length ? ` The coach will fill gaps in your chosen team: ${fills.map(([lab, p]) => `${esc(nm(p))} at ${esc(lab)}`).join(', ')}.` : ''}</p>${tw}${rw}${rs}<div class="fmp fmg" role="group" aria-label="Formation">${Object.keys(
     FM
   )
     .map(
