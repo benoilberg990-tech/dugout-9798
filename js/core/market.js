@@ -24,6 +24,7 @@ import {
   kr,
   moEff,
   fiEff,
+  shEff,
   rich,
   isBg,
   abroad,
@@ -99,7 +100,7 @@ export function complete(p, to, fee, w, y) {
   clearKC();
 }
 // A starter as the club judges him for buying and selling: without his morale or tiredness: AI clubs buy on ability, not mood or fitness.
-const base0 = s => (s.p ? s.eff - moEff(s.p) + fiEff(s.p) : s.eff);
+const base0 = s => (s.p ? s.eff - moEff(s.p) + fiEff(s.p) + shEff(s.p) : s.eff);
 // Players AI clubs have signed from abroad this season (S.abr {yr, n}; missing = none).
 export const abN = () => (S.abr && S.abr.yr === S.yr ? S.abr.n : 0);
 // One AI club (c, or one picked at random) tries to sign someone better than its weakest starter.

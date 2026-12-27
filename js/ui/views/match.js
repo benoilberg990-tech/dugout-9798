@@ -3,7 +3,7 @@
 // (S.ui.mv: one match's id). Speed S.ui.msp: 'n' Normal (about 30 seconds) or 'q' Quick.
 import { insRows } from './ins.js';
 import { MT } from '../../core/data.js';
-import { byId, club, fiOf, moWord, nm, posS } from '../../core/model.js';
+import { byId, club, fiOf, moWord, nm, posS, shOf, shWord } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { cmOf, lines } from '../../core/commentary.js';
 import { condS, esc } from '../dom.js';
@@ -86,10 +86,10 @@ function htSheet(h) {
     bench = h.subs
       .map(id => {
         const p = byId(id);
-        return `<tr><td>${esc(nm(p))}</td><td class="small">${posS(p)}</td><td class="n">${formOf(p)}</td><td class="n">${condS(fiOf(p))}</td><td class="small">${moWord(p.mo ?? 10)}</td></tr>`;
+        return `<tr><td>${esc(nm(p))}</td><td class="small">${posS(p)}</td><td class="n">${formOf(p)}</td><td class="n">${condS(fiOf(p))}</td><td class="small">${moWord(p.mo ?? 10)}</td><td class="small">${shWord(shOf(p))}</td></tr>`;
       })
       .join('');
-  return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th class="n">Cond</th><th>First half</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut hlp">Ratings are for the first half only: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. Cond is his condition now: everyone tires through a match, the less Stamina the faster, and a substitute comes on fresh. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th class="n">Cond</th><th>Morale</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut hlp">Form: his last five match ratings.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
+  return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th class="n">Cond</th><th>First half</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut hlp">Ratings are for the first half only: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. Cond is his condition now: everyone tires through a match, the less Stamina the faster, and a substitute comes on fresh. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th class="n">Cond</th><th>Morale</th><th>Sharpness</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut hlp">Form: his last five match ratings. Sharpness comes from playing: a player short of games plays a little below his best.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
 }
 export function htPanel(h) {
   const c = S.ui.htc || (S.ui.htc = { mt: h.mt, subs: [], ins: { ...h.ins } }),

@@ -162,8 +162,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     pay it), the tour's cost (`FR.tour`), booked `S.f.fr`/`S.f.frt`; `frCash` for `fcast`. Each one
     a new signing plays takes 1/`FR.settle` off his settling (`p.sf`, `settle` in model.js);
     `FR.mo` morale ('fr') for whoever played; `seen` as in any match. `upNext` gives `k: 'f'`, the
-    commentary record `k: 'f'`, `nm` 'Friendly'. No `rnd` until one is played, so the golden run
-    (none arranged) is unchanged. friendly.js is imported by finance.js, so mind import order in
+    commentary record `k: 'f'`, `nm` 'Friendly'. AI clubs play their own (`aiFr`, after yours in
+    `restG`): each English AI club with chance `FR.ai` a Saturday, paired at random (never you or
+    your opponent that day), through `play` with `cup.fr`; the home club keeps the gate, and the
+    players gain `p.sf`, `FR.mo` morale and sharpness. friendly.js is imported by finance.js, so mind import order in
     app.js (a new import first there once broke the browser load with a cycle).
   - `loan.js` loans: who can be borrowed (`noLoan`, `need`), `startLoan`, `endLoan`, the weekly
     loan round (`loanWeek`: loans ending, recalls, offers for players you make available) and
@@ -193,6 +195,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `base0` adds it back. During a match a side fades as its players tire (`strNow(o, t)`). Your
     screens show it (Squad, player, Match day, half-time); `tired`, `restTired` (team.js) for the
     Match day's Rest tired players button. Reset each summer; never shown for other clubs.
+    Sharpness (`SH`, `shOf`, `shEff`, `shWord`, `sharpen`, `rusty`, `sharpWeek` in model.js): `p.sh`
+    0-100, missing = sharp. Every English and free player starts each season (and a new world) at
+    `SH.st` (`rusty`); minutes played add `SH.g` a 90 (`sharpen` in `tire`, friendlies too); each
+    league week takes `SH.l` from everyone down to `SH.lo` (`sharpWeek` in `restG`; not in
+    pre-season), so a regular stays near 100 and an unused player drifts to the floor.
+    `shEff` takes `SH.k` of ability a point below 100 in `effAt`; `base0` adds it back.
+    Background and foreign players are not followed (always sharp). Shown for your players only
+    (Squad, player screen, the squad card, half-time bench, Match day's Rusty line).
   - `staff.js` backroom staff: your coach, physio, youth coach and assistant manager (`S.st`;
     `AIR` the three every club pays for in `typ`, the assistant an extra, vacant at the start;
     `assist` before each of your matches raises what you know of the opponent to `asK(q)`,
@@ -472,6 +482,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   entrants}`, ties `{h: home in the first leg, a, r: [{h, hg, ag, et, pen, wk, g}], w}` (missing =
   an older save, until its summer); `S.f.eu` its gates and prizes. `S.cw` the Cup Winners' Cup, the
   same shape (missing = an older save, until its summer).
+  `p.sh` match sharpness 0-100 (missing = sharp; model.js `SH`).
   `S.fr` this season's friendlies `{yr, g: [{w, k: h/a/t, o, r: [hg, ag] once played}]}` (missing = none;
   dropped on a new job); `p.sf` friendlies he played this season (cleared each summer).
   `S.ui` screen state (not part of the golden hash).

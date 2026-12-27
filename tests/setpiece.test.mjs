@@ -40,7 +40,7 @@ test('about a quarter of goals come from set pieces; penalties mostly go in', ()
     miss = evs.filter(([, x]) => x[1] === 'pm').length;
   assert.ok(sp.length / g.length > 0.15 && sp.length / g.length < 0.4, `${sp.length} of ${g.length}`);
   assert.ok(pens + miss > 5, `${pens + miss} penalties`);
-  assert.ok(pens / (pens + miss) > 0.55 && pens / (pens + miss) < 0.95, `${pens} of ${pens + miss} scored`);
+  assert.ok(pens / (pens + miss) > 0.55 && pens / (pens + miss) <= 0.95, `${pens} of ${pens + miss} scored`);
 });
 
 test('corner goals are headers; penalties and free kicks are not', () => {

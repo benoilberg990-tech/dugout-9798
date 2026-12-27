@@ -1,5 +1,5 @@
 import { awardLines, seasonRecord, tally, trimTally } from './history.js';
-import { frAt, frG, sides } from './friendly.js';
+import { aiFr, frAt, frG, sides } from './friendly.js';
 import {
   A,
   AT,
@@ -56,7 +56,9 @@ import {
   willing,
   yrsPref,
   setC,
-  fiRec
+  fiRec,
+  rusty,
+  sharpWeek
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
@@ -258,11 +260,15 @@ function* restG() {
         }
       }
     if (mine) yield* playG(mine[0], mine[1], rd, mine[2], undefined, os);
-  } else if (FR.wks.includes(S.wk)) yield* frG(); // a pre-season friendly, if you arranged one
+  } else if (FR.wks.includes(S.wk)) {
+    yield* frG(); // a pre-season friendly, if you arranged one
+    aiFr(); // and the AI clubs' own
+  }
   bgWeek(mw ? rd : -1);
   // Condition back up to the next match day: Wednesday if cup ties are due next week (the rest
   // comes after them), otherwise next Saturday.
   recover(cupDue(S.wk + 1) || euDue(S.wk + 1) ? 4 : 7);
+  if (mw) sharpWeek(); // sharpness fades a little each league week (model.js SH)
   endWeek();
   heal();
   moWeek(listAt);
@@ -695,6 +701,7 @@ export function rollover() {
   }
   let fa = Math.min(fr.length, 110);
   while (fa++ < 60) genFree();
+  rusty(); // a new season: everyone back to pre-season sharpness
   const newSp = summerSpon(qs);
   for (const x of S.cl) {
     x.t = [0, 0, 0, 0, 0, 0, 0];

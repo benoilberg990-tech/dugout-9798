@@ -1,5 +1,5 @@
 import { A, FM, INS, MT, PRICE } from './data.js';
-import { FIT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm } from './model.js';
+import { FIT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm, sharpen } from './model.js';
 import { clamp, gauss, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
@@ -306,6 +306,7 @@ function tire(sd, L) {
       if (!p) continue;
       const mins = Math.max(0, (off.get(p.id) ?? L) - (s.on || 0));
       if (!mins) continue;
+      sharpen(p, mins);
       p.fi = Math.max(FIT.min, Math.round(fiOf(p) - (fiDrop(p) * (o.tf || 1) * mins) / 90));
     }
   }
@@ -624,7 +625,7 @@ export function* playG(h, a, rd, d, cup, os) {
   // injuries stand (and the physio says so).
   if (cup && cup.fr) {
     const me0 = h === S.hc ? 0 : 1;
-    physio(sd[me0].inj, club(me0 ? h : a).nm);
+    if (h === S.hc || a === S.hc) physio(sd[me0].inj, club(me0 ? h : a).nm);
     return {
       h,
       a,
@@ -637,7 +638,8 @@ export function* playG(h, a, rd, d, cup, os) {
       cd,
       st,
       cid,
-      pl: sd[me0].played.filter(s => s.p).map(s => s.p.id)
+      pl: sd[me0].played.filter(s => s.p).map(s => s.p.id),
+      pa: sd.map(o => o.played.filter(s => s.p).map(s => s.p.id))
     };
   }
   clubRec(

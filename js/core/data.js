@@ -432,7 +432,8 @@ export const FR = {
   fee: [60000, 25000, 10000],
   tour: [40000, 20000, 8000],
   settle: 3,
-  mo: 0.35
+  mo: 0.35,
+  ai: 0.7 // the chance an AI club plays a friendly on a given pre-season Saturday
 };
 // Home advantage expressed as team rating: where 1.42e^(0.19g) = 1.08e^(-0.19g).
 export const HOMEADV = Math.log(1.42 / 1.08) / 0.38;

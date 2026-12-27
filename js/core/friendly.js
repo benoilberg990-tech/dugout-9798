@@ -8,11 +8,11 @@
 // settling (p.sf, cleared each summer); everyone who plays gains FR.mo morale; you learn about the
 // opponent's players as in any match (seen).
 import { BG, DIV, FR } from './data.js';
-import { crowdEst, playG, shotLine } from './match.js';
+import { crowdEst, play, playG, shotLine } from './match.js';
 import { cardLines } from './cards.js';
-import { club, isEu, me, msg } from './model.js';
+import { byId, club, isEu, me, msg } from './model.js';
 import { push } from './morale.js';
-import { hsh } from './rng.js';
+import { hsh, rnd, shuf } from './rng.js';
 import { S } from './state.js';
 import { tieTactics } from './tactics.js';
 import { fmtD, money, wkDate } from './util.js';
@@ -105,6 +105,28 @@ export function frCash() {
   return n;
 }
 // This Saturday's friendly, if there is one (season.js restG, weeks FR.wks).
+// The AI clubs' friendlies: each English AI club plays one with chance FR.ai, paired at random
+// (never with you or your opponent that day), through play like any match (cup.fr: no table,
+// records or money there). The home club keeps the gate; whoever played gains settling, a little
+// morale and, in tire, sharpness.
+export function aiFr() {
+  const f = S.hc >= 0 ? frAt(S.wk) : null,
+    skip = new Set([S.hc, f ? f.o : -9]),
+    cs = shuf(S.cl.filter(c => !skip.has(c.id) && rnd() < FR.ai));
+  for (let i = 0; i + 1 < cs.length; i += 2) {
+    const h = cs[i],
+      a = cs[i + 1];
+    tieTactics(h.id, a.id, 600 + S.wk);
+    const r = play(h.id, a.id, 0, h.d, { fr: 1, nm: 'Friendly', f: FR.crowd });
+    h.bal += r.gate;
+    for (const id of r.pa.flat()) {
+      const p = byId(id);
+      if (!p) continue;
+      p.sf = (p.sf || 0) + 1;
+      push(p, FR.mo, 'fr');
+    }
+  }
+}
 export function* frG() {
   if (S.hc < 0) return;
   const f = frAt(S.wk);

@@ -27,7 +27,9 @@ import {
   showA,
   value,
   wageFit,
-  fiOf
+  fiOf,
+  shOf,
+  shWord
 } from '../../core/model.js';
 import { noDeal } from '../../core/market.js';
 import { LOAN, canRecall, endDate, noLoan, optWhy, pct } from '../../core/loan.js';
@@ -147,6 +149,7 @@ export function vPlayer() {
   if (p.c === S.hc)
     kv.push(['Morale', `${moWord(moOf(p))}${p.mx && REASON[p.mx] ? ` (${REASON[p.mx]})` : ''}`]);
   kv.push(['Condition', `${Math.round(fiOf(p))}% for his next match`]);
+  if (p.c === S.hc) kv.push(['Sharpness', shWord(shOf(p))]);
   if (p.pre != null) kv.push(['Next club', club(p.pre).nm + ' (1 July)']);
   let b = [];
   if (own) {

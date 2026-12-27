@@ -158,8 +158,8 @@ change the golden test on purpose (see CLAUDE.md).
   sides before, -0.003 now; it still helps a stronger side, as 4-2-4 does.
 - ~~Pre-season friendlies.~~ Done: up to three, on the Fixtures screen (a smaller club at home,
   a bigger one away for a fee, a tour abroad at a cost); settling, knowledge, a little morale.
-  Left for later: AI clubs playing friendlies among themselves, and any match sharpness (the
-  engine has none, so a friendly tires but brings no fitness of its own).
+  ~~AI clubs playing friendlies among themselves, and match sharpness~~: done (`SH` in model.js,
+  `aiFr` in friendly.js).
 
 ## Engine and upkeep (to review in a future version)
 
