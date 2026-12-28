@@ -68,7 +68,7 @@ import { poachWeek, riseWeek } from './ambition.js';
 import { heal, summer } from './injury.js';
 import { loanSummer, loanWeek } from './loan.js';
 import { inGame, sackMe } from './jobs.js';
-import { mgOf, mgSummer, mgWeek, repSummer, startRep } from './manager.js';
+import { MC, earn, endY, mgOf, mgSummer, mgW, mgWeek, repSummer, startRep } from './manager.js';
 import { euDue, euG, euIntro, euLines, euNext, euQual, euSummer, startEu } from './europe.js';
 import {
   CUP,
@@ -546,6 +546,7 @@ export function rollover() {
     );
   // Managers: AI boards' summer verdicts, and your reputation from the season (manager.js).
   if (S.mg) mgSummer(T, upOf);
+  earn(gap); // your wage (and any pay-off owed) over the summer
   repSummer(c, em ? S.tgt - pos : 0, em ? honPts(c, pos, pro) : 0);
   // A relegated manager the board keep gets a fresh start (they decide below whether to keep you).
   if (rel && S.conf > 0) S.conf = Math.max(S.conf, 30);
@@ -747,6 +748,12 @@ export function rollover() {
     sackMe(
       `After finishing ${ord(pos)}, the board of ${c.nm} have decided to make a change. You have been sacked.`
     );
+  // Your contract has run out (no new one offered, or you turned it down): you leave, your name intact.
+  if (S.hc >= 0 && S.mc && S.mc.ce <= S.yr)
+    sackMe(
+      `Your contract at ${c.nm} ran out on ${endY(S.mc.ce)}${S.mc.no ? ' and you turned down the new one' : ', and the board did not offer a new one'}. You leave with your reputation intact.`,
+      'end'
+    );
   if (S.hc < 0) {
     msg(
       `The ${S.yr}/${String(S.yr + 1).slice(2)} season`,
@@ -869,6 +876,9 @@ export function startCareer(cid, name, mode = 'classic') {
   if (m0) m0.c = -1;
   startRep(c);
   S.sp = [{ c: cid, n: c.nm, y0: S.yr, w0: S.wk }];
+  S.mc = { w: mgW(c, S.mrep), ce: S.yr + MC.yb }; // your contract (manager.js)
+  S.ern = 0;
+  delete S.pof;
   initStaff();
   if (mode === 'classic') {
     c.tb = classicTb(c);
@@ -880,7 +890,7 @@ export function startCareer(cid, name, mode = 'classic') {
   S.fv = 1;
   msg(
     `Welcome to ${c.nm}`,
-    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Three sponsorship offers are waiting on the Finances screen.`,
+    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Your contract runs to ${endY(S.mc.ce)} at ${money(S.mc.w)} a week. Three sponsorship offers are waiting on the Finances screen.`,
     null,
     'c'
   );

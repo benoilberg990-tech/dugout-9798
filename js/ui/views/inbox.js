@@ -8,7 +8,7 @@ import { money } from '../../core/util.js';
 import { esc } from '../dom.js';
 
 // The tabs: all, waiting for your answer, then each kind (MSGG, msgG in model.js).
-const REPLY = ['bid', 'loan', 'rise', 'poach', 'treq'];
+const REPLY = ['bid', 'loan', 'rise', 'poach', 'treq', 'mct'];
 export const needsReply = m =>
   !!m.act && !m.act.done && (REPLY.includes(m.act.k) || (m.act.k === 'job' && wkAbs() <= m.act.exp));
 const TABS = [['a', 'All'], ['r', 'Needs a reply'], ...Object.entries(MSGG)];
@@ -53,6 +53,11 @@ export function acts(m) {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;
     if (wkAbs() > a.exp) return '<p class="note">The offer has lapsed.</p>';
     return `<div class="row"><button class="bt go" data-a="jacc" data-id="${m.id}">Take the job</button><button class="bt" data-a="jdec" data-id="${m.id}">Turn it down</button></div>`;
+  }
+  if (a.k === 'mct') {
+    if (a.done) return `<p class="note">${esc(a.done)}</p>`;
+    if (wkAbs() > a.exp) return '<p class="note">The offer has lapsed.</p>';
+    return `<div class="row"><button class="bt go" data-a="mcy" data-id="${m.id}">Sign it</button><button class="bt" data-a="mcn" data-id="${m.id}">Turn it down</button></div>`;
   }
   if (a.k === 'rise') {
     if (a.done) return `<p class="note">${esc(a.done)}</p>`;

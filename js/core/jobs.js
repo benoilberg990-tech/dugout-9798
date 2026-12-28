@@ -2,12 +2,15 @@
 // (takeOver). Out of work, S.hc is OUT (-2) and S.ue the week (wkAbs) you lost your job: the world
 // plays on, nothing of yours is picked or paid, and you know about players only what you learnt.
 // S.sp your spells as a manager [{c, n, y0, w0, y1, w1, why}] (why: 'sack', 'resign', 'move'; y1
-// missing = the job you are in; missing list = an older save, which gains its current spell).
+// missing = the job you are in; e what you earned there, wages and any pay-off; missing list = an
+// older save, which gains its current spell). why 'end': your contract ran out.
+// S.mc your contract and S.ern your career earnings (manager.js; missing = an older save).
+// Leaving ends your contract; a sacking pays the rest of it (payMe).
 import { END } from './data.js';
 import { endLoan } from './loan.js';
 import { bill, blankF, club, me, moved, msg, squad, wasMine, wkAbs } from './model.js';
 import { setTarget } from './season.js';
-import { hurt, mgOf, open } from './manager.js';
+import { hurt, mgOf, mgW, MC, open, payMe } from './manager.js';
 import { S } from './state.js';
 import { initStaff } from './staff.js';
 import { money } from './util.js';
@@ -53,7 +56,9 @@ function leave(why) {
 }
 // Sacked (or resigned): out of work in the same world.
 export function sackMe(text, why = 'sack') {
+  const pay = why === 'sack' && S.mc ? payMe(me()) : '';
   const c = leave(why);
+  delete S.mc;
   if (why === 'sack') hurt();
   S.ld = c.d;
   S.hc = OUT;
@@ -65,8 +70,12 @@ export function sackMe(text, why = 'sack') {
   S.sc = [];
   S.sm = null;
   msg(
-    why === 'sack' ? `Sacked by ${c.nm}` : `You have left ${c.nm}`,
-    `${text}\n\nYou are out of work. The season goes on without you: press Continue to move through the weeks, follow the results and watch the Jobs list for vacancies. Clubs may approach you, and you can apply for any job that you're considered for. You can also start a new career from the Game screen.`,
+    why === 'sack'
+      ? `Sacked by ${c.nm}`
+      : why === 'end'
+        ? 'Your contract has ended'
+        : `You have left ${c.nm}`,
+    `${text}${pay ? ' ' + pay : ''}\n\nYou are out of work. The season goes on without you: press Continue to move through the weeks, follow the results and watch the Jobs list for vacancies. Clubs may approach you, and you can apply for any job that you're considered for. You can also start a new career from the Game screen.`,
     null,
     'c'
   );
@@ -87,7 +96,8 @@ function myResults(c) {
 }
 // Take over club cid: now, mid-season or in the summer. Its staff and scouts stay as they are
 // (the club's usual standard); the board start afresh with you.
-export function takeOver(cid, how = 'move') {
+// t: the contract agreed {w, ce} (missing: the club's usual terms, manager.js myTerms).
+export function takeOver(cid, how = 'move', t = null) {
   if (S.hc >= 0) leave(how);
   delete S.fr; // friendlies were arranged for the old club
   // Its manager (if it had one) is out of work, and the vacancy is filled: by you.
@@ -101,6 +111,7 @@ export function takeOver(cid, how = 'move') {
   delete club(cid).ins; // and its team instructions the AI's
   delete S.mk;
   const c = me();
+  S.mc = t ? { w: t.w, ce: t.ce } : { w: mgW(c, S.mrep ?? c.rep), ce: S.yr + MC.y };
   initStaff();
   S.f = blankF();
   S.fs = S.wk; // this season's money counts from now (Finances: since you took over)
@@ -112,7 +123,7 @@ export function takeOver(cid, how = 'move') {
   moved();
   msg(
     `Welcome to ${c.nm}`,
-    `${S.mgr}, you are the new manager of ${c.nm}. The board have a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week; the wage bill is ${money(bill(cid))}.\nTheir target: ${S.tgtT}.\nBoard confidence: ${S.conf}/100.\nThe club's coach, physio, youth coach and scout stay on; you can hire your own on the Staff screen.${S.wk >= 4 && S.wk < END ? " This season's money on the Finances screen counts from today." : ''}`,
+    `${S.mgr}, you are the new manager of ${c.nm}. The board have a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week; the wage bill is ${money(bill(cid))}.\nTheir target: ${S.tgtT}.\nBoard confidence: ${S.conf}/100.\nYour contract runs to 30 June ${S.mc.ce} at ${money(S.mc.w)} a week.\nThe club's coach, physio, youth coach and scout stay on; you can hire your own on the Staff screen.${S.wk >= 4 && S.wk < END ? " This season's money on the Finances screen counts from today." : ''}`,
     null,
     'c'
   );

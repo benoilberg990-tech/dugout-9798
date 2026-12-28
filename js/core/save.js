@@ -6,7 +6,7 @@ import { SM, fillPost, initScouts, initStaff, market } from './staff.js';
 import { money, now, wkDate } from './util.js';
 import { S } from './state.js';
 import { inGame, initSpells, sackMe } from './jobs.js';
-import { genMgrs, mgOf, oldRep, repWord } from './manager.js';
+import { endY, genMgrs, mgOf, mgW, oldRep, repWord } from './manager.js';
 
 export const KEY = 'dugout9798.save.v2',
   OLDKEY = 'dugout9798.save.v1';
@@ -64,6 +64,20 @@ export function migrate() {
       null,
       'c'
     );
+  }
+  // Manager contracts (manager.js) are new: yours from now for two seasons at the going rate, and
+  // every AI manager's (mgWeek gives them). Earnings count from now.
+  if (S.ern == null && S.mg) {
+    S.ern = 0;
+    if (S.hc >= 0 && !S.over) {
+      S.mc = { w: mgW(me(), S.mrep), ce: S.yr + 2 };
+      msg(
+        'New: manager contracts',
+        `You now have a contract: to ${endY(S.mc.ce)} at ${money(S.mc.w)} a week. In its final season the board offer a new one if they are pleased with you; without one you leave in the summer. Sacked, you are paid the rest of it. Your earnings from today are on the Jobs screen.`,
+        null,
+        'c'
+      );
+    }
   }
   // A career sacked before you could be out of work (S.over) carries on, out of work.
   if (S.over && S.hc >= 0) sackMe(S.overT || `The board of ${me().nm} have relieved you of your duties.`);

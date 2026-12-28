@@ -139,10 +139,13 @@ function records() {
     };
   return `<h3>${esc(c.nm)}</h3><div class="scroll"><table><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>${list(1, 'Most appearances under you')}${list(2, 'Most goals under you')}<p class="small mut">${S.crs ? `Matches and fees since ${season(S.crs)}.` : 'Records start with your first match.'} Appearances and goals, league and cup, are added each summer; a player who moved during a season counts for the club he ended it at.</p>`;
 }
+// Your career earnings (manager.js earn; an older save counts from when contracts came in).
+const ernP = () =>
+  S.ern != null ? `<p>Career earnings: <b class="v">${money(S.ern)}</b>, wages and any pay-offs.</p>` : '';
 function career() {
   const M = (S.hi || []).filter(h => h.me);
-  if (!M.length) return none(`Your first season is written here when it ends. ${since()}`);
-  return `<div class="scroll"><table><thead><tr><th>Season</th><th>Club</th><th>Division</th><th class="n">Pos</th><th class="n">Pts</th><th>Honours</th></tr></thead><tbody>${M.slice()
+  if (!M.length) return ernP() + none(`Your first season is written here when it ends. ${since()}`);
+  return `${ernP()}<div class="scroll"><table><thead><tr><th>Season</th><th>Club</th><th>Division</th><th class="n">Pos</th><th class="n">Pts</th><th>Honours</th></tr></thead><tbody>${M.slice()
     .reverse()
     .map(
       h =>
