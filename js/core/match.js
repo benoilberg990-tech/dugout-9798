@@ -338,10 +338,10 @@ function hurt(o, i, m) {
 }
 // AI half-time changes (AIH): every side but yours, in every match, decided on the first half as
 // it stands (before your own changes) and without rnd, so stopping at half-time changes nothing.
-// Mentality and tempo from the score and the strength gap (the manager's style, STY m, shifts the
-// gap as before the match): behind, push up a step (two goals down, all out, with high tempo);
-// ahead, a side sits back a step unless AIH.gap or more the stronger (two goals up, any side;
-// low tempo only then). Then up to two substitutions, keeping AIH.keep for injuries: whoever a fresh man on
+// Mentality from the score and the strength gap (the manager's style, STY m, shifts the gap as
+// before the match): behind, push up a step; ahead, a side sits back a step unless AIH.gap or more
+// the stronger (two goals up, any side). Tempo is left alone: going all out with high tempo when
+// two down made the leader score a third more and doubled the share of 10-goal cup ties. Then up to two substitutions, keeping AIH.keep for injuries: whoever a fresh man on
 // the bench beats by AIH.sub over the second half, tiredness counted, best first.
 // AIH.off (tests only) turns them off.
 export const AIH = { keep: 1, n: 2, sub: 0.15, gap: 3 };
@@ -350,14 +350,10 @@ const UP = { D: 'N', N: 'A', A: 'A' },
 function aiHalf(sd, k, gd, adv, mt) {
   const o = sd[k],
     lean = strNow(o, 45) - strNow(sd[1 - k], 45) + adv + STY[styOf(o.cid)].m;
-  let m = mt,
-    t = null;
-  if (gd <= -2) m = 'A';
-  else if (gd < 0) m = UP[mt];
+  let m = mt;
+  if (gd < 0) m = UP[mt];
   else if (gd >= 2 || (gd > 0 && lean < AIH.gap)) m = DOWN[mt];
-  if (m !== mt && Math.abs(gd) >= 2) t = MT[m].a > MT[mt].a ? 'H' : 'L';
   if (m !== mt) o.tc = MT[m].a > MT[mt].a ? 'u' : 'd';
-  if (t) o.ins = { ...o.ins, t };
   for (let n = Math.min(AIH.n, 3 - o.used - AIH.keep); n > 0; n--) {
     let best = null;
     o.now.forEach((s, i) => {

@@ -122,6 +122,10 @@ try {
       await page.click(`[data-a=fm][data-f="${f}"]`);
       assert.equal(await page.locator('.pitch g[transform]').count(), 11, f);
     }
+    // Mentality and instructions start folded behind the Tactics bar, and stay open once opened.
+    assert.equal(await page.isVisible('[data-a=mt][data-m=D]'), false);
+    assert.match(await page.textContent('.tco'), /instructions all Normal/);
+    await page.click('[data-a=tco]');
     for (const m of ['D', 'A', 'N']) {
       await page.click(`[data-a=mt][data-m=${m}]`);
       assert.equal(await page.getAttribute(`[data-a=mt][data-m=${m}]`, 'aria-pressed'), 'true');
@@ -833,7 +837,9 @@ try {
   });
   await step('team instructions on the Squad screen', async () => {
     await page.click('[data-v=squad]');
+    if (!(await page.isVisible('[data-a=ins][data-k=p][data-v=H]'))) await page.click('[data-a=tco]');
     await page.click('[data-a=ins][data-k=p][data-v=H]');
+    assert.match(await page.textContent('.tco'), /pressing high/);
     assert.deepEqual(await page.evaluate(() => window.dugout.S.cl[window.dugout.S.hc].ins), { p: 'H' });
     assert.equal(await page.getAttribute('[data-a=ins][data-k=p][data-v=H]', 'aria-pressed'), 'true');
     await page.click('[data-a=ins][data-k=p][data-v=N]');

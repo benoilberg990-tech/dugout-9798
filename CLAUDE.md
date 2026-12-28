@@ -22,6 +22,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   - `data.js` constants: attributes and weights (`AT`, `A`, `W`), formations (`FM`), names, clubs.
   - `model.js` player and club helpers, valuations, wage demands, willingness, history.
   - `team.js` best XI for a formation (`xi`), your own team selection, division averages.
+    Stars for a player's ability are against your division (`myD`): `starMid(d)` is the true
+    ability of the average starter there (an aggregate, kept for the week, so no leak) and
+    `starsOf(r)` gives 2.5 at it and `STAR.span` (4) of ability per 2.5 stars either way; dom.js
+    `pstars`, `pstarR` (players), `stars` (staff and club reputation, fixed 5-20 scale).
     How a player fits a slot (`effAt`, `outOf`, `fitOf`): natural in his own position, or at a
     wing-back slot if a full-back or wide midfielder of that side; `POS.x` (0.2) off in one of his
     second positions (`p.x`, rated on that line's attributes if it is another line); otherwise a
@@ -65,8 +69,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     the score. Your matches record their events in `S.cm` for the commentary.
     AI half-time changes (`aiHalf`, `AIH`): every side but yours, in every match, decides at
     half-time on the first half alone (before your changes, no `rnd`, so stopping changes
-    nothing): behind, mentality a step up (two down: Attacking and high tempo); ahead, a step
-    down unless `AIH.gap` the stronger (two up: always, low tempo); then up to `AIH.n` substitutes,
+    nothing): behind, mentality a step up; ahead, a step down unless `AIH.gap` the stronger (two
+    up: always); tempo untouched (two down used to mean Attacking and high tempo, which made 8+
+    goal games about twice as common as in real English football); then up to `AIH.n` substitutes,
     keeping `AIH.keep` for injuries, whoever a fresh bench man beats by `AIH.sub` over the second
     half with tiredness counted. Recorded as 's' and 't' (u/d) events; `AIH.off` is for tests.
     They add about 0.07 goals a game (fresh legs widen the strength gap, and goals rise faster
@@ -385,7 +390,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     screen. The golden test fails if a two-season save passes
     2 million characters (browsers keep about 5 million a site).
 - Messages: `msg(t, b, act, g)` (model.js), `g` the Inbox tab (`MSGG`: t transfers, m matches, c
-  club, n news); give every new message one. Rises and scouting go under Club, the season review
+  club, n news); give every new message one. The week's routine news (your players fit again,
+  AI transfers, AI loans) goes through `wkNews(heading, body, t, g)` into one 'Week round-up'
+  (News), between `newsOpen()` and `newsClose()` in `restG`; outside a week (a test calling `heal()`
+  alone) each is its own message as before. The welcome (`startCareer`) ends with a short
+  checklist for pre-season. Rises and scouting go under Club, the season review
   and the new season's welcome under News (`migrate` re-tags a save made before that move).
   `msgG` guesses for an older save's messages. The
   Inbox (`views/inbox.js`, `S.ui.ib`) adds All and Needs a reply (`needsReply`).
@@ -408,7 +417,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   shown once the match replay is over; no rules. Navigation: `go()` pushes browser history, so
   Back returns (never during a replay or a card); letter keys for the screens (`KEYV`) and C or
   Space for Continue, never while typing or with a dialog open. Transfers' filters fold behind
-  a bar (`S.ui.tfo`).
+  a bar (`S.ui.tfo`); a new search is priced within your transfer budget (`TFD.mx` 'b'; free agents
+  always shown). The Squad screen's mentality and team instructions fold behind a Tactics bar
+  (`S.ui.tco`) so the pitch comes first. The nav (`#nv`) narrows at 860px and wraps below about
+  680px rather than hide a tab off the edge.
 - `css/style.css` the retro look. `index.html` the page shell.
 - `legacy/dugout-v0.4.1.html` the original single-file version, kept for reference only.
 

@@ -4,6 +4,7 @@ import { ABR, DAY, DM, REP, RISE, TS, WRATE } from './data.js';
 import { tsOf } from './tactics.js';
 import { afford, estCrowd } from './finance.js';
 import {
+  abroad,
   ask,
   askOf,
   bill,
@@ -11,31 +12,31 @@ import {
   club,
   demand,
   ev,
+  fiEff,
   freeFrom,
+  isBg,
+  kr,
   locked,
   me,
+  moEff,
+  MOR,
   msg,
+  myD,
   nm,
   od,
+  rich,
+  setC,
+  shEff,
   squad,
+  tier,
   toFree,
   value,
-  willing,
-  yrsPref,
-  kr,
-  moEff,
-  fiEff,
-  shEff,
-  rich,
-  isBg,
-  abroad,
-  myD,
-  tier,
   wageFor,
   wasMine,
+  willing,
   wkAbs,
-  setC,
-  MOR
+  wkNews,
+  yrsPref
 } from './model.js';
 import { clamp, gauss, hsh, pick, r50, ri, rnd } from './rng.js';
 import { S } from './state.js';
@@ -357,7 +358,7 @@ export function aiWeek(mw) {
     aiWages(c);
   }
   deals.push(...aiSales());
-  if (deals.length) msg('Transfer news', deals.slice(0, 8).join('\n'), null, 'n');
+  if (deals.length) wkNews('Transfers', deals.slice(0, 8).join('\n'), 'Transfer news', 'n');
 }
 // Your player listed below his value (lp < v): bids come more often, up to 1 + CHEAP.more times as
 // often at half his value, and a second club may bid the same week (CHEAP.rival at half value).

@@ -109,7 +109,7 @@ test('a scout in Scotland learns about two clubs a week and costs travel', () =>
 });
 
 test('the transfer search can show Scotland only, and the tables have a Scotland tab', () => {
-  S.ui.tf = { ...TFD, af: [], n: 2000, wj: '0', lg: 'SCO' };
+  S.ui.tf = { ...TFD, af: [], n: 2000, wj: '0', lg: 'SCO', mx: '' }; // any price
   const h = trRes();
   const n = +h.match(/of (\d+)/)[1];
   assert.equal(n, S.pl.filter(p => p.c >= BG.base && club(p.c).lg === 'SCO').length);
@@ -188,7 +188,7 @@ test('a save keeps the leagues', () => {
 
 // The leak test for Scotland: players you know nothing about (below its top division).
 test('no leaks: scrambling unknown Scottish players changes nothing on screen', () => {
-  S.ui.tf = { ...TFD, af: [], n: 2000, wj: '0', lg: 'SCO' };
+  S.ui.tf = { ...TFD, af: [], n: 2000, wj: '0', lg: 'SCO', mx: '' }; // any price
   const ps = S.pl.filter(p => p.c >= BG.base && club(p.c).d > 0),
     shot = () => {
       const pages = [];

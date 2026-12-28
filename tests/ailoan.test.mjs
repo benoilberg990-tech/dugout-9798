@@ -41,9 +41,11 @@ test('a few dozen loans a season between AI clubs, young players from bigger clu
 });
 
 test('news of them for your division only; every loan is over by the summer', () => {
-  const news = S.msg.filter(m => m.t === 'Loan news');
+  // In the week's round-up (model.js wkNews), under Loans.
+  const news = S.msg.filter(m => m.t === 'Week round-up' && /^Loans$/m.test(m.b));
   assert.ok(news.length > 0);
   assert.ok(news.every(m => m.g === 'n'));
+  assert.equal(S.msg.filter(m => m.t === 'Loan news').length, 0, 'no separate loan news within a week');
   const lines = news.flatMap(m => m.b.split('\n'));
   for (const l of loans.filter(x => x.f.d !== myD() && x.t.d !== myD()))
     assert.ok(!lines.some(t => t.startsWith(`${l.p.f} ${l.p.l} joins ${l.t.nm}`)), 'not your division');

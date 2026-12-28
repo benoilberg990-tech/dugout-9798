@@ -38,7 +38,7 @@ import { cardText } from '../../core/cards.js';
 import { backOn } from '../../core/injury.js';
 import { S } from '../../core/state.js';
 import { age, andList, fmtD, money } from '../../core/util.js';
-import { RC, abil, esc, stars } from '../dom.js';
+import { RC, abil, esc, pstarR } from '../dom.js';
 import { attrR, isKey, kOf, mine, potEst, pvAt } from '../../core/knowledge.js';
 import { asText, scouting, scoutView } from '../../core/scout.js';
 import { snm } from '../../core/staff.js';
@@ -131,13 +131,8 @@ export function vPlayer() {
   if (!own && !lin && !lout) kv.push(['Likely wage', `${money(wf.w)} a week`]);
   if (!mine(p)) kv.push(['Knowledge', `${kOf(p)}%`]);
   kv.push(['Ability', abil(p)]);
-  const pr = potEst(p),
-    half = r => Math.round(((r - 5) / 3) * 2) / 2;
-  if (pr)
-    kv.push([
-      'Potential',
-      half(pr[0]) === half(pr[1]) ? stars(pr[1]) : `${stars(pr[0])}<span class="pto">to</span>${stars(pr[1])}`
-    ]);
+  const pr = potEst(p);
+  if (pr) kv.push(['Potential', pstarR(pr[0], pr[1])]);
   kv.push(['This season', `${p.sa} apps, ${p.sg} goals, avg ${fmtR(p)}`]);
   if (p.ca) kv.push(['Cups this season', `${p.ca} apps, ${p.cg || 0} goals`]);
   if (formOf(p)) kv.push(['Form', formOf(p)]);

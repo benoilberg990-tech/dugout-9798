@@ -1,6 +1,7 @@
 import { FIT } from '../core/model.js';
 import { estRange } from '../core/knowledge.js';
 import { clamp } from '../core/rng.js';
+import { starsOf } from '../core/team.js';
 
 export const $ = s => document.querySelector(s);
 export const esc = s =>
@@ -8,16 +9,21 @@ export const esc = s =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
-export const stars = r =>
-  `<span class="st" style="--v:${clamp(((r - 5) / 15) * 100, 4, 100).toFixed(0)}%" role="img" aria-label="${clamp(Math.round(((r - 5) / 3) * 2) / 2, 0, 5)} out of 5 stars"></span>`;
+// Five stars drawn for v out of 5.
+const starV = v =>
+  `<span class="st" style="--v:${clamp(v * 20, 4, 100).toFixed(0)}%" role="img" aria-label="${v} out of 5 stars"></span>`;
+// A 1-20 quality on a fixed scale (staff, club reputation): 5 is none, 20 five.
+export const stars = r => starV(clamp(Math.round(((r - 5) / 3) * 2) / 2, 0, 5));
+// A player's ability: against your division (starsOf in team.js), so its average starter is 2.5.
+export const pstars = r => starV(starsOf(r));
+// A range of ability as stars, one set if both ends round the same.
+export const pstarR = (a, b) =>
+  starsOf(a) === starsOf(b) ? pstars(b) : `${pstars(a)}<span class="pto">to</span>${pstars(b)}`;
 // Ability as you know it: stars, a range of stars, or '?' (knowledge.js). full: show the range.
-const half = r => Math.round(((r - 5) / 3) * 2) / 2;
 export function abil(p, full = true) {
   const r = estRange(p);
   if (!r) return '<span class="unk" aria-label="Unknown">?</span>';
-  return !full || half(r[0]) === half(r[1])
-    ? stars((r[0] + r[1]) / 2)
-    : `${stars(r[0])}<span class="pto">to</span>${stars(r[1])}`;
+  return full ? pstarR(r[0], r[1]) : pstars((r[0] + r[1]) / 2);
 }
 export const okBtn = () =>
   `<div class="row"><button class="bt go" type="button" data-a="close">OK</button></div>`;

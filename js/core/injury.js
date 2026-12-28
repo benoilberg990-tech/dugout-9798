@@ -1,7 +1,7 @@
 // Injuries: who gets hurt in a match, for how long, recovery and the physio's messages.
 // p.iw = weeks still to miss (missing or 0 = fit), p.in = what the injury is.
 import { A } from './data.js';
-import { msg, nm, phR, phS, phX, sQ, squad } from './model.js';
+import { msg, nm, wkNews, phR, phS, phX, sQ, squad } from './model.js';
 import { clamp, pick, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { fmtD, wkDate } from './util.js';
@@ -55,10 +55,10 @@ export function heal() {
       }
     }
   if (back.length)
-    msg(
-      'Physio report: fit again',
+    wkNews(
+      'Fit again',
       `${back.map(nm).join(', ')} ${back.length === 1 ? 'is' : 'are'} fit again and available for selection.`,
-      null,
+      'Physio report: fit again',
       'm'
     );
 }
