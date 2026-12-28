@@ -40,6 +40,8 @@ const cont = async () => {
   await playOut();
 };
 
+// The commentary: the latest line in the box, the rest in the list below it.
+const cmText = () => page.evaluate(() => (document.querySelector('.now')?.textContent || '') + (document.querySelector('.cm')?.textContent || ''));
 try {
   await page.goto(url);
   await step('new game screen', async () => {
@@ -489,12 +491,12 @@ try {
     assert.equal(await speed(), 'q');
     await press('[data-a=mskip]');
     // Skipping stops at half-time (the panel) or the end; wait for one of them to be drawn.
-    await page.waitForFunction(() => document.querySelector('[data-a=sh2]') || /Full-time|on penalties/.test(document.querySelector('.cm')?.textContent || ''));
+    await page.waitForFunction(() => document.querySelector('[data-a=sh2]') || /Full-time|on penalties/.test((document.querySelector('.now')?.textContent || '') + (document.querySelector('.cm')?.textContent || '')));
     // Half-time: the panel, a substitution, the other scores; then the second half.
     if (await page.locator('[data-a=sh2]').count()) {
       assert.match(await page.textContent('.htt'), /Rating/, 'the half-time team sheet');
-      assert.match(await page.textContent('.cm'), /Half-time/);
-      assert.doesNotMatch(await page.textContent('.cm'), /Full-time/);
+      assert.match(await cmText(), /Half-time/);
+      assert.doesNotMatch(await cmText(), /Full-time/);
       assert.equal(await page.evaluate(() => window.dugout.S.htp), 1, 'stopped, unsaved');
       // A substitution when there is one to make (the world is seeded from the clock: injuries
       // may have used them all, or the bench may be empty).
@@ -515,11 +517,15 @@ try {
         assert.match(await page.textContent('.ost'), /\d-\d/, 'other scores at half-time');
       await press('[data-a=sh2]');
       await press('[data-a=mskip]');
-      await page.waitForFunction(() => /Full-time|on penalties/.test(document.querySelector('.cm')?.textContent || ''));
-      if (onName) assert.match(await page.textContent('.cm'), new RegExp(onName));
+      await page.waitForFunction(() => /Full-time|on penalties/.test((document.querySelector('.now')?.textContent || '') + (document.querySelector('.cm')?.textContent || '')));
+      if (onName) assert.match(await cmText(), new RegExp(onName));
       assert.equal(await page.evaluate(() => window.dugout.S.htp), undefined);
     }
-    assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
+    assert.match(await cmText(), /(Full-time|on penalties)/);
+    assert.ok(
+      await page.evaluate(() => ![...document.querySelectorAll('.cm li')].some(l => l.textContent.endsWith(document.querySelector('.now').textContent))),
+      'the latest line is in the box, not repeated in the list'
+    );
     while (await page.locator('[data-a=mnext]').textContent() !== 'Done') {
       await page.click('[data-a=mnext]');
       await playOut0();
@@ -530,7 +536,7 @@ try {
     const mid = await page.evaluate(() => window.dugout.S.msg.find(m => m.act && m.act.k === 'cm').id);
     await page.click(`[data-a=msg][data-id="${mid}"]`);
     await page.click('[data-a=cmv]');
-    assert.match(await page.textContent('.cm'), /(Full-time|on penalties)/);
+    assert.match(await cmText(), /(Full-time|on penalties)/);
     await page.click('[data-a=back]');
     await page.click('[data-v=fixtures]');
     await page.click('.cml >> nth=0');
