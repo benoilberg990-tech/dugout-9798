@@ -5,9 +5,9 @@ import { END, FR, LW } from '../js/core/data.js';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
-import { SH, club, isBg, shEff, shOf, squad } from '../js/core/model.js';
+import { SH, club, isBg, sharpen, shEff, shOf, squad } from '../js/core/model.js';
 import { arrange, frAt } from '../js/core/friendly.js';
-import { effAt, lineup } from '../js/core/team.js';
+import { effAt, lineup, pickForMe } from '../js/core/team.js';
 
 const start = () => {
   genWorld(11);
@@ -33,6 +33,19 @@ test('a new world starts rusty; background and foreign players are always sharp'
   assert.equal(shEff(p), (100 - SH.st) * SH.k);
 });
 
+test('sharpen and sharpWeek: minutes add, a league week takes, never past 100 or below the floor', () => {
+  const p = { sh: 80 };
+  sharpen(p, 90);
+  assert.equal(p.sh, 80 + SH.g);
+  sharpen(p, 45);
+  assert.equal(p.sh, 80 + SH.g * 1.5);
+  p.sh = 99;
+  sharpen(p, 90);
+  assert.equal(p.sh, undefined, 'past 100 he is simply sharp');
+  sharpen(p, 90);
+  assert.equal(p.sh, undefined, 'a sharp player stays sharp');
+});
+
 test('playing sharpens, sitting out blunts down to the floor, and the summer resets it', () => {
   start();
   // Pre-season: friendlies only add (no weekly loss before the league starts; the advance from
@@ -42,29 +55,43 @@ test('playing sharpens, sitting out blunts down to the floor, and the summer res
     advance();
   }
   assert.ok(eng().every(p => shOf(p) >= SH.st));
-  const reg = new Map(),
-    last = [],
-    seen = new Set(),
+  // You pick the team: one outfield starter plays every match, and one player never does (a long
+  // injury, so not even the coach filling a gap can pick him). Both chosen by the test, so the
+  // world's injuries and form can't change who they are.
+  pickForMe();
+  const sq = squad(S.hc),
+    byI = id => sq.find(p => p.id === id),
+    on = byI(S.sel.xi.find(id => id != null && byI(id).p !== 'G')),
+    off = sq.find(p => !S.sel.xi.includes(p.id) && !S.sel.b.includes(p.id)),
     free0 = new Set(S.pl.filter(p => p.c < 0).map(p => p.id));
+  assert.ok(on && off);
+  const slot = S.sel.xi.indexOf(on.id);
+  on.sh = SH.st;
+  off.sh = 95; // as if sharp from pre-season, to watch him blunt
+  off.iw = 99;
+  let weeks = 0;
   while (S.wk < 16) {
     tidy();
-    const xi = lineup(S.hc)
-      .xi.filter(x => x.p)
-      .map(x => x.p);
+    delete on.iw; // the test keeps him fit and available
+    delete on.sb;
+    off.iw = 99;
+    // And keeps the team as chosen (the coach fills a gap after an injury in the week).
+    const sel = S.sel;
+    sel.xi = sel.xi.map(id => (id === on.id || id === off.id ? null : id));
+    sel.b = sel.b.filter(id => id !== on.id && id !== off.id);
+    sel.xi[slot] = on.id;
+    assert.ok(lineup(S.hc).xi.some(x => x.p === on), 'he is picked');
+    const sh0 = shOf(on);
     advance();
-    last.push(new Set(xi.map(p => p.id)));
-    for (const p of xi) {
-      seen.add(p.id);
-      reg.set(p.id, (reg.get(p.id) || 0) + 1);
-    }
+    weeks++;
+    // A full match adds SH.g, the week takes SH.l (a red card or an injury can cut his minutes).
+    assert.ok(shOf(on) >= Math.min(100, sh0 - SH.l), `${sh0} -> ${shOf(on)}`);
   }
-  const mine = squad(S.hc),
-    // A regular: eight starts or more of thirteen, one of them in the last two rounds (left out for
-    // longer, he blunts as he should).
-    regs = mine.filter(p => reg.get(p.id) >= 8 && !p.iw && last.slice(-2).some(x => x.has(p.id))),
-    unused = eng().filter(p => p.c < 0 && free0.has(p.id)); // free agents all along
-  assert.ok(regs.length >= 4, `${regs.length} regulars`); // injuries and rotation vary by world
-  for (const p of regs) assert.ok(shOf(p) >= 90, `a regular is sharp: ${shOf(p)}`);
+  assert.ok(shOf(on) >= 90, `the regular is sharp: ${shOf(on)}`);
+  assert.equal(off.sh, Math.max(SH.lo, 95 - SH.l * weeks), 'unused, he loses SH.l a week to the floor');
+  assert.equal(off.sh, SH.lo);
+  delete off.iw;
+  const unused = eng().filter(p => p.c < 0 && free0.has(p.id)); // free agents all along
   assert.ok(unused.length > 10);
   assert.ok(unused.every(p => shOf(p) === SH.lo), 'free agents fall to the floor and stop there');
   while (S.wk <= END) {
