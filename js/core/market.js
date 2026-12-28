@@ -1,6 +1,7 @@
 import { feeRec } from './history.js';
 import { bonusWk, budB, extraW, sellOn, setExtras, soFee } from './contract.js';
-import { ABR, DAY, DM, REP, RISE, WRATE } from './data.js';
+import { ABR, DAY, DM, REP, RISE, TS, WRATE } from './data.js';
+import { tsOf } from './tactics.js';
 import { afford, estCrowd } from './finance.js';
 import {
   ask,
@@ -118,7 +119,9 @@ export function aiBuy(c0) {
   // AI clubs judge a player by his true ability, but only notice him by reputation and chance,
   // and rank the ones they notice the same way: cheap, little-known players last longer.
   const need = base0(wk) + 1,
-    abOk = c.d === 0 && abN() < ABR.ai;
+    abOk = c.d === 0 && abN() < ABR.ai,
+    ts = TS[tsOf(c.id)],
+    old = ts ? ts.to : 32;
   let best = null,
     bs = 0,
     bf = 0;
@@ -134,7 +137,7 @@ export function aiBuy(c0) {
       p.c === S.hc ||
       p.pre != null ||
       p.r < need ||
-      age(p) > 32
+      age(p) > old
     )
       continue;
     if (rnd() >= clamp(REP.see + REP.seePer * (kr(p) - need), REP.seeMin, 1)) continue;
@@ -142,7 +145,7 @@ export function aiBuy(c0) {
     if (fee > c.tb || demand(p, c) > room) continue;
     if (p.c >= 0 && (squad(p.c).length <= ABR.keep || (tier(club(p.c)) < c.d && key(p)))) continue;
     if (!willing(p, c, X.str)) continue;
-    const sc = kr(p) + gauss() * REP.noise;
+    const sc = kr(p) + gauss() * REP.noise + (ts ? tsAdd(ts, p, fee, c, need) : 0);
     if (!best || sc > bs) {
       best = p;
       bs = sc;
@@ -162,6 +165,24 @@ export function aiBuy(c0) {
       ? `${nm(best)} joins ${c.nm} on a free transfer.`
       : `${nm(best)} moves from ${club(from).nm} to ${c.nm} for ${money(bf)}.`
     : '';
+}
+// What a manager's transfer style (TS) adds to a player's ranking.
+export function tsAdd(t, p, fee, c, need) {
+  const ag = age(p);
+  if (t.y) return t.y * clamp(t.yo - ag, -4, 6);
+  if (t.v) return t.v * 10 * (1 - fee / Math.max(1, value(p)));
+  if (t.b) return t.b * (kr(p) - need);
+  return ag >= t.sa && ag <= t.sb ? t.s : ag < t.sa - 3 ? -t.s : 0;
+}
+// How well a listed player suits a style, for the buyer's pick in aiSales: -1, 0 or 1.
+const TSW = 4;
+export function tsFit(t, p, fee, need) {
+  if (!t) return 0;
+  const ag = age(p);
+  if (t.y) return ag <= 23 ? 1 : ag >= t.to ? -1 : 0;
+  if (t.v) return fee <= value(p) * 0.85 ? 1 : fee >= value(p) * 0.95 ? -1 : 0;
+  if (t.b) return kr(p) >= need + 1.5 ? 1 : kr(p) < need + 0.5 ? -1 : 0;
+  return ag >= t.sa && ag <= t.sb ? 1 : ag < t.sa - 2 ? -1 : 0;
 }
 const FREECUT = 0.75;
 export function aiFree(c) {
@@ -279,7 +300,14 @@ function aiSales() {
           willing(p, c)
       );
     if (!cs.length) continue;
-    const c = pick(cs);
+    // A listed player goes to one of the clubs that want him, likelier one whose manager's transfer
+    // style suits him (TS.w a step of tsFit; one rnd draw, as a plain pick).
+    const wt = cs.map(c => TSW ** tsFit(TS[tsOf(c.id)], p, fee, weakAt(c, p.p))),
+      tot = wt.reduce((a, b) => a + b, 0);
+    let x = rnd() * tot,
+      j = 0;
+    while (j < cs.length - 1 && (x -= wt[j]) > 0) j++;
+    const c = cs[j];
     complete(p, c.id, fee, r50(demand(p, c) * (1 + rich(c))), yrsPref(p));
     weak.delete(c.id);
     keep(c.id);

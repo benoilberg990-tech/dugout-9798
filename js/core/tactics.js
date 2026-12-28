@@ -1,7 +1,7 @@
 // Tactics: formation and mentality. AI clubs pick the shape that suits their players and a
 // mentality for each match from the strength gap: clearly weaker sides defend, clearly
 // stronger sides attack.
-import { A, FM, HOMEADV, MT, STY, STYF } from './data.js';
+import { A, FM, HOMEADV, MT, STY, STYF, TS } from './data.js';
 import { wideQ } from './match.js';
 import { club, fmOf } from './model.js';
 import { hsh } from './rng.js';
@@ -47,6 +47,15 @@ export const styOf = cid => {
   if (cid === S.hc) return 'B';
   const m = (S.mg || []).find(x => x.c === cid);
   return m ? mStyle(m) : 'B';
+};
+// His transfer style (TS): m.ts, or for an older save's manager from hsh of his id. A club without
+// a manager, and yours: none (null), so it buys as before.
+const TSK = Object.keys(TS);
+export const mTs = m => (TS[m.ts] ? m.ts : TSK[Math.floor(hsh(m.id * 40503 + 977) * TSK.length)]);
+export const tsOf = cid => {
+  if (cid === S.hc) return null;
+  const m = (S.mg || []).find(x => x.c === cid);
+  return m ? mTs(m) : null;
 };
 // The rating a club is expected to field: the AI's best shape, or your actual team.
 // A club outside the week's cache (a European one) picks its best eleven there and then.

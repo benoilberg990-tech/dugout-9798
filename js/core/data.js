@@ -421,6 +421,18 @@ export const STY = {
   L: { n: 'Long ball', d: 'goes long and wide', m: 0, p: -1, t: 0, w: 1, fm: '4-4-2' }
 };
 export const STYF = 0.3;
+// AI managers' transfer styles (market.js aiBuy, tactics.js tsOf; fixed per manager from hsh, as
+// his tactics are). Each adds to how a club ranks the players it has noticed and can afford, so
+// it changes who is signed, not how often or within what budget: y a point for each year he is
+// under yo (negative above it; to the oldest it will sign); v for each tenth of his value the
+// fee is below it (bargains); b a point of reputation above what the club needs (big names); s for an
+// age from sa to sb and -s under sa - 3 (steady).
+export const TS = {
+  Y: { n: 'Youth', d: 'buys young players', y: 0.8, yo: 24, to: 27 },
+  V: { n: 'Bargains', d: 'hunts for bargains', v: 0.8, to: 32 },
+  N: { n: 'Big names', d: 'goes for big names', b: 1.5, to: 32 },
+  S: { n: 'Steady', d: 'buys experienced players', s: 2.5, sa: 26, sb: 30, to: 32 }
+};
 // Pre-season friendlies (friendly.js): yours only, on the Saturdays of weeks `wks`. A smaller club
 // at home (you keep a gate at `crowd` of a league crowd), a bigger club away (they pay you `fee`
 // by your division) or a tour against a background league's club (you pay `tour`, no gate).
