@@ -407,6 +407,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   redraws only the card, never the buttons. With a player picked, pointing at another shows the
   two side by side (`compare`: each in the other's slot, every attribute, the better one bright);
   Mac only, as an iPad has no hover and its second tap swaps.
+  Headings: a screen or panel title is the blue `.hb` bar; a section within it is a plain `h3`
+  (cyan, one style everywhere). A disabled button is flat and dashed; say nearby why it is.
   Help text: explanation paragraphs carry the class `hlp`, hidden when `S.nhl` (the Game screen's
   Help text Off); give any new explanation that class, never data. Keep a copy (app.js `dlDue`):
   after `DLWAIT` real days without a download or copied code a reminder shows on every screen

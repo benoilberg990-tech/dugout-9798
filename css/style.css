@@ -35,9 +35,14 @@ textarea {
   font: inherit;
 }
 h1,
-h2,
-h3 {
+h2 {
   margin: 0;
+}
+/* Sections within a screen: one style everywhere (panels keep the blue .hb bar). */
+h3 {
+  margin: 14px 0 6px;
+  font-size: 16px;
+  color: var(--cy);
 }
 :focus-visible {
   outline: 3px solid var(--cy);
@@ -70,7 +75,9 @@ h3 {
   color: #fff;
 }
 .bt:disabled {
-  opacity: 0.45;
+  background: #2b2f37;
+  color: #7d828c;
+  border: 2px dashed #4a4f5a;
   cursor: not-allowed;
 }
 .hb {
@@ -570,8 +577,6 @@ label {
 h3.sub {
   max-width: 620px;
   margin: 12px auto 6px;
-  font-size: 15px;
-  color: var(--cy);
 }
 .bench {
   display: grid;
@@ -1143,7 +1148,12 @@ tr.nxt td {
 }
 .stf h3 {
   margin: 0 0 4px;
-  color: var(--cy);
+}
+/* "Won't come" and "No post free" take the height of a Hire button, so the rows line up. */
+.cand td > span.small {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .stf .snm {
   margin: 0;
@@ -1176,6 +1186,7 @@ tr.nxt td {
 }
 .pre .pmv {
   margin: 6px 0 2px;
+  color: var(--ink);
   text-align: center;
   font-family: 'Archivo Black', sans-serif;
   font-size: 22px;

@@ -62,15 +62,15 @@ export function vPlayer() {
     own = p.c === S.hc && !lin,
     cl = p.c >= 0 ? club(p.c) : null,
     tag = p.lo
-      ? 'On Loan'
+      ? 'on loan'
       : p.c < 0
-        ? 'Free Agent'
+        ? 'free agent'
         : p.ls
-          ? 'Transfer Listed'
+          ? 'transfer listed'
           : lastYear(p)
-            ? 'Contract Expiring'
+            ? 'contract expiring'
             : p.la
-              ? 'Available For Loan'
+              ? 'available for loan'
               : '',
     whyBid = own || lin || lout ? null : noDeal(p),
     whyPre = own || lin || lout || p.c < 0 ? null : noDeal(p, 'pre'),
