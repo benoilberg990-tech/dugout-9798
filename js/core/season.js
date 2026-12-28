@@ -588,11 +588,14 @@ export function rollover() {
     );
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'The bid lapsed over the summer.';
+  // A player released during the season and still unsigned keeps it too, under the club that let
+  // him go (the last club he left; free agents don't play, so the season's games were there).
+  const relBy = p => p.c < 0 && (p.h || []).findLast(e => e.f && e.to === '');
   for (const p of S.pl)
-    if (p.c >= 0 && (p.sa || p.rn)) {
+    if ((p.c >= 0 || relBy(p)) && (p.sa || p.rn)) {
       (p.ss || (p.ss = [])).push([
         S.yr,
-        p.ln || club(p.c).nm,
+        p.ln || (p.c >= 0 ? club(p.c).nm : relBy(p).f),
         p.sa,
         p.sg,
         p.rn ? Math.round(p.rt / p.rn) / 10 : 0,
