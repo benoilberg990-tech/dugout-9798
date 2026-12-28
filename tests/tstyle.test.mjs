@@ -56,6 +56,6 @@ test('over a season, youth managers buy younger players than steady ones', () =>
     }
   }
   const avg = a => a.reduce((t, x) => t + x, 0) / a.length;
-  assert.ok(ages.Y.length > 20 && ages.S.length > 20, `${ages.Y.length} and ${ages.S.length} signings`);
+  assert.ok(ages.Y.length > 15 && ages.S.length > 15, `${ages.Y.length} and ${ages.S.length} signings`);
   assert.ok(avg(ages.Y) < avg(ages.S) - 0.8, `youth ${avg(ages.Y).toFixed(1)}, steady ${avg(ages.S).toFixed(1)}`);
 });

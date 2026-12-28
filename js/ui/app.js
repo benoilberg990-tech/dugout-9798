@@ -65,7 +65,7 @@ import { vFin } from './views/finances.js';
 import { vGame, vNew, vOver } from './views/home.js';
 import { jobOffers, vJobs } from './views/jobs.js';
 import { jobCard, moments, snap, vMoment } from './views/moment.js';
-import { accept, apply, decline, noMove, repWord } from '../core/manager.js';
+import { accept, apply, conNo, conYes, decline, noMove, repWord } from '../core/manager.js';
 import { inGame, out, resign, sackMe } from '../core/jobs.js';
 import { vInbox } from './views/inbox.js';
 import { vFix, vTable } from './views/league.js';
@@ -1118,6 +1118,31 @@ document.addEventListener('click', e => {
     case 'jdec': {
       const m = S.msg.find(x => x.id === id);
       if (m) decline(m);
+      save();
+      render();
+      break;
+    }
+    case 'mcy': {
+      const m = S.msg.find(x => x.id === id),
+        why = m ? conYes(m) : 'The offer has gone.';
+      if (why) modal('A new contract', `<p>${esc(why)}</p>${okBtn()}`);
+      save();
+      render();
+      break;
+    }
+    case 'mcn': {
+      const m = S.msg.find(x => x.id === id);
+      if (m)
+        modal(
+          'A new contract',
+          `<p>Turn down the board's offer? You will leave ${esc(me().nm)} when your contract runs out in the summer, and be out of work unless another club takes you on.</p><div class="row"><button class="bt" data-a="mcn2" data-id="${m.id}">Turn it down</button><button class="bt go" data-a="close">Cancel</button></div>`
+        );
+      break;
+    }
+    case 'mcn2': {
+      const m = S.msg.find(x => x.id === id);
+      closeModal();
+      if (m) conNo(m);
       save();
       render();
       break;

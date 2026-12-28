@@ -2,12 +2,12 @@
 // your division (manager.js, jobs.js).
 import { DIV, STY, TS } from '../../core/data.js';
 import { mStyle, mTs } from '../../core/tactics.js';
-import { MGR, lookWhy, outWks, mgName, mgOf, noMove, repWord, vacOf } from '../../core/manager.js';
+import { MGR, endY, lookWhy, outWks, mgName, mgOf, noMove, repWord, vacOf } from '../../core/manager.js';
 import { out } from '../../core/jobs.js';
 import { standings } from '../../core/match.js';
 import { club, me, myD, wkAbs } from '../../core/model.js';
 import { S } from '../../core/state.js';
-import { fmtD, ord, wkDate } from '../../core/util.js';
+import { fmtD, money, ord, wkDate } from '../../core/util.js';
 import { esc } from '../dom.js';
 
 // The date of absolute week w (wkAbs): its Saturday.
@@ -26,12 +26,12 @@ export function vJobs() {
     nm = noMove(),
     d = myD(),
     outW = Math.max(0, outWks());
-  const head = `<p>Your reputation as a manager: <b class="v">${repWord(r)}</b> <span class="mut">(${r.toFixed(1)} of 20)</span>. It comes from the level of club you manage and what you win there, and drops when you're sacked.${out() ? ` You have been out of work since ${dOf(S.ue)} (${outW} week${outW === 1 ? '' : 's'}).` : ''}</p>${nm ? `<p class="note">${esc(nm)}</p>` : ''}`;
+  const head = `<p>Your reputation as a manager: <b class="v">${repWord(r)}</b> <span class="mut">(${r.toFixed(1)} of 20)</span>. It comes from the level of club you manage and what you win there, and drops when you're sacked.${out() ? ` You have been out of work since ${dOf(S.ue)} (${outW} week${outW === 1 ? '' : 's'}).` : ''}</p>${S.mc ? `<p>Your contract: <b class="v">${money(S.mc.w)}</b> a week, to ${endY(S.mc.ce)}.</p>` : ''}${S.ern != null ? `<p>Career earnings: <b class="v">${money(S.ern)}</b>${(S.pof || []).length ? `, with ${money(S.pof.reduce((t, x) => t + x.left, 0))} of compensation still to come` : ''}.</p>` : ''}<p class="small mut hlp">In the final season of your contract the board offer you a new one if they are pleased with your work; without one you leave in the summer, out of work but with your name intact. Sacked, you are paid the rest of your contract: half at once, then your wage each week.</p>${nm ? `<p class="note">${esc(nm)}</p>` : ''}`;
   const offH = offers.length
     ? `<h3>Offers</h3>${offers
         .map(m => {
           const c = club(m.act.cid);
-          return `<div class="offer"><p><b>${esc(c.nm)}</b> · ${DIV[c.d]} · ${posOf(c)}</p><p class="small mut">Open until ${dOf(m.act.exp)}.</p><div class="row"><button class="bt go" data-a="jacc" data-id="${m.id}">Take the job</button><button class="bt" data-a="jdec" data-id="${m.id}">Turn it down</button></div></div>`;
+          return `<div class="offer"><p><b>${esc(c.nm)}</b> · ${DIV[c.d]} · ${posOf(c)}</p>${m.act.w ? `<p>${money(m.act.w)} a week, to ${endY(m.act.ce)}.</p>` : ''}<p class="small mut">Open until ${dOf(m.act.exp)}.</p><div class="row"><button class="bt go" data-a="jacc" data-id="${m.id}">Take the job</button><button class="bt" data-a="jdec" data-id="${m.id}">Turn it down</button></div></div>`;
         })
         .join('')}`
     : '';
@@ -71,13 +71,13 @@ export function vJobs() {
     .map(y => y.d)
     .join(', ')
     .replace(/, ([^,]*)$/, ' or $1')}.</p>`;
-  const WHY = { sack: 'Sacked', resign: 'Resigned', move: 'Moved on' },
+  const WHY = { sack: 'Sacked', resign: 'Resigned', move: 'Moved on', end: 'Contract ended' },
     sp = (S.sp || []).slice().reverse(),
     spH = sp.length
-      ? `<h3>Your career</h3><div class="scroll"><table><thead><tr><th>Club</th><th>From</th><th>To</th><th></th></tr></thead><tbody>${sp
+      ? `<h3>Your career</h3><div class="scroll"><table><thead><tr><th>Club</th><th>From</th><th>To</th><th class="n">Earned</th><th></th></tr></thead><tbody>${sp
           .map(
             s =>
-              `<tr><td>${esc(s.n)}</td><td>${fmtD(wkDate(s.y0, s.w0))}</td><td>${s.y1 == null ? 'now' : fmtD(wkDate(s.y1, s.w1))}</td><td class="small mut">${s.y1 == null ? '' : WHY[s.why] || ''}</td></tr>`
+              `<tr><td>${esc(s.n)}</td><td>${fmtD(wkDate(s.y0, s.w0))}</td><td>${s.y1 == null ? 'now' : fmtD(wkDate(s.y1, s.w1))}</td><td class="n">${s.e ? money(s.e) : ''}</td><td class="small mut">${s.y1 == null ? '' : WHY[s.why] || ''}</td></tr>`
           )
           .join('')}</tbody></table></div>`
       : '';

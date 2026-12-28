@@ -2,15 +2,16 @@
 // who fills them; your reputation as a manager (S.mrep) and the job market (offers, applications).
 // AI managers are names and reputations only: they never change a result.
 // A manager: {id, f, l, rep (1-20), by (year of birth), c (club id, -1 = out of work), s (wkAbs he
-// started)}. A vacancy: {c, o (wkAbs it opened), f (wkAbs it is filled), np (no poaching: it
+// started), w (weekly wage) and ce (the year his contract ends, 30 June) while in a job}. A vacancy: {c, o (wkAbs it opened), f (wkAbs it is filled), np (no poaching: it
 // was left by a manager poached from it)}. S.ap your applications [{c, due}].
 import { DIV, LW, NAT, NOGO, END, STY, TS } from './data.js';
 
 const STYK = Object.keys(STY),
   TSK = Object.keys(TS);
-import { club, expOf, me, msg, myD, wkAbs } from './model.js';
+import { club, expOf, me, msg, myD, tier, wkAbs } from './model.js';
 import { standings } from './match.js';
-import { clamp, hsh, ri, rnd } from './rng.js';
+import { clamp, hsh, r50, ri, rnd } from './rng.js';
+import { money, now } from './util.js';
 import { S } from './state.js';
 import { takeOver } from './jobs.js';
 import { upNext } from './season.js';
@@ -42,6 +43,43 @@ export const MGR = {
   make: 5, // weeks out of work with no offer before a struggling club makes room for you
   remake: 4 // ... and weeks before another does, if you turn it down
 };
+// Contracts (yours S.mc {w, ce, of: season a renewal was offered, no: you turned it down}; AI
+// managers' m.w, m.ce). Wages are an earnings figure only: AI running costs already cover staff,
+// and the board pays yours out of the same. A sacking costs the club the rest of the contract from
+// its bank balance (AI: at once; you: half now, then your wage weekly until it is paid, S.pof), so
+// AI boards weigh it (payK: a pay-off the size of the balance halves the chance; never below payMin).
+// Your final season: from week rnw, with confidence conf+, the board offer a new deal (longer and
+// better paid the higher it is), open exp weeks. With none, or turned down, you leave in the summer.
+export const MC = {
+  base: [9000, 3000, 1300],
+  lo: 0.6,
+  k: 0.02,
+  y: 2,
+  yb: 3,
+  rnw: 30,
+  conf: 50,
+  exp: 4,
+  payK: 0.5,
+  payMin: 0.4
+};
+// The wage club c pays a manager of reputation r.
+export const mgW = (c, r) => r50(MC.base[Math.min(tier(c), 2)] * (MC.lo + MC.k * (c.rep + r)));
+// Weeks left on a contract ending 30 June of year ce.
+export const wksTo = ce => Math.max(0, (Date.UTC(ce, 5, 30) - now()) / (7 * 864e5));
+// What sacking him would cost: the rest of his contract.
+export const payOf = m => (m && m.w && m.ce ? Math.round((wksTo(m.ce) * m.w) / 50) * 50 : 0);
+export const endY = ce => `30 June ${ce}`;
+function conAI(m, c, y) {
+  m.w = mgW(c, m.rep);
+  m.ce = S.yr + y;
+}
+// Every manager in a job has a contract (a new world, an older save, a club's new manager).
+function mgCons() {
+  for (const m of S.mg || [])
+    if (m.c >= 0 && m.ce == null && S.cl[m.c]) conAI(m, S.cl[m.c], 1 + Math.floor(hsh(m.id * 7 + 5) * 3));
+}
+// The board's weighing: how much of the chance of a sacking is left after the cost.
+const costK = (c, m) => clamp(1 - (MC.payK * payOf(m)) / Math.max(c.bal, 1), MC.payMin, 1);
 const YRS = 1997;
 // A name from the English pool, by seed (no rnd: the same world makes the same managers whether
 // it is new or an older save gaining them).
@@ -88,6 +126,7 @@ export function genMgrs() {
   S.vac = [];
   for (const c of S.cl) if (c.id !== S.hc) newMgr(c.rep - 0.5 + spread(c.id), c.id);
   for (let i = 0; i < MGR.pool; i++) newMgr(2 + hsh(i * 17 + 3) * 11);
+  mgCons();
 }
 
 // ---- Your reputation ----
@@ -142,12 +181,16 @@ export function open(cid, np = false) {
 // News of your division (or the Premier Division).
 const news = c => c.d === myD() || c.d === 0;
 function sackAI(c, m, why) {
+  const pay = payOf(m);
+  c.bal -= pay;
+  delete m.w;
+  delete m.ce;
   open(c.id);
   m.rep = +clamp(m.rep - 0.5, 1, 20).toFixed(1);
   if (news(c))
     msg(
       `${c.nm} sack ${mgName(m)}`,
-      `${c.nm} have sacked their manager, ${mgName(m)}, ${why}. The job is on the Jobs list.`,
+      `${c.nm} have sacked their manager, ${mgName(m)}, ${why}${pay ? `, at a cost of ${money(pay)} in compensation` : ''}. The job is on the Jobs list.`,
       null,
       'n'
     );
@@ -162,7 +205,7 @@ function boards() {
       if (!m || c.id === S.hc || wkAbs() - m.s < MGR.grace) return;
       const gap = i + 1 - expOf(c, t) - MGR.gap,
         p = clamp(gap * MGR.per, 0, MGR.cap) + (i >= 17 && S.wk >= 24 ? MGR.bot : 0);
-      if (p > 0 && rnd() < p) sackAI(c, m, `with the club ${ordS(i + 1)} in ${DIV[d]}`);
+      if (p > 0 && rnd() < p * costK(c, m)) sackAI(c, m, `with the club ${ordS(i + 1)} in ${DIV[d]}`);
     });
   }
 }
@@ -192,9 +235,28 @@ export function mgSummer(T, upOf) {
         open(c.id);
         return;
       }
-      if (wkAbs() - m.s < MGR.grace / 2) return;
-      const p = rel ? MGR.rel : i + 1 - exp >= MGR.gap + 2 ? MGR.far : 0;
-      if (p && rnd() < p) sackAI(c, m, rel ? 'after relegation' : `after finishing ${ordS(i + 1)}`);
+      const p = wkAbs() - m.s < MGR.grace / 2 ? 0 : rel ? MGR.rel : i + 1 - exp >= MGR.gap + 2 ? MGR.far : 0;
+      if (p && rnd() < p * costK(c, m)) {
+        sackAI(c, m, rel ? 'after relegation' : `after finishing ${ordS(i + 1)}`);
+        return;
+      }
+      // His contract ends this summer: renewed for two seasons, unless the club finished well
+      // below where it should.
+      if (m.ce != null && m.ce <= S.yr + 1) {
+        if (i + 1 - exp < MGR.gap) conAI(m, c, 3);
+        else {
+          delete m.w;
+          delete m.ce;
+          open(c.id);
+          if (news(c))
+            msg(
+              `${mgName(m)} leaves ${c.nm}`,
+              `${mgName(m)}'s contract at ${c.nm} has run out and the board have not renewed it. The job is on the Jobs list.`,
+              null,
+              'n'
+            );
+        }
+      }
     });
   });
   // Retired and too many: the pool keeps its best.
@@ -241,6 +303,7 @@ function fill(v) {
   if (!m) m = newMgr(c.rep - 1 + spread(c.id + S.yr));
   m.c = c.id;
   m.s = wkAbs();
+  conAI(m, c, MC.y + (hsh(m.id * 3 + S.yr) < 0.5 ? 1 : 0));
   S.vac = S.vac.filter(x => x !== v);
   if (news(c))
     msg(
@@ -264,7 +327,9 @@ export function noMove() {
 // Would club c consider you? ('' = yes.)
 // A club that sacked you (or that you walked out on) won't have you back within two seasons.
 function barred(c) {
-  const g = (S.sp || []).find(s => s.c === c.id && s.y1 != null && S.yr - s.y1 < 2 && s.why !== 'move');
+  const g = (S.sp || []).find(
+    s => s.c === c.id && s.y1 != null && S.yr - s.y1 < 2 && (s.why === 'sack' || s.why === 'resign')
+  );
   return !g ? '' : g.why === 'sack' ? `${c.nm} sacked you.` : `You walked out on ${c.nm}.`;
 }
 // Out of work for a while with nothing on the table: the club in your range doing worst against
@@ -303,14 +368,23 @@ export function lookWhy(c, any = false) {
 }
 const offerOpen = cid =>
   S.msg.some(m => m.act && m.act.k === 'job' && m.act.cid === cid && !m.act.done && wkAbs() <= m.act.exp);
+// The contract club c offers you: two seasons and the rest of this one, three if your name is as
+// big as the club's (a season more once this one's matches are over).
+export const myTerms = c => ({
+  w: mgW(c, S.mrep ?? c.rep),
+  ce: S.yr + ((S.mrep ?? 0) >= c.rep ? MC.yb : MC.y) + (S.wk > LW ? 1 : 0)
+});
 function offer(c, why) {
+  const t = myTerms(c);
   msg(
     `Job offer: ${c.nm}`,
-    `${why} The board of ${c.nm} (${DIV[c.d]}) would like you as their manager. The offer stands for ${MGR.offer} weeks.`,
+    `${why} The board of ${c.nm} (${DIV[c.d]}) would like you as their manager, on a contract to ${endY(t.ce)} at ${money(t.w)} a week. The offer stands for ${MGR.offer} weeks.`,
     {
       k: 'job',
       cid: c.id,
-      exp: wkAbs() + MGR.offer
+      exp: wkAbs() + MGR.offer,
+      w: t.w,
+      ce: t.ce
     },
     'c'
   );
@@ -337,7 +411,7 @@ export function accept(m) {
         : noMove();
   if (why) return why;
   a.done = 'Accepted.';
-  takeOver(c.id);
+  takeOver(c.id, 'move', a.w ? { w: a.w, ce: a.ce } : null);
   S.ap = [];
   for (const x of S.msg)
     if (x.act && x.act.k === 'job' && !x.act.done) x.act.done = `You took the job at ${c.nm}.`;
@@ -354,6 +428,70 @@ function tidy() {
   S.vac = (S.vac || []).filter(v => S.cl[v.c] && v.c !== S.hc);
   for (const c of S.cl)
     if (c.id !== S.hc && !mgOf(c.id) && !vacOf(c.id)) newMgr(c.rep - 0.5 + spread(c.id), c.id);
+  mgCons();
+}
+// ---- Your contract ----
+const spellOf = cid => (S.sp || []).filter(s => s.c === cid).at(-1);
+// n weeks of your wage, and of any pay-off still owed (from the club that sacked you).
+export function earn(n = 1) {
+  if (S.ern == null) return;
+  if (S.hc >= 0 && S.mc) {
+    S.ern += S.mc.w * n;
+    const sp = spellOf(S.hc);
+    if (sp) sp.e = (sp.e || 0) + S.mc.w * n;
+  }
+  for (const x of S.pof || []) {
+    const a = Math.min(x.left, x.w * n),
+      sp = spellOf(x.c);
+    x.left -= a;
+    S.ern += a;
+    if (S.cl[x.c]) S.cl[x.c].bal -= a;
+    if (sp) sp.e = (sp.e || 0) + a;
+  }
+  if (S.pof) S.pof = S.pof.filter(x => x.left > 0);
+  if (S.pof && !S.pof.length) delete S.pof;
+}
+// Sacked: half the rest of your contract now, the rest at your wage each week. Returns the text.
+export function payMe(c) {
+  const all = payOf(S.mc);
+  if (!all) return '';
+  const now0 = Math.round(all / 100) * 50,
+    sp = spellOf(c.id);
+  c.bal -= now0;
+  S.ern = (S.ern || 0) + now0;
+  if (sp) sp.e = (sp.e || 0) + now0;
+  if (all > now0) (S.pof ||= []).push({ c: c.id, w: S.mc.w, left: all - now0 });
+  return `Your contract had until ${endY(S.mc.ce)} to run: ${c.nm} pay you ${money(all)} in compensation, ${money(now0)} now and the rest at ${money(S.mc.w)} a week.`;
+}
+// Your final season: the board's offer of a new contract, once, while confidence is high enough.
+function renewWeek() {
+  const c = S.hc >= 0 ? me() : null,
+    k = S.mc;
+  if (!c || !k || k.ce !== S.yr + 1 || k.of === S.yr || S.wk < MC.rnw || S.wk > LW || S.conf < MC.conf)
+    return;
+  k.of = S.yr;
+  const y = S.conf >= 80 ? 3 : S.conf >= 65 ? 2 : 1,
+    w = r50(Math.max(k.w, mgW(c, S.mrep)) * (1 + (S.conf - MC.conf) / 250)),
+    ce = S.yr + 1 + y;
+  msg(
+    'A new contract',
+    `Your contract at ${c.nm} ends on ${endY(k.ce)}. The board are pleased with your work and offer you a new one: ${y} more season${y > 1 ? 's' : ''}, to ${endY(ce)}, at ${money(w)} a week (you earn ${money(k.w)} now). The offer stands for ${MC.exp} weeks. Turn it down, or let it lapse, and you leave the club when your contract runs out in the summer.`,
+    { k: 'mct', w, ce, exp: wkAbs() + MC.exp },
+    'c'
+  );
+}
+export function conYes(m) {
+  const a = m.act;
+  if (a.done) return a.done;
+  if (wkAbs() > a.exp) return 'The offer has lapsed.';
+  if (S.hc < 0 || !S.mc) return 'You are no longer at the club.';
+  S.mc = { w: a.w, ce: a.ce };
+  a.done = `Signed: to ${endY(a.ce)} at ${money(a.w)} a week.`;
+  return '';
+}
+export function conNo(m) {
+  m.act.done = 'Turned down. You leave when your contract runs out in the summer.';
+  if (S.mc) S.mc.no = 1;
 }
 // Weeks played out of work (S.uw, counted in mgWeek: the summer is not 52 weeks less a season's
 // 45); an older save out of work counts from S.ue. -1 = in a job.
@@ -362,6 +500,8 @@ export function mgWeek() {
   if (!S.mg) return;
   if (outWks() >= 0) S.uw = outWks() + 1;
   tidy();
+  earn();
+  renewWeek();
   boards();
   for (const v of (S.vac || []).slice()) if (wkAbs() >= v.f && !offerOpen(v.c)) fill(v);
   for (const a of (S.ap || []).slice()) {

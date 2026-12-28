@@ -34,8 +34,7 @@ change the golden test on purpose (see CLAUDE.md).
    position); every loan ends by the summer. Young players with 15+ league games develop 15%
    faster. Loan fees (3% of his value for three months, 6% to the end of the season, none at 21 or
    under) and an option to buy (his asking price plus a tenth, fixed at the start) since added.
-   Left for later: AI clubs lending to each other, and a
-   rule that a loan player can't play against his own club (cut: it needs the opponent threaded
+   AI clubs lending to each other since added (`aiLoans`). Left for later: a rule that a loan player can't play against his own club (cut: it needs the opponent threaded
    through every team selection).
 6. ~~**Cup competitions.**~~ Done: the League Cup (extra time and penalties on the night) and the
    Cup (replays), all 60 clubs over seven rounds (Premier clubs join in the second or third), ties on
@@ -112,8 +111,11 @@ change the golden test on purpose (see CLAUDE.md).
    vacancies, applications (an interview answer within a week), offers, resigning, your career
    spells, the managers of your division. Bigger clubs approach you. Sacked, you're out of work in
    the same world until a club takes you on. Staff and scouts stay with their club. AI managers now have
-   tactical styles and there's a manager of the season. Left for later: transfer styles, a pay-off for a
-   sacked manager, and the Table screen naming managers (they're on Jobs and Match day).
+   tactical styles and transfer styles, and there's a manager of the season. Managers have
+   contracts (`MC`): a wage that counts as your career earnings (Jobs, History), a pay-off when
+   sacked (from the club's bank; AI boards weigh it before sacking), the board's renewal offer in
+   your final season, and leaving when it runs out. Left for later: the Table screen naming
+   managers (they're on Jobs and Match day), and compensation when a club poaches a manager.
 
 ## Smaller improvements
 

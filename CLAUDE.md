@@ -351,6 +351,19 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     smallest vacancy after twice that, and from `MGR.make` weeks with nothing open a struggling
     club in your range sacks its manager to offer you the job (`makeRoom`); a last resort of
     either kind at most once every `MGR.remake` weeks (`S.mk`). No effect on results.
+    Contracts (`MC`; `mgW(c, r)` the wage, by tier and the club's and manager's reputation;
+    `wksTo`, `payOf`, `endY`): AI managers `m.w`, `m.ce` (from `hsh` in `mgCons` for any manager
+    in a job without one, two or three seasons on appointment in `fill`; in `mgSummer` one ending
+    is renewed for two seasons unless the club finished `MGR.gap` or more below `expOf`, when he
+    leaves). Yours `S.mc` `{w, ce, of, no}` (`startCareer`, `takeOver(cid, how, t)` from the job
+    offer's `act.w`/`act.ce`, `myTerms`). Wages are an earnings figure only (`S.ern`, spells' `e`;
+    `earn(n)` in `mgWeek`, the summer's weeks in `rollover`): AI running costs already cover them.
+    A sacking costs the club the rest of the contract from `c.bal`: AI at once (`sackAI`, and the
+    boards weigh it, `costK`); yours half at once and then your wage weekly (`payMe`, `S.pof`),
+    never for resigning or a contract that ran out. Your final season: from week `MC.rnw` with
+    confidence `MC.conf`+, the board offer a new deal once (`renewWeek`, message `act.k` 'mct',
+    `conYes`/`conNo`); with none, or turned down, the summer ends your job (`sackMe(t, 'end')`: out
+    of work, no reputation lost, never barred from going back). `tests/mcontract.test.mjs`.
   - `history.js` history: `seasonRecord` (from `review` at `END`, once a season) writes `S.hi`:
     each division's champions, runners-up, promoted (play-off winner marked) and relegated clubs,
     the cup finals, the awards (`HI`: player of the season, best average league rating at 20+
@@ -512,6 +525,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   job), `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
   never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
+  `S.mc`, `S.ern`, `S.pof` your contract, career earnings and pay-off still owed (missing `S.ern` = an
+  older save, `migrate` gives a contract and tells the player once).
   `S.mg`, `S.vac`, `S.mrep`, `S.ap`, `S.sp`, `S.ue`, `S.uw`, `S.mk`, `S.ld`, `S.fs`: managers and your jobs (see
   manager.js and jobs.js; missing in an older save, `migrate` adds them and tells the player once;
   a saved `S.over` career becomes out of work).
