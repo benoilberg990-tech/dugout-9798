@@ -170,38 +170,48 @@ test('when everyone gets hurt: three substitutes, ten men, and goals only by pla
 });
 
 test('goals come only from players on the pitch at the time', () => {
-  INJ.base = 0.3; // two or three injuries per side per match, at all sorts of minutes
-  while (S.wk < 41) {
-    clearBids();
-    assert.equal(advance().ok, true);
-  }
+  // Two worlds' seasons, so the checks below always have enough substitute goals to look at: in one
+  // season it is luck (2-12 over eight worlds), and a single world once fell below the minimum.
   let subGoals = 0,
-    late = 0;
-  // Whether a late substitute happens to score is luck; that substitutes come on at all sorts of
-  // minutes (so the checks below cover late ones) is not.
-  const lateOn = S.my.filter(Boolean).flatMap(g => g.inj.filter(x => x[5] != null && x[1] > 30)).length;
-  for (const g of S.my.filter(Boolean)) {
-    for (const k of [0, 1]) {
-      const inj = g.inj.filter(x => x[3] === k),
-        off = new Map(inj.map(x => [x[4], x[1]])),
-        on = new Map(inj.filter(x => x[5] != null).map(x => [x[5], x[1]]));
-      for (const [n, m, side, pid] of g.sc) {
-        if (side !== k) continue;
-        if (on.has(pid)) {
-          subGoals++;
-          if (on.get(pid) > 30) late++;
-          assert.ok(m > on.get(pid), `${n} scored at ${m} after coming on at ${on.get(pid)}`);
+    late = 0,
+    lateOn = 0;
+  for (const w of [13, 1]) {
+    if (w !== 13) {
+      genWorld(w);
+      cid = S.cl.filter(c => c.d === 1).sort((a, b) => a.rep - b.rep)[0].id;
+      startCareer(cid, 'Test');
+    }
+    INJ.base = 0.3; // two or three injuries per side per match, at all sorts of minutes
+    while (S.wk < 41) {
+      clearBids();
+      assert.equal(advance().ok, true);
+    }
+    INJ.base = BASE;
+    // Whether a late substitute happens to score is luck; that substitutes come on at all sorts of
+    // minutes (so the checks below cover late ones) is not.
+    lateOn += S.my.filter(Boolean).flatMap(g => g.inj.filter(x => x[5] != null && x[1] > 30)).length;
+    for (const g of S.my.filter(Boolean)) {
+      for (const k of [0, 1]) {
+        const inj = g.inj.filter(x => x[3] === k),
+          off = new Map(inj.map(x => [x[4], x[1]])),
+          on = new Map(inj.filter(x => x[5] != null).map(x => [x[5], x[1]]));
+        for (const [n, m, side, pid] of g.sc) {
+          if (side !== k) continue;
+          if (on.has(pid)) {
+            subGoals++;
+            if (on.get(pid) > 30) late++;
+            assert.ok(m > on.get(pid), `${n} scored at ${m} after coming on at ${on.get(pid)}`);
+          }
+          if (off.has(pid))
+            assert.ok(m <= off.get(pid), `${n} scored at ${m} after going off at ${off.get(pid)}`);
         }
-        if (off.has(pid))
-          assert.ok(m <= off.get(pid), `${n} scored at ${m} after going off at ${off.get(pid)}`);
       }
     }
   }
-  // Enough substitute goals for the checks above to mean something. With second positions an
-  // injured starter is more often covered from the bench by a defender or midfielder, so there
-  // are fewer than before (3-15 a season over eight worlds, was 6-16).
+  // Enough substitute goals for the checks above to mean something (14 and 16 over these two
+  // worlds, with and without the AI's half-time tempo change).
   assert.ok(
-    subGoals >= 3 && lateOn >= 5,
+    subGoals >= 5 && lateOn >= 10,
     `the check saw ${subGoals} substitute goals (${late} by players on after 30 minutes) and ${lateOn} late substitutes`
   );
 });

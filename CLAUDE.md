@@ -69,8 +69,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     the score. Your matches record their events in `S.cm` for the commentary.
     AI half-time changes (`aiHalf`, `AIH`): every side but yours, in every match, decides at
     half-time on the first half alone (before your changes, no `rnd`, so stopping changes
-    nothing): behind, mentality a step up (two down: Attacking and high tempo); ahead, a step
-    down unless `AIH.gap` the stronger (two up: always, low tempo); then up to `AIH.n` substitutes,
+    nothing): behind, mentality a step up; ahead, a step down unless `AIH.gap` the stronger (two
+    up: always); tempo untouched (two down used to mean Attacking and high tempo, which made 8+
+    goal games about twice as common as in real English football); then up to `AIH.n` substitutes,
     keeping `AIH.keep` for injuries, whoever a fresh bench man beats by `AIH.sub` over the second
     half with tiredness counted. Recorded as 's' and 't' (u/d) events; `AIH.off` is for tests.
     They add about 0.07 goals a game (fresh legs widen the strength gap, and goals rise faster
