@@ -449,7 +449,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   appearance and goal bonuses and release clause fee, `so` `{c, pc}` the club owed pc of his next
   fee (all missing = none; contract.js), `cu` cup-tied: the club he has played each cup for this
   season `{l, c}` (missing = none),
-  `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons,
+  `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons (one
+  released in-season and unsigned at the summer keeps his, under the club that let him go),
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,
   `as`/`cs` league assists and clean sheets this season (missing = none; `ss` rows gain the
   season's assists as a sixth entry, missing in older rows),
