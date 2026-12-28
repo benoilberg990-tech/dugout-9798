@@ -234,7 +234,7 @@ export function genWorld(seed) {
       v: 'inbox',
       prev: 'squad',
       pid: -1,
-      tf: { pos: '', mx: '', ag: '', ty: 'all', q: '' },
+      tf: { pos: '', mx: 'b', ag: '', ty: 'all', q: '' },
       td: 1,
       open: 0
     }

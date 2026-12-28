@@ -32,33 +32,35 @@ import {
   bill,
   blankF,
   club,
+  coA,
+  coF,
+  deF,
   demand,
   divs,
+  fiRec,
   gemRoll,
   isBg,
   kr,
-  rich,
   locked,
   me,
   msg,
+  newsClose,
+  newsOpen,
   nm,
   od,
   posS,
   rate,
   repStep,
+  rich,
+  rusty,
+  setC,
+  sharpWeek,
   sQ,
-  coA,
-  coF,
-  deF,
   squad,
   toFree,
   wageFor,
   willing,
-  yrsPref,
-  setC,
-  fiRec,
-  rusty,
-  sharpWeek
+  yrsPref
 } from './model.js';
 import { clamp, gauss, pick, r50, rnd } from './rng.js';
 import { S } from './state.js';
@@ -270,6 +272,7 @@ function* restG() {
   recover(cupDue(S.wk + 1) || euDue(S.wk + 1) ? 4 : 7);
   if (mw) sharpWeek(); // sharpness fades a little each league week (model.js SH)
   endWeek();
+  newsOpen();
   heal();
   moWeek(listAt);
   // A quarter of the year's development (the last quarter comes in the summer).
@@ -285,6 +288,7 @@ function* restG() {
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) bidReject(m, 'The bid has lapsed.');
   aiWeek(mw || S.wk > LW); // play-off weeks: the in-season market, not the summer's
   loanWeek();
+  newsClose();
   mgWeek();
   if (S.hc >= 0) {
     // Yours alone: bids for your players, the board and your contracts (none out of work).
@@ -893,7 +897,7 @@ export function startCareer(cid, name, mode = 'classic') {
   S.fv = 1;
   msg(
     `Welcome to ${c.nm}`,
-    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Your contract runs to ${endY(S.mc.ce)} at ${money(S.mc.w)} a week. Three sponsorship offers are waiting on the Finances screen.`,
+    `Welcome, ${S.mgr}. The board have given you a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week. The current wage bill is ${money(bill(cid))}.\nTheir target for the season: ${S.tgtT}.\nThe first match is on ${fmtD(wkDate(S.yr, 4))}, so use pre-season to strengthen the squad. Free agents can be signed at any time, and players in the last year of their contracts come cheap.\nKeep the bank balance above ${money(-od(c))} or the board will run out of patience. Your contract runs to ${endY(S.mc.ce)} at ${money(S.mc.w)} a week.\n\nBefore the first match:\n- Finances: pick one of the three sponsorship offers (the board choose for you if you don't).${S.st && !S.st.as ? '\n- Staff: hire an assistant manager for a report on each opponent.' : ''}\n- Squad: check the team and its weakest spot, then look on Transfers for players within your budget.\n- Continue plays the week; each match day shows your opponent before kick-off.`,
     null,
     'c'
   );

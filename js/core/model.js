@@ -354,6 +354,21 @@ export const msgG = m =>
     : /draw$|final|Physio|Suspension|^The cups|play-offs|\d-\d/i.test(m.t)
       ? 'm'
       : 'c');
+// The week's routine news gathered into one message (wkNews): newsOpen() before heal() in restG (season.js),
+// newsClose() after the loan round writes 'Week round-up' (News) with a part for each kind (fit
+// again, transfers, loans). Called outside a week (a test running heal() alone), each part is a
+// message of its own as before.
+let WN = null;
+export const newsOpen = () => (WN = []);
+export function wkNews(h, b, t, g) {
+  if (WN) WN.push([h, b]);
+  else msg(t, b, null, g);
+}
+export function newsClose() {
+  const w = WN;
+  WN = null;
+  if (w && w.length) msg('Week round-up', w.map(([h, b]) => `${h}\n${b}`).join('\n\n'), null, 'n');
+}
 export function msg(t, b, act, g) {
   S.msg.unshift({ id: ++S.mid, d: fmtD(now()), t, b, act: act || null, rd: false, g: g || 'c' });
   if (S.msg.length > 150) S.msg.length = 150;

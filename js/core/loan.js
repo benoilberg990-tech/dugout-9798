@@ -20,10 +20,11 @@ import {
   msg,
   myD,
   nm,
+  setC,
   squad,
   value,
   wasMine,
-  setC
+  wkNews
 } from './model.js';
 import { hsh, pick, rnd } from './rng.js';
 import { S } from './state.js';
@@ -282,8 +283,8 @@ export function loanWeek() {
   }
   for (const m of S.msg)
     if (m.act && m.act.k === 'loan' && !m.act.done && S.wk > m.act.exp) m.act.done = 'The offer has lapsed.';
-  const news = aiLoans();
-  if (news.length) msg('Loan news', news.join('\n'), null, 'n');
+  const lnews = aiLoans();
+  if (lnews.length) wkNews('Loans', lnews.join('\n'), 'Loan news', 'n');
   offers();
 }
 // The summer: everyone goes back.

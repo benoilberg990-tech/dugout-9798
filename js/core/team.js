@@ -1,5 +1,20 @@
 import { A, BENCH, FS, LINE, POS, SIDEP } from './data.js';
-import { FIT, byId, club, fiEff, fiOf, fmOf, moEff, msg, nm, rateAs, settle, shEff, squad } from './model.js';
+import {
+  FIT,
+  byId,
+  club,
+  fiEff,
+  fiOf,
+  fmOf,
+  moEff,
+  msg,
+  myD,
+  nm,
+  rateAs,
+  settle,
+  shEff,
+  squad
+} from './model.js';
 import { S } from './state.js';
 
 export let KC = null;
@@ -357,6 +372,31 @@ export const ab = lab =>
     .split(/[ -]/)
     .map(w => w[0].toUpperCase())
     .join('');
+// Stars for a player's ability (the screens' stars) are against your division (myD): 2.5 stars is
+// the ability of its average starter (`starMid`, the true ability of every English club's eleven
+// there, kept for the week), and each star `STAR.span` / 2.5 of ability either way, so its best
+// players reach five and a weak reserve none. An aggregate of the whole division, so no one
+// player's truth shows. Out of work, the division you last managed in.
+export const STAR = { span: 4 };
+let SM = null;
+export function starMid(d = myD()) {
+  const k = `${S.yr}.${S.wk}.${d}.${S.rs}`;
+  if (SM && SM.S === S && SM.k === k) return SM.v;
+  let t = 0,
+    n = 0;
+  for (const c of S.cl)
+    if (c.d === d)
+      for (const s of xi(c.id).xi)
+        if (s.p) {
+          t += s.p.r;
+          n++;
+        }
+  SM = { S, k, v: n ? t / n : 10 };
+  return SM.v;
+}
+// Ability r as stars, 0-5 to the nearest half.
+export const starsOf = r =>
+  Math.min(5, Math.max(0, Math.round((2.5 + ((r - starMid()) / STAR.span) * 2.5) * 2) / 2));
 export function divAvg(d) {
   const t = { G: 0, D: 0, M: 0, F: 0 },
     n = { G: 0, D: 0, M: 0, F: 0 };

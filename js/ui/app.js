@@ -1007,6 +1007,10 @@ document.addEventListener('click', e => {
       S.ui.tfo = !S.ui.tfo;
       render();
       break;
+    case 'tco':
+      S.ui.tco = !S.ui.tco;
+      render();
+      break;
     case 'tfreset':
       S.ui.tf = { ...TFD, af: [] };
       render();
@@ -1411,7 +1415,7 @@ function useSave(s) {
       v: 'inbox',
       prev: 'squad',
       pid: -1,
-      tf: { pos: '', mx: '', ag: '', ty: 'all', q: '' },
+      tf: { pos: '', mx: 'b', ag: '', ty: 'all', q: '' },
       td: 1,
       open: 0
     };
