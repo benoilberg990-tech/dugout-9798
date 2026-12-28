@@ -71,7 +71,9 @@ test('the summer clears them and keeps assists in the career record', () => {
     assert.equal(advance().ok, true);
   }
   const left = new Set(S.pl),
-    kept = [...was].filter(([p]) => left.has(p));
+    // A player released during the season and unsigned at the summer has no season row (the
+    // summer writes them for players at clubs only), so free agents are left out here.
+    kept = [...was].filter(([p]) => left.has(p) && p.c >= 0);
   assert.ok(kept.length > 100, `${kept.length} with assists still playing`);
   for (const [p, a] of kept) {
     assert.equal(p.as, undefined);

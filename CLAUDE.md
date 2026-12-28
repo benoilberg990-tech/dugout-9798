@@ -195,6 +195,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     option to buy at `optPrice` (asking price plus a tenth, fixed at the start; `optWhy`, `buyOut`:
     he joins on his current contract). A player on loan has `p.c` = the club he plays for; `bill()` splits his wage.
     Anything that buys, sells or releases players must skip `p.lo`.
+    AI clubs lend each other young players (`aiLoans`, `AIL`, in `loanWeek`): with chance `AIL.ch` a
+    week each English AI club with over 20 of its own lends one of `AIL.age` or under outside its
+    best `AIL.top` (fit, not listed, banned, pre-contracted or locked) to a smaller English club
+    (lower division, or `AIL.rep` less reputation) short in his position that would play him,
+    at `AIL.ws` of his wage, no fee, three months or to the end of the season. Never your club.
+    About two dozen a season; news ('Loan news', tab n) for your division only; recalls and the
+    summer end them as for any loan.
   - `playoff.js` play-offs below the Premier: drawn after the last league round (`startPo`),
     3rd v 6th and 4th v 5th over two legs (weeks 42-43, extra time and penalties if level on
     aggregate via `play`'s `lv`), a final at a neutral ground (week 44, `nu`). `poWinner(d)` goes up

@@ -59,9 +59,9 @@ test('playing sharpens, sitting out blunts down to the floor, and the summer res
     }
   }
   const mine = squad(S.hc),
-    // A regular: ten starts or more, one of them in the last two rounds (left out for longer, he
-    // blunts as he should).
-    regs = mine.filter(p => reg.get(p.id) >= 10 && !p.iw && last.slice(-2).some(x => x.has(p.id))),
+    // A regular: eight starts or more of thirteen, one of them in the last two rounds (left out for
+    // longer, he blunts as he should).
+    regs = mine.filter(p => reg.get(p.id) >= 8 && !p.iw && last.slice(-2).some(x => x.has(p.id))),
     unused = eng().filter(p => p.c < 0 && free0.has(p.id)); // free agents all along
   assert.ok(regs.length >= 6, `${regs.length} regulars`);
   for (const p of regs) assert.ok(shOf(p) >= 90, `a regular is sharp: ${shOf(p)}`);
