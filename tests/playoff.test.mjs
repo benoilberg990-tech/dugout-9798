@@ -139,3 +139,27 @@ test('promotion money: promoted clubs get a wage budget near the division and a 
   }
   assert.ok(tb0.size > 0);
 });
+
+test('Match day has the play-off venues as played, and the second leg tells the aggregate', async () => {
+  const { takeOver } = await import('../js/core/jobs.js');
+  const { upNext } = await import('../js/core/season.js');
+  const { legOne, lines } = await import('../js/core/commentary.js');
+  career(4);
+  toWeek(LW);
+  const t = S.po.d[1].s[0];
+  takeOver(t.h); // the higher-placed club: away in the first leg, at home in the second
+  for (const leg of [0, 1]) {
+    const u = upNext();
+    assert.equal(u.k, 'p');
+    assert.equal(u.h, leg ? t.h : t.a, 'the first leg at the lower-placed club');
+    step();
+    assert.equal(t.r[leg].h, u.h, 'played where Match day said');
+  }
+  const e = S.cm[S.cm.length - 1],
+    L1 = legOne(e.h, e.a, e.wk);
+  assert.ok(L1, 'the second leg knows its first leg');
+  assert.equal(L1.g[t.a], t.r[0].hg);
+  const L = lines(e);
+  assert.match(L.find(l => l.lab === 'HT').t, /Aggregate: /);
+  assert.match(L[L.length - 1].t, /go through/, L[L.length - 1].t);
+});

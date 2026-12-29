@@ -78,7 +78,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     with it than they fall).
   - `commentary.js` the commentary text from those events (`lines`, phrases picked with `hsh`,
     so a match always reads the same; `cmOf`, `endOf`). Players go by surname, with an initial
-    (or the first name) when two in the match share one (`surOf`). The match screen (`views/match.js`)
+    (or the first name) when two in the match share one (`surOf`).
+    A second leg (play-off semi-final or European round) reads its first leg from the tie
+    (`legOne(h, a, wk)`, `aggNow`; nothing extra stored in `S.cm`): the aggregate at half-time
+    and full-time, who goes through, the scoreboard's "agg", and Match day's first-leg line.
+    `upNext` gives a Cup replay ` replay` in `lab` and the drawn match as `rp`. Play-off matches
+    are played straight through (`play`, no half-time stop). The match screen (`views/match.js`)
     replays it after Continue (`S.ui.mq`; menu and Continue hidden until it ends) or reads it
     back (`S.ui.mv`) from the result message or the fixtures.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,
