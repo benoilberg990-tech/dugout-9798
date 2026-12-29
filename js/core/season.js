@@ -114,14 +114,16 @@ export function upNext() {
     const cn = myNext();
     if (cn && cn.wk === w) {
       const [h, a] = venue(cn.t),
-        f = cn.i === fin(); // a final: at a neutral ground
+        f = cn.i === fin(), // a final: at a neutral ground
+        rp = !f && cn.t.r && cn.t.r.length ? cn.t.r[cn.t.r.length - 1] : null; // the drawn match before
       return {
         k: 'c',
         h: f ? null : h,
         a: f ? null : a,
         o: h === S.hc ? a : h,
         t: midweek(w),
-        lab: `${CUP[cn.k].n}, ${f ? 'final' : rnOf(cn.i)}`
+        lab: `${CUP[cn.k].n}, ${f ? 'final' : rnOf(cn.i)}${rp ? ' replay' : ''}`,
+        ...(rp ? { rp } : {})
       };
     }
   }
@@ -143,8 +145,8 @@ export function upNext() {
     if (w !== (k === 'f' ? END : LW + 1 + leg)) return null;
     return {
       k: 'p',
-      h: k === 'f' ? null : leg ? t.a : t.h,
-      a: k === 'f' ? null : leg ? t.h : t.a,
+      h: k === 'f' ? null : leg ? t.h : t.a, // the first leg at the lower-placed club (t.a)
+      a: k === 'f' ? null : leg ? t.a : t.h,
       o: t.h === S.hc ? t.a : t.h,
       t: wkDate(S.yr, w),
       lab: k === 'f' ? 'Play-off final' : `Play-off semi-final, ${leg ? 'second' : 'first'} leg`

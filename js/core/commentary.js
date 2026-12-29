@@ -81,7 +81,7 @@ const T = {
   ],
   i: ['{P} is hurt and cannot carry on. {Q} comes on.', '{P} limps off, replaced by {Q}.'],
   i0: ['{P} is hurt, and {T} have nobody left to bring on. They are down to {N}.'],
-  sb: ['{T} make a change at the break: {Q} on for {P}.', '{Q} replaces {P} for the second half.'],
+  sb: ['{T} make a change at the break: {Q} on for {P}.', '{Q} replaces {P} for {T} in the second half.'],
   // An AI side's half-time change of approach (match.js aiHalf): u pushing on when behind, d
   // sitting back when ahead.
   tu: [
@@ -116,6 +116,38 @@ function surOf(e) {
   };
 }
 
+// The first leg of a two-legged tie between h and a (play-off semi-final or European round),
+// played before week wk at a's ground: { g: goals by club id, aw: away goals count, t: the tie }.
+// Null for any other match. Read from the ties, so the commentary records stay as they were.
+export function legOne(h, a, wk) {
+  const ties = [];
+  if (S.po && S.po.yr === S.yr) for (const P of S.po.d) if (P) ties.push(...P.s.map(t => [t, false]));
+  for (const k of ['eu', 'cw'])
+    if (S[k] && S[k].yr === S.yr) for (const r of S[k].rd) ties.push(...r.map(t => [t, true]));
+  for (const [t, aw] of ties) {
+    const r0 = t.r && t.r[0];
+    if (r0 && r0.h === a && r0.wk < wk && ((t.h === h && t.a === a) || (t.h === a && t.a === h)))
+      return { g: { [h]: r0.ag, [a]: r0.hg }, aw, t };
+  }
+  return null;
+}
+// Aggregate after this leg's score sc ([h, a]) and who goes through; level with no away-goals
+// winner means it is not settled yet (extra time, or penalties: w null).
+export function aggNow(e, L1, sc) {
+  const x = sc[0] + L1.g[e.h],
+    y = sc[1] + L1.g[e.a];
+  let w = x > y ? e.h : y > x ? e.a : null,
+    how = 'agg';
+  if (w == null && L1.aw && L1.g[e.h] !== sc[1]) {
+    w = L1.g[e.h] > sc[1] ? e.h : e.a; // more goals away from home
+    how = 'aw';
+  }
+  if (w == null && e.pen) {
+    w = e.pen[0] > e.pen[1] ? e.h : e.a;
+    how = 'pen';
+  }
+  return { x, y, w, how };
+}
 export const cmOf = id => (S.cm || []).find(e => e.id === id);
 export function lines(e) {
   const sur = surOf(e),
@@ -135,7 +167,22 @@ export function lines(e) {
     men = [11, 11],
     out = [],
     say = (m, lab, t, k, s) => out.push({ m, lab, t, sc: [...sc], k, s }),
-    score = () => `${H} ${sc[0]}-${sc[1]} ${A}.`;
+    score = () => `${H} ${sc[0]}-${sc[1]} ${A}.`,
+    L1 = e.k === 'f' ? null : legOne(e.h, e.a, e.wk),
+    agg = () => {
+      const g = aggNow(e, L1, sc);
+      return `Aggregate: ${H} ${g.x}-${g.y} ${A}.`;
+    },
+    through = () => {
+      const g = aggNow(e, L1, sc);
+      if (g.w == null) return '';
+      const W = g.w === e.h ? H : A;
+      return g.how === 'aw'
+        ? `${W} go through on away goals, ${Math.max(g.x, g.y)}-${Math.min(g.x, g.y)} on aggregate.`
+        : g.how === 'pen'
+          ? ''
+          : `${W} go through, ${Math.max(g.x, g.y)}-${Math.min(g.x, g.y)} on aggregate.`;
+    };
   say(
     0,
     "0'",
@@ -149,7 +196,7 @@ export function lines(e) {
   const pause = m => {
     if (!ht && m > 45) {
       ht = true;
-      say(45, 'HT', `Half-time: ${score()}`, 'x');
+      say(45, 'HT', `Half-time: ${score()}${L1 ? ` ${agg()}` : ''}`, 'x');
     }
     if (!ft && m > 90) {
       ft = true;
@@ -200,9 +247,14 @@ export function lines(e) {
   }
   pause(e.et ? 91 : 46);
   const st = e.st ? ` Shots: ${e.st[0]}-${e.st[1]} (on target ${e.st[2]}-${e.st[3]}).` : '';
-  if (!e.et) say(90, 'FT', `Full-time: ${score()}${st}`, 'x');
+  if (!e.et) say(90, 'FT', `Full-time: ${score()}${L1 ? ` ${through() || agg()}` : ''}${st}`, 'x');
   else {
-    say(120, 'ET', `End of extra time: ${score()}${e.pen ? ' Penalties.' : ''}${e.pen ? '' : st}`, 'x');
+    say(
+      120,
+      'ET',
+      `End of extra time: ${score()}${e.pen ? ' Penalties.' : L1 ? ` ${through() || agg()}` : ''}${e.pen ? '' : st}`,
+      'x'
+    );
     if (e.pen) {
       const pk = [0, 0];
       (e.pk || []).forEach(([side, pid, ok], j) => {
@@ -220,7 +272,7 @@ export function lines(e) {
       out.push({
         m: 121 + (e.pk || []).length * 0.6,
         lab: 'FT',
-        t: `${w} win ${Math.max(...e.pen)}-${Math.min(...e.pen)} on penalties.${st}`,
+        t: `${w} ${L1 ? 'go through' : 'win'} ${Math.max(...e.pen)}-${Math.min(...e.pen)} on penalties${L1 ? `, ${aggNow(e, L1, sc).x}-${aggNow(e, L1, sc).y} on aggregate` : ''}.${st}`,
         sc: [...sc],
         k: 'x'
       });

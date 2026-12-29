@@ -313,3 +313,19 @@ test('cup-tied: a player who has played in a cup for one club sits out its ties 
   setC(p, was);
   assert.equal(cupTied(p, 'l'), false, 'back at his own club');
 });
+
+test('Match day calls a Cup replay a replay and carries the drawn match', async () => {
+  const { takeOver } = await import('../js/core/jobs.js');
+  const { upNext } = await import('../js/core/season.js');
+  const waiting = () =>
+    S.cup.c.rd.flat().find(t => t.w == null && t.r && t.r.length === 1 && t.r[0].hg === t.r[0].ag);
+  while (!waiting() && S.wk < LW) step();
+  const t = waiting();
+  assert.ok(t, 'a drawn Cup tie this season');
+  takeOver(S.cl.some(c => c.id === t.h) ? t.h : t.a);
+  const u = upNext();
+  assert.equal(u.k, 'c');
+  assert.match(u.lab, /replay$/);
+  assert.equal(u.rp, t.r[0]);
+  assert.equal(u.h, t.r[0].h === t.h ? t.a : t.h, 'at the other ground');
+});

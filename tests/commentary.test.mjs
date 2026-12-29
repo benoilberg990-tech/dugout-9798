@@ -160,3 +160,16 @@ test('two players in a match with one surname get an initial, or a first name', 
   assert.ok(said().some(t => t.includes(`${p.f} ${p.l}`)), 'the first name when the initial is shared too');
   [other.f, other.l] = [f0, l0];
 });
+
+test('the aggregate after a second leg: goals, then away goals, then penalties', async () => {
+  const { aggNow } = await import('../js/core/commentary.js');
+  // Club 1 lost the first leg 2-1 away (1 away goal); club 2 is away now.
+  const e = { h: 1, a: 2 },
+    L1 = { g: { 1: 1, 2: 2 }, aw: true };
+  assert.deepEqual(aggNow(e, L1, [2, 0]), { x: 3, y: 2, w: 1, how: 'agg' });
+  assert.deepEqual(aggNow(e, L1, [1, 0]), { x: 2, y: 2, w: 1, how: 'aw' }, 'level: one away goal to none');
+  assert.equal(aggNow(e, L1, [2, 1]).w, null, 'one away goal each: not settled');
+  assert.deepEqual(aggNow(e, L1, [3, 2]), { x: 4, y: 4, w: 2, how: 'aw' }, 'two away goals to one');
+  assert.equal(aggNow(e, { ...L1, aw: false }, [1, 0]).w, null, 'no away goals in the play-offs: not settled');
+  assert.deepEqual(aggNow({ ...e, pen: [3, 4] }, { ...L1, aw: false }, [1, 0]), { x: 2, y: 2, w: 2, how: 'pen' });
+});

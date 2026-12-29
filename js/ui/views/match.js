@@ -5,7 +5,7 @@ import { insRows } from './ins.js';
 import { MT } from '../../core/data.js';
 import { byId, club, fiOf, moWord, nm, posS, shOf, shWord } from '../../core/model.js';
 import { S } from '../../core/state.js';
-import { cmOf, lines } from '../../core/commentary.js';
+import { aggNow, cmOf, legOne, lines } from '../../core/commentary.js';
 import { condS, esc } from '../dom.js';
 
 export const SPEED = { n: 0.3, q: 0.9 }; // match minutes per tenth of a second
@@ -24,7 +24,10 @@ export function vMatch() {
     sc = last.sc,
     clock = done ? last.lab : `${Math.min(Math.floor(t), e.et ? 120 : 90)}'`,
     more = q && q.i < q.ids.length - 1,
-    pens = done && e.pen ? ` <small>(${e.pen[0]}-${e.pen[1]} pens)</small>` : '';
+    pens = done && e.pen ? ` <small>(${e.pen[0]}-${e.pen[1]} pens)</small>` : '',
+    L1 = e.k === 'f' ? null : legOne(e.h, e.a, e.wk), // a second leg: the aggregate as it stands
+    ag = L1 ? aggNow(e, L1, sc) : null,
+    aggS = ag ? ` <small>(agg ${ag.x}-${ag.y})</small>` : '';
   const btns = q
     ? done
       ? e.htp && q.ht && q.ht.id === e.id
@@ -40,7 +43,7 @@ export function vMatch() {
           )
           .join('')}</div><button class="bt" data-a="mskip">Skip to result</button>`
     : `<button class="bt" data-a="back">Back</button>`;
-  return `<h2 class="hb">${esc(title(e))}${q && q.ids.length > 1 ? ` · ${q.i + 1} of ${q.ids.length}` : ''}</h2><div class="pad"><div class="msb" aria-live="off"><span class="tm${e.h === S.hc ? ' me' : ''}">${esc(club(e.h).nm)}</span><b class="v msc">${sc[0]}-${sc[1]}${pens}</b><span class="tm${e.a === S.hc ? ' me' : ''}">${esc(club(e.a).nm)}</span><span class="clk">${esc(clock)}</span></div><div class="row mbt">${btns}</div>${q && done && e.htp && q.ht && q.ht.id === e.id ? htPanel(q.ht) : ''}<p class="now${last.k === 'g' ? ' gl' : ''}" aria-live="polite">${esc(last.t)}</p><ol class="cm">${shown
+  return `<h2 class="hb">${esc(title(e))}${q && q.ids.length > 1 ? ` · ${q.i + 1} of ${q.ids.length}` : ''}</h2><div class="pad"><div class="msb" aria-live="off"><span class="tm${e.h === S.hc ? ' me' : ''}">${esc(club(e.h).nm)}</span><b class="v msc">${sc[0]}-${sc[1]}${pens}${aggS}</b><span class="tm${e.a === S.hc ? ' me' : ''}">${esc(club(e.a).nm)}</span><span class="clk">${esc(clock)}</span></div><div class="row mbt">${btns}</div>${q && done && e.htp && q.ht && q.ht.id === e.id ? htPanel(q.ht) : ''}<p class="now${last.k === 'g' ? ' gl' : ''}" aria-live="polite">${esc(last.t)}</p><ol class="cm">${shown
     .slice(0, -1)
     .map(
       l =>
