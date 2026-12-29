@@ -140,3 +140,23 @@ test('a season keeps your matches, and the summer clears them', () => {
   advance();
   assert.deepEqual(S.cm, []);
 });
+
+test('two players in a match with one surname get an initial, or a first name', () => {
+  career(5);
+  play(cid, opp, 0, 2);
+  const e = last(),
+    pid = e.ev.find(x => ['g', 'c', 'y'].includes(x[1]) && typeof x[3] === 'number')[3],
+    p = squad(cid).concat(squad(opp)).find(q => q.id === pid),
+    other = squad(p.c === cid ? opp : cid)[0],
+    [f0, l0] = [other.f, other.l],
+    said = () => lines(e).filter(l => l.t.includes(p.l)).map(l => l.t);
+  assert.ok(said().length, 'he is in the commentary');
+  // Alone with his surname, it is used on its own.
+  assert.ok(said().some(t => new RegExp(`(^|[^.] )${p.l}\\b`).test(t) || t.startsWith(p.l)));
+  other.l = p.l;
+  other.f = p.f[0] === 'Z' ? 'Yann' : 'Zak';
+  assert.ok(said().some(t => t.includes(`${p.f[0]}. ${p.l}`)), 'an initial when another shares it');
+  other.f = p.f[0] + 'zzz';
+  assert.ok(said().some(t => t.includes(`${p.f} ${p.l}`)), 'the first name when the initial is shared too');
+  [other.f, other.l] = [f0, l0];
+});

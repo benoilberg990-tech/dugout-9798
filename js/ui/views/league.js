@@ -69,7 +69,7 @@ function vEu(k) {
             for (let j = 0; j < legs; j++) {
               const r = t.r[j],
                 [h, a] = j ? [t.a, t.h] : [t.h, t.a];
-              if (r || t.w == null) rs.push(row(h, a, r, me + (j ? ' rp' : '')));
+              if (r || (t.w == null && (j === 0 || t.r[0]))) rs.push(row(h, a, r, me + (j ? ' rp' : '')));
             }
             if (t.w != null && !fin) {
               const { g, aw } = aggOf(t),
@@ -90,7 +90,7 @@ function vEu(k) {
       })
       .reverse()
       .join('') +
-    `<p class="small mut hlp">${k === 'e' ? 'The champions of each nation' : "Each nation's cup winners"}, two legs a round. Level on aggregate, more away goals goes through; then extra time (away goals count) and penalties. The final is one match at a neutral ground. The second line of a tie is its second leg. aet: after extra time.</p>`
+    `<p class="small mut hlp">${k === 'e' ? 'The champions of each nation' : "Each nation's cup winners"}, two legs a round. Level on aggregate, more away goals goes through; then extra time (away goals count) and penalties. The final is one match at a neutral ground. A tie shows its first leg, then its second once the first is played (in italics). aet: after extra time.</p>`
   );
 }
 // This season's play-offs in division d, once drawn.

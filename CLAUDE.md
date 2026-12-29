@@ -77,7 +77,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     They add about 0.07 goals a game (fresh legs widen the strength gap, and goals rise faster
     with it than they fall).
   - `commentary.js` the commentary text from those events (`lines`, phrases picked with `hsh`,
-    so a match always reads the same; `cmOf`, `endOf`). The match screen (`views/match.js`)
+    so a match always reads the same; `cmOf`, `endOf`). Players go by surname, with an initial
+    (or the first name) when two in the match share one (`surOf`). The match screen (`views/match.js`)
     replays it after Continue (`S.ui.mq`; menu and Continue hidden until it ends) or reads it
     back (`S.ui.mv`) from the result message or the fixtures.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,
@@ -411,6 +412,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   Pointing at a shirt in the lower half of the window moves the card to the top (`.pcd.up`), so it
   never covers the shirt you point at. The Table screen's tabs come in labelled groups (England,
   Records, Cups, Abroad; `.tgs`). Half-time has a second Second half button by the score.
+  Before a division's first league match the Stats tab shows last season's awards from `S.hi`.
+  A big moment of bad news (relegated, sacked) dims the poster.
   Headings: a screen or panel title is the blue `.hb` bar; a section within it is a plain `h3`
   (cyan, one style everywhere). A disabled button is flat and dashed; say nearby why it is.
   Help text: explanation paragraphs carry the class `hlp`, hidden when `S.nhl` (the Game screen's

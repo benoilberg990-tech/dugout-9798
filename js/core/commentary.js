@@ -3,7 +3,7 @@
 // always reads the same. A line: { m: when it appears (minutes; the shoot-out after 120),
 // lab: the minute shown, t: text, sc: the score after it, k: kind (g goal, c chance, y/r card,
 // i injury, s a half-time substitution, x half-time, full-time and the like) }.
-import { byId, club } from './model.js';
+import { byId, club, squad } from './model.js';
 import { hsh } from './rng.js';
 import { S } from './state.js';
 
@@ -98,11 +98,28 @@ const T = {
 // Which missed chances make the commentary (all goals, cards, injuries and woodwork do).
 const KEEP = { s: 0.75, w: 0.4, b: 0.3, p: 1 };
 const seedOf = id => [...String(id)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7);
-const sur = id => byId(id)?.l || 'A player';
+// Surnames for one match: with an initial (or the first name) when two players in it share one.
+function surOf(e) {
+  const ids = new Set([...squad(e.h), ...squad(e.a)].map(p => p.id));
+  for (const x of e.ev)
+    for (const v of [x[3], x[4], x[5], x[6]]) if (typeof v === 'number' && v > 0) ids.add(v);
+  for (const k of e.pk || []) ids.add(k[1]);
+  const ps = [...ids].map(byId).filter(Boolean),
+    n = f => ps.reduce((m, p) => m.set(f(p), (m.get(f(p)) || 0) + 1), new Map()),
+    bySur = n(p => p.l),
+    byIni = n(p => `${p.f[0]}. ${p.l}`);
+  return id => {
+    const p = byId(id);
+    if (!p) return 'A player';
+    if (bySur.get(p.l) < 2) return p.l;
+    return byIni.get(`${p.f[0]}. ${p.l}`) < 2 ? `${p.f[0]}. ${p.l}` : `${p.f} ${p.l}`;
+  };
+}
 
 export const cmOf = id => (S.cm || []).find(e => e.id === id);
 export function lines(e) {
-  const H = club(e.h).nm,
+  const sur = surOf(e),
+    H = club(e.h).nm,
     A = club(e.a).nm,
     seed = seedOf(e.id),
     used = {},

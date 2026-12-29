@@ -377,7 +377,13 @@ export function next() {
     return;
   }
   const c0 = S.hc >= 0 ? me() : null,
-    pos0 = c0 && S.wk >= 4 ? ord(standings(c0.d).findIndex(x => x.id === S.hc) + 1) : 'Pre-season',
+    nx0 = c0 && S.wk < 4 ? upNext() : null,
+    pos0 =
+      c0 && S.wk >= 4
+        ? ord(standings(c0.d).findIndex(x => x.id === S.hc) + 1)
+        : nx0 && nx0.k !== 'f'
+          ? 'Opening day'
+          : 'Pre-season',
     bal0 = c0 ? c0.bal : 0,
     seen = new Set((S.cm || []).map(e => e.id));
   if (S.ui.v === 'pre') S.ui.v = 'inbox';
