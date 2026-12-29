@@ -44,6 +44,12 @@ h3 {
   font-size: 16px;
   color: var(--cy);
 }
+/* A heading within a section (a division in History, the half-time bench). */
+h4 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  color: var(--cy);
+}
 :focus-visible {
   outline: 3px solid var(--cy);
   outline-offset: 2px;
@@ -1383,6 +1389,12 @@ label.chk input {
 .bm-cup .ht h1 {
   color: var(--cy);
 }
+/* Bad news: the floodlights are off. */
+.bm-down .pst,
+.bm-sack .pst,
+.hero.sk .pst {
+  filter: grayscale(0.85) brightness(0.55);
+}
 .bm-down .ht h1,
 .bm-sack .ht h1 {
   color: #c9c9c9;
@@ -1519,4 +1531,16 @@ label.chk input {
   color: var(--mut);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+/* Cup and European draws: the same columns in every round, so the scores line up. */
+.cupt {
+  table-layout: fixed;
+  width: 100%;
+}
+.cupt td:nth-child(2) {
+  width: 72px;
+  text-align: center;
+}
+.cupt td[colspan] {
+  text-align: left;
 }

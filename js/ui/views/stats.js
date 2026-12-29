@@ -36,6 +36,24 @@ export function vStats() {
   const pick = `<div class="row">${divs()
     .map(x => `<button class="bt${x === d ? ' on' : ''}" data-a="sdiv" data-d="${x}">${DIV[x]}</button>`)
     .join('')}</div>`;
+  // Before the division's first league match: last season's awards, not four empty lists.
+  if (!ps.some(p => p.sa > 0)) {
+    const h = (S.hi || []).at(-1),
+      x = h?.d?.[d],
+      aw = x
+        ? [
+            x.ts && `Top scorer: ${esc(x.ts.n)}, ${esc(x.ts.cn)}, ${x.ts.v} league goals.`,
+            x.pot &&
+              `Player of the season: ${esc(x.pot.n)}, ${esc(x.pot.cn)}, average rating ${x.pot.v.toFixed(2)}.`,
+            x.ypy && `Young player of the season: ${esc(x.ypy.n)}, ${esc(x.ypy.cn)}, aged ${x.ypy.ag}.`
+          ].filter(Boolean)
+        : [];
+    return `${pick}<p class="note">No league matches in ${DIV[d]} yet this season.</p>${
+      aw.length
+        ? `<h3 class="cuph">Last season in ${esc(x.n)}</h3>${aw.map(l => `<p>${l}</p>`).join('')}<div class="row"><button class="bt" data-a="tdiv" data-d="h">History</button></div>`
+        : ''
+    }`;
+  }
   const lists = `<div class="stg">${list('Top scorers', ps, p => p.sg || 0)}${list('Assists', ps, p => p.as || 0)}${list(
     'Best average rating',
     ps.filter(p => (p.rn || 0) >= STAT.minR),

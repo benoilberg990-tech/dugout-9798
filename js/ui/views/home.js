@@ -37,7 +37,7 @@ export function vNew() {
 <h2>Or take over any club</h2><p class="mut">Every club in the three divisions, on its own budget. A bigger club has more money, a stronger squad and a board expecting more.</p><div class="row" role="group" aria-label="Division">${DIV.map((n, d) => `<button class="bt${d === td ? ' on' : ''}" data-a="ngd" data-d="${d}" aria-pressed="${d === td}">${n}</button>`).join('')}</div><div class="scroll"><table class="pick"><thead><tr><th>Club</th><th>Reputation</th><th class="n">Budget</th><th class="n">Ground</th><th class="n">Squad</th></tr></thead><tbody>${all.map(c => `<tr><td><button class="lk" data-a="startc" data-m="club" data-id="${c.id}"><span class="kit sm" style="--k1:${c.kit[0]};--k2:${c.kit[1]}"></span>${esc(c.nm)}</button></td><td>${stars(5 + c.rep * 0.75)}</td><td class="n">${money(c.tb)}</td><td class="n">${c.cap.toLocaleString('en-GB')}</td><td class="n">${xi(c.id).str.toFixed(1)}</td></tr>`).join('')}</tbody></table></div><p class="mut small">All clubs and players are fictional and randomly generated. Any resemblance to real people is coincidental.</p></section>`;
 }
 export function vOver() {
-  return `<section class="hero">${POSTER}<div class="ht"><h1>Sacked</h1><p>${esc(S.overT || '')}</p></div></section><div class="pad"><div class="row"><button class="bt go" data-a="newgame">Start a new career</button></div></div>`;
+  return `<section class="hero sk">${POSTER}<div class="ht"><h1>Sacked</h1><p>${esc(S.overT || '')}</p></div></section><div class="pad"><div class="row"><button class="bt go" data-a="newgame">Start a new career</button></div></div>`;
 }
 // A real date (the copy you downloaded), not a game date: Mon 21 Dec.
 const dayOf = t =>
