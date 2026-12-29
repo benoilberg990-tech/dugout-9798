@@ -1377,6 +1377,8 @@ document.addEventListener('mouseover', e => {
     h = r ? pickCard(r, el ? S.ui.sw : null) : '';
   cd.innerHTML = h;
   cd.hidden = !h;
+  // Low on the screen, the card would cover the shirt you point at: it goes to the top instead.
+  if (el) cd.classList.toggle('up', e.clientY > innerHeight * 0.5);
 });
 // A ready-made or saved search fills in the filters.
 document.addEventListener('change', e => {

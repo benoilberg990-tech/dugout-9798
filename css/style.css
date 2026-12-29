@@ -1214,6 +1214,17 @@ tr.nxt td {
   box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.55);
   pointer-events: none; /* to look at, never in the way of a shirt or a row under it */
 }
+/* Pointing at a shirt low on the screen: the card moves to the top, so the shirt stays in view. */
+.pcd.up {
+  position: fixed;
+  top: 6px;
+  bottom: auto;
+  left: 50%;
+  width: min(1076px, calc(100vw - 24px));
+  margin: 0;
+  transform: translateX(-50%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
 .pch {
   display: flex;
   flex-wrap: wrap;
@@ -1488,4 +1499,24 @@ label.chk input {
 .frb .bt small {
   font-size: 13px;
   font-weight: 400;
+}
+/* The Table screen's tabs, in labelled groups: England, Records, Cups, Abroad. */
+.tgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-bottom: 4px;
+}
+.tgr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tgl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }

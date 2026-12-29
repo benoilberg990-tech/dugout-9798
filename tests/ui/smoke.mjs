@@ -21,7 +21,7 @@ const step = async (name, fn) => { try { await fn(); console.log(`ok - ${name}`)
 const playOut = async () => {
   for (;;) {
     if (await page.locator('[data-a=mskip]:visible').count()) await page.click('[data-a=mskip]');
-    else if (await page.locator('[data-a=sh2]:visible').count()) await page.click('[data-a=sh2]');
+    else if (await page.locator('[data-a=sh2]:visible').count()) await page.locator('[data-a=sh2]').first().click();
     else if (await page.locator('[data-a=mnext]:visible').count()) await page.click('[data-a=mnext]');
     else break;
   }
@@ -30,7 +30,7 @@ const playOut = async () => {
 const playOut0 = async () => {
   for (;;) {
     if (await page.locator('[data-a=mskip]:visible').count()) await page.click('[data-a=mskip]');
-    else if (await page.locator('[data-a=sh2]:visible').count()) await page.click('[data-a=sh2]');
+    else if (await page.locator('[data-a=sh2]:visible').count()) await page.locator('[data-a=sh2]').first().click();
     else break;
   }
 };
@@ -515,7 +515,7 @@ try {
       if (canSub) assert.notEqual(await page.locator('#hso0').inputValue(), '', 'the choice survives a redraw');
       if ((await page.evaluate(() => window.dugout.S.cm.at(-1).k)) === 'l')
         assert.match(await page.textContent('.ost'), /\d-\d/, 'other scores at half-time');
-      await press('[data-a=sh2]');
+      await press('.htp [data-a=sh2]');
       await press('[data-a=mskip]');
       await page.waitForFunction(() => /Full-time|on penalties/.test((document.querySelector('.now')?.textContent || '') + (document.querySelector('.cm')?.textContent || '')));
       if (onName) assert.match(await cmText(), new RegExp(onName));

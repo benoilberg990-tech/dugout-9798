@@ -20,9 +20,16 @@ export const cupScore = r =>
 function vCup(k) {
   if (!on()) return '<p class="mut">The cups start next season.</p>';
   const rd = S.cup[k].rd,
+    wt = S.cup[k].wt || [],
+    i32 = [...Array(fin() + 1).keys()].find(i => rnOf(i) === 'last 32'),
+    join =
+      wt.length && i32 != null && rd.length <= i32
+        ? `<p class="note">${wt.length} clubs${wt.includes(S.hc) ? ', yours among them,' : ''} join in the last 32 on ${fmtD(midweek(wkOf(k, i32)))}. Until the field is down to 32, only the lowest-ranked clubs play.</p>`
+        : '',
     row = (h, a, r, cls) =>
       `<tr class="${cls}"><td>${esc(club(h).nm)}</td><td class="n v">${r ? cupScore(r) : 'v'}</td><td>${esc(club(a).nm)}</td></tr>`;
   return (
+    join +
     rd
       .map((ties, i) => {
         const wk = wkOf(k, i);
@@ -117,17 +124,27 @@ export function vTable() {
     cup = d === 'c' || d === 'l',
     eu = EKEYS.includes(d),
     t = cup || bg || eu ? [] : standings(d),
-    tabs = [
-      ...divs().map(x => [x, DIV[x]]),
-      ...(S.bg ? LGS.map(lg => [`b:${lg}:0`, BG.lg[lg].nm]) : []),
-      ...KEYS.slice()
-        .reverse()
-        .map(k => [k, CUP[k].n]),
-      ...EKEYS.filter(k => euOn(k)).map(k => [k, CO[k].n]),
-      ['s', 'Stats'],
-      ['h', 'History']
-    ];
-  const head = `<h2 class="hb">${cup ? CUP[d].n : eu ? CO[d].n : 'League tables'}</h2><div class="pad"><div class="row" style="margin-top:0">${tabs.map(([x, n]) => `<button class="bt${d === x || (bg && String(x).split(':')[1] === d.split(':')[1]) ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div></div>`;
+    groups = [
+      ['England', divs().map(x => [x, DIV[x]])],
+      [
+        'Records',
+        [
+          ['s', 'Stats'],
+          ['h', 'History']
+        ]
+      ],
+      [
+        'Cups',
+        [
+          ...KEYS.slice()
+            .reverse()
+            .map(k => [k, CUP[k].n]),
+          ...EKEYS.filter(k => euOn(k)).map(k => [k, CO[k].n])
+        ]
+      ],
+      ['Abroad', S.bg ? LGS.map(lg => [`b:${lg}:0`, BG.lg[lg].nm]) : []]
+    ].filter(g => g[1].length);
+  const head = `<h2 class="hb">${cup ? CUP[d].n : eu ? CO[d].n : 'League tables'}</h2><div class="pad tgs">${groups.map(([g, tabs]) => `<div class="tgr" role="group" aria-label="${g}"><span class="tgl">${g}</span>${tabs.map(([x, n]) => `<button class="bt${d === x || (bg && String(x).split(':')[1] === d.split(':')[1]) ? ' on' : ''}" data-a="tdiv" data-d="${x}">${n}</button>`).join('')}</div>`).join('')}</div>`;
   if (d === 's') return `${head.replace('League tables', 'Stats')}<div class="pad">${vStats()}</div>`;
   if (d === 'h') return `${head.replace('League tables', 'History')}<div class="pad">${vHistory()}</div>`;
   if (cup) return `${head}<div class="pad">${vCup(d)}</div>`;

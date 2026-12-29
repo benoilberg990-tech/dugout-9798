@@ -28,7 +28,7 @@ export function vMatch() {
   const btns = q
     ? done
       ? e.htp && q.ht && q.ht.id === e.id
-        ? ''
+        ? '<button class="bt go" data-a="sh2">Second half</button><span class="small mut hlp">Substitutions and tactics are below.</span>'
         : `<button class="bt go" data-a="mnext">${more ? 'Next match' : 'Done'}</button>`
       : `<div class="fmp" role="group" aria-label="Speed">${[
           ['n', 'Normal'],
