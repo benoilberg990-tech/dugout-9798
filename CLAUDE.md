@@ -337,7 +337,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `euSummer` cover both; an older save gains the clubs at its next summer (`cwNote`). History
     `S.hi[].cu.w`, `w` in the roll of honour; cup-tied key 'w'; records 'w' and 'wf'.
   - `jobs.js` your jobs: `sackMe` (out of work: `S.hc = OUT` = -2, `S.ue` the week it began,
-    `S.ld` the division you left; `inGame()`, `out()`), `resign`, `takeOver(cid)` (loans end
+    `S.ld` the division you left; `inGame()`, `out()`), `resign`, `takeOver(cid)` (open bids, loan offers, transfer and rise requests, staff poaching
+    offers and contract renewals are closed in `leave`; loans end
     both ways, staff and scouts stay with the old club, `initStaff` for the new one, `S.f` from
     zero with `S.fs` = the week, so Finances says "since you took over"; ground work in progress
     stays with its club, `c.bld`, `c.gr`), spells `S.sp`. **Out of work, `me()` is undefined**:
@@ -407,6 +408,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   redraws only the card, never the buttons. With a player picked, pointing at another shows the
   two side by side (`compare`: each in the other's slot, every attribute, the better one bright);
   Mac only, as an iPad has no hover and its second tap swaps.
+  Pointing at a shirt in the lower half of the window moves the card to the top (`.pcd.up`), so it
+  never covers the shirt you point at. The Table screen's tabs come in labelled groups (England,
+  Records, Cups, Abroad; `.tgs`). Half-time has a second Second half button by the score.
   Headings: a screen or panel title is the blue `.hb` bar; a section within it is a plain `h3`
   (cyan, one style everywhere). A disabled button is flat and dashed; say nearby why it is.
   Help text: explanation paragraphs carry the class `hlp`, hidden when `S.nhl` (the Game screen's

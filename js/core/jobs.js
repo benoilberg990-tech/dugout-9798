@@ -42,7 +42,7 @@ function leave(why) {
     delete p.la;
   }
   for (const m of S.msg)
-    if (m.act && ['bid', 'loan', 'treq'].includes(m.act.k) && !m.act.done)
+    if (m.act && ['bid', 'loan', 'treq', 'rise', 'poach', 'mct'].includes(m.act.k) && !m.act.done)
       m.act.done = `You have left ${c.nm}.`;
   S.ng = null; // contract talks
   S.so = null; // sponsor offers
