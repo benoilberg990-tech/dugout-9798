@@ -109,7 +109,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     it ends the talks); level offers go to the first bidder; the other drops out. `rnd` only on
     the ask.
   - `model.js` the player lookup (`ix`): `squad`, `bill` and `byId` read per-club lists, not a
-    scan of every player. **Anything that sets `p.c` uses `setC(p, to)`**; anything else that
+    scan of every player. **Anything that sets `p.c` uses `setC(p, to)`** (it also splits the season's record at the move, `p.sp`); anything else that
     changes `p.lo` or adds or removes players without a new `S.pl` calls `moved()`.
     `tests/index.test.mjs` checks the lists against a full scan every week of a season.
   - `model.js` prices: `LIST` discounts for an AI player unsold on the list (15%, 30% after 8
@@ -475,8 +475,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   appearance and goal bonuses and release clause fee, `so` `{c, pc}` the club owed pc of his next
   fee (all missing = none; contract.js), `cu` cup-tied: the club he has played each cup for this
   season `{l, c}` (missing = none),
-  `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons (one
-  released in-season and unsigned at the summer keeps his, under the club that let him go),
+  `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons, a row
+  for each club he played for that season (`seasonRows` in model.js; a loan row reads "Club (loan)";
+  one released in-season and unsigned at the summer keeps his, under the club that let him go;
+  twelve seasons kept), `sp` this season's totals at each move so far (`setC` adds them; cleared
+  each summer; missing = no move),
   `mr` last five match ratings, `rt`/`rn` season rating total (x10) and league games,
   `as`/`cs` league assists and clean sheets this season (missing = none; `ss` rows gain the
   season's assists as a sixth entry, missing in older rows),

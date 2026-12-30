@@ -53,6 +53,7 @@ import {
   repStep,
   rich,
   rusty,
+  seasonRows,
   setC,
   sharpWeek,
   sQ,
@@ -500,9 +501,8 @@ export function rollover() {
   // ranked by reputation and the three strongest are elected to Division One.
   const fresh = !S.cl.some(x => x.d === LAST);
   if (fresh) genDiv(LAST);
-  // Loans end: players go back before the summer's contracts and clauses. The season's record
-  // keeps the club he played for.
-  for (const p of S.pl) if (p.lo) p.ln = `${club(p.c).nm} (loan)`;
+  // Loans end: players go back before the summer's contracts and clauses (setC keeps the
+  // season's games at the club he played for).
   // Your club's appearances and goals under you (before loans end: a loan player counts for you).
   const em = S.hc >= 0; // in a job (out of work, the summer is the world's alone)
   if (em) {
@@ -594,22 +594,17 @@ export function rollover() {
     );
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'The bid lapsed over the summer.';
-  // A player released during the season and still unsigned keeps it too, under the club that let
-  // him go (the last club he left; free agents don't play, so the season's games were there).
-  const relBy = p => p.c < 0 && (p.h || []).findLast(e => e.f && e.to === '');
+  // The season's record: a row for each club he played for (seasonRows; a player released during
+  // it and still unsigned keeps his, under the club that let him go). Twelve seasons are kept.
   for (const p of S.pl)
-    if ((p.c >= 0 || relBy(p)) && (p.sa || p.rn)) {
-      (p.ss || (p.ss = [])).push([
-        S.yr,
-        p.ln || (p.c >= 0 ? club(p.c).nm : relBy(p).f),
-        p.sa,
-        p.sg,
-        p.rn ? Math.round(p.rt / p.rn) / 10 : 0,
-        p.as || 0
-      ]);
-      if (p.ss.length > 12) p.ss.shift();
+    if (p.sa || p.rn) {
+      const rs = seasonRows(p);
+      if (!rs.length) continue;
+      (p.ss || (p.ss = [])).push(
+        ...rs.map(([c, a, g, v, as]) => [S.yr, c, a, g, Math.round(v * 10) / 10, as])
+      );
+      while (p.ss[0][0] <= S.yr - 12) p.ss.shift();
     }
-  for (const p of S.pl) delete p.ln;
   for (const p of S.pl) {
     if (p.pre != null) {
       const to = p.pre,
@@ -732,6 +727,7 @@ export function rollover() {
   // Gems: a few overlooked players become under-rated (playing gets them noticed: repStep).
   for (const p of S.pl) if (p.sa < 10 && gemRoll(p, S.yr)) p.pr = Math.min(kr(p), p.r - REP.gem);
   for (const p of S.pl) {
+    delete p.sp; // after the summer's moves, which would cut last season's totals again
     p.sa = 0;
     p.sg = 0;
     delete p.as;
