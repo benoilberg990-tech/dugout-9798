@@ -83,8 +83,43 @@ export const moved = () => {
   IX = null;
 };
 export function setC(p, to) {
+  if (p.c >= 0 && to !== p.c) cutSeason(p);
   p.c = to;
   IX = null;
+}
+// The season split by club. On every move, p.sp gains a row of his season totals so far
+// [club, apps, goals, rating x10, rated games, assists] under the club he leaves ("(loan)" if he
+// was there on loan); a row only if he has played since the last one. Cleared each summer
+// (missing = no move this season). History only: nothing reads it for a result.
+const LOANW = ' (loan)';
+const atNm = p => club(p.c).nm + (p.lo && p.lo.f !== p.c ? LOANW : '');
+const tot = p => [p.sa || 0, p.sg || 0, p.rt || 0, p.rn || 0, p.as || 0];
+function cutSeason(p) {
+  const t = tot(p),
+    l = p.sp && p.sp.at(-1);
+  if (t[0] === (l ? l[1] : 0) && t[3] === (l ? l[4] : 0)) return; // nothing played since
+  (p.sp || (p.sp = [])).push([atNm(p), ...t]);
+}
+// This season's rows [club, apps, goals, average rating (0 = none; unrounded), assists], oldest first: one a
+// club he played for, the last for his club now (or, a free agent, the club that let him go, if
+// he played after his last recorded move: a save from before the split). `now` keeps a row for
+// his current club with no games yet (the player screen).
+export function seasonRows(p, now) {
+  const out = [],
+    row = (c, a, b) => {
+      const rn = a[3] - b[3];
+      out.push([c, a[0] - b[0], a[1] - b[1], rn ? (a[2] - b[2]) / rn / 10 : 0, a[4] - b[4]]);
+    };
+  let last = [0, 0, 0, 0, 0];
+  for (const [c, ...t] of p.sp || []) {
+    row(c, t, last);
+    last = t;
+  }
+  const t = tot(p),
+    more = t[0] > last[0] || t[3] > last[3],
+    rel = p.c < 0 && (p.h || []).findLast(e => e.f && e.to === '');
+  if (p.c >= 0 ? more || now : more && rel) row(p.c >= 0 ? atNm(p) : rel.f, t, last);
+  return out;
 }
 function ix() {
   if (IX && IX.pl === S.pl && IX.n === S.pl.length) return IX;
