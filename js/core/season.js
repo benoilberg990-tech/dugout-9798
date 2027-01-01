@@ -23,6 +23,7 @@ import {
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poG, poOf, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
+import { notePeak, regenDue, retireNote, takeRegens } from './regen.js';
 import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidReject, bidsForMe, listAt, overW, pending } from './market.js';
 import { clauses } from './contract.js';
@@ -87,7 +88,7 @@ import {
   venue
 } from './cup.js';
 import { endWeek, planWeek, setTactics } from './tactics.js';
-import { clearKC, fixSel, key, xi } from './team.js';
+import { clearKC, fixSel, key, starMid, xi } from './team.js';
 import { age, andList, fmtD, money, now, ord, roundFee, wkDate } from './util.js';
 import { addYouth, genDiv, genFree, genFx } from './world.js';
 import {
@@ -670,20 +671,27 @@ export function rollover() {
     delete p.dv;
     delete p.sf; // friendlies played (friendly.js)
   }
+  const bar = starMid(0),
+    gone = [];
   S.pl = S.pl.filter(p => {
     const ag = age(p);
     const pr =
       ag >= 34 ? 0.35 + (ag - 34) * 0.2 : p.c < 0 && ag >= 32 ? 0.3 : p.c < 0 && p.r < 7.5 ? 0.25 : 0;
     if (rnd() < pr) {
       if (p.c === S.hc) notes.push(`${nm(p)} has retired.`);
+      gone.push(p);
       return false;
     }
     return true;
   });
+  // Regens: the best of them come back as youngsters (regen.js), in place of a graduate.
+  const rg = regenDue(gone, bar);
+  if (rg.length) notes.push(retireNote(rg));
   for (const x of S.cl) {
-    const k = 2 + (rnd() < 0.5 ? 1 : 0);
+    const due = takeRegens(x.id),
+      k = Math.max(due.length, 2 + (rnd() < 0.5 ? 1 : 0));
     for (let i = 0; i < k; i++) {
-      const y = addYouth(x);
+      const y = addYouth(x, due[i]);
       if (x.id === S.hc) notes.push(`Youth team graduate: ${nm(y)} (${posS(y)}, ${age(y)}).`);
     }
   }
@@ -864,6 +872,7 @@ export function develop(p, s = 1, ag = age(p)) {
   if (p.c === S.hc) p.dv = Math.round(((p.dv || 0) + p.r - r0) * 100) / 100;
   if (ag >= 24) p.pa = p.r;
   else p.pa = Math.max(p.pa, p.r);
+  notePeak(p);
   repStep(p, s, S.wk >= 4 && S.wk <= LW ? (S.wk - 3) / (LW - 3) : 1);
 }
 // Your name as manager (shown in the header and the board's messages). Empty names are refused.

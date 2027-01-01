@@ -1,5 +1,5 @@
 import { budB } from '../../core/contract.js';
-import { A, AT, BG, W, theDiv } from '../../core/data.js';
+import { A, AT, BG, NAT, W, theDiv } from '../../core/data.js';
 import { LGS } from '../../core/bg.js';
 import { euClubs } from '../../core/europe.js';
 import {
@@ -135,12 +135,23 @@ export function vTransfers() {
     'Max age',
     [
       ['', 'Any age'],
+      ['18', '18 or under'],
       ['20', '20 or under'],
       ['23', '23 or under'],
       ['28', '28 or under'],
       ['32', '32 or under']
     ],
     f.ag
+  )}${sel(
+    'tf-nt',
+    'Nationality',
+    [
+      ['', 'Any nationality'],
+      ...Object.entries(NAT)
+        .map(([k, v]) => [k, v[0]])
+        .sort((a, b) => a[1].localeCompare(b[1]))
+    ],
+    f.nt ?? ''
   )}${
     S.bg
       ? sel(
@@ -243,6 +254,7 @@ const FLAB = {
   mx: 'price',
   mw: 'wage',
   ag: 'age',
+  nt: 'nationality',
   wj: 'interest',
   lg: 'league'
 };
@@ -254,7 +266,19 @@ const setLine = () =>
     ...af().map(([i, v]) => `${AT[i]} ${afLab(i, v)}`),
     ...(af().length && (S.ui.tf.am ?? 'g') !== 'g' ? [`matching on ${AMN[S.ui.tf.am].toLowerCase()}`] : [])
   ].join(', ');
-export const TFD = { ty: 'all', so: 'r', pos: '', x: '', mx: 'b', mw: '', ag: '', wj: '1', lg: '', am: 'g' },
+export const TFD = {
+    ty: 'all',
+    so: 'r',
+    pos: '',
+    x: '',
+    mx: 'b',
+    mw: '',
+    ag: '',
+    nt: '',
+    wj: '1',
+    lg: '',
+    am: 'g'
+  },
   tfDef = () => Object.keys(TFD).every(k => (S.ui.tf[k] ?? TFD[k]) === TFD[k]) && !af().length;
 // Attribute filters test what you think he has; a player you know too little about never
 // matches. How (am): g his best guess (the middle of the range), c could be (the range reaches
@@ -410,6 +434,7 @@ export function trRes() {
             (f.ty !== 'list' || (p.ls && p.c >= 0)) &&
             (!ln || (p.c >= 0 && !noLoan(p))) &&
             (!ag || age(p) <= ag) &&
+            (!f.nt || p.n === f.nt) &&
             (!f.lg || lgOf(p) === f.lg)
         )
         .filter(p => ln || p.c < 0 || (!mx && !inB) || askOf(p) <= mx)

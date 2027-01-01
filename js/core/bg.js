@@ -4,10 +4,12 @@
 // full match engine: no injuries, cards or morale. The clubs have no money. They never buy,
 // renew their players' contracts automatically and top up thin squads with local youngsters;
 // a fee for one of their players goes nowhere. S.bgf[lg][d] are each division's rounds.
-import { A, BG, BGN, DM, FOREIGN, KITS, REP } from './data.js';
+import { A, BG, BGN, DM, FOREIGN, KITS, REP, RG } from './data.js';
+import { regenOf, takeRegens } from './regen.js';
 import { club, ev, kr, squad, tier, wageFor, moved, setC } from './model.js';
 import { clamp, gauss, hsh, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S } from './state.js';
+import { age } from './util.js';
 import { pickFm, xi } from './team.js';
 import { genPlayer, TPL, START as XI0 } from './world.js';
 
@@ -32,9 +34,9 @@ function underRate(p, L) {
 }
 const wageAt = (p, c) => r50(Math.max(150, wageFor(kr(p)) * DM[tier(c)] * (0.8 + rnd() * 0.4)));
 // A player for background club c: q his standard, ag his age.
-function bgPlayer(c, pos, q, ag) {
+function bgPlayer(c, pos, q, ag, n) {
   const L = BG.lg[c.lg],
-    p = genPlayer(pos, q, ag, nat(L, c.n || L.home));
+    p = genPlayer(pos, q, ag, n || nat(L, c.n || L.home));
   underRate(p, L);
   setC(p, c.id);
   p.w = wageAt(p, c);
@@ -57,8 +59,16 @@ export function bgSquad(c) {
   }
 }
 // A local youngster: a little under the club's standard, as English youth graduates are.
-export function bgYouth(c) {
-  const p = bgPlayer(c, pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']), qOf(c) - 3 + gauss() * 1.2, ri(17, 19));
+// src (regen.js) makes him the regen of a player who has just retired.
+export function bgYouth(c, src) {
+  const p = bgPlayer(
+    c,
+    src ? src.p : pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
+    qOf(c) - 3 + gauss() * 1.2,
+    ri(17, 19),
+    src && src.n
+  );
+  if (src) regenOf(p, src);
   p.ce = S.yr + 3;
   ev(p, { f: '', to: c.nm, fee: 0, w: 'youth' });
   return p;
@@ -240,10 +250,16 @@ export function bgSummer() {
   }
   for (const c of S.bg) {
     // A crowded squad loses its weakest: they retire, rather than join the English free agents.
-    const sq = squad(c.id).sort((a, b) => a.r - b.r);
-    while (sq.length > BG.max - 2) S.pl.splice(S.pl.indexOf(sq.shift()), 1);
+    // Young regens are spared: they are meant to be found.
+    const sq = squad(c.id)
+      .filter(p => !(p.rg && age(p) <= RG.keep))
+      .sort((a, b) => a.r - b.r);
+    let n = squad(c.id).length;
+    for (; n > BG.max - 2 && sq.length; n--) S.pl.splice(S.pl.indexOf(sq.shift()), 1);
     moved();
-    for (let i = 0; i < 2 + (rnd() < 0.5 ? 1 : 0); i++) bgYouth(c);
+    const rg = takeRegens(c.id),
+      k = Math.max(rg.length, 2 + (rnd() < 0.5 ? 1 : 0));
+    for (let i = 0; i < k; i++) bgYouth(c, rg[i]);
     pickFm(c);
   }
   bgFx();

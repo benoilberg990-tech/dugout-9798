@@ -1354,6 +1354,7 @@ export function filt(e) {
   f.mx = $('#tf-mx').value;
   f.mw = $('#tf-mw').value;
   f.ag = $('#tf-ag').value;
+  f.nt = $('#tf-nt')?.value ?? '';
   f.lg = $('#tf-lg')?.value ?? '';
   if (flip) {
     // Moving to or from the shortlist greys the other filters out or back in.

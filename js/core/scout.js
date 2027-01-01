@@ -12,7 +12,7 @@
 import { budB } from './contract.js';
 import { A, AT, BG, DIV, PN, SC, W, theDiv } from './data.js';
 import { bgClubs, LGS } from './bg.js';
-import { attrT, estR, kOf, learn, mine, potEst, pvAt, scoutLine } from './knowledge.js';
+import { attrT, estR, kOf, learn, likeness, mine, potEst, pvAt, scoutLine } from './knowledge.js';
 import { noDeal } from './market.js';
 import { askOf, byId, club, demand, divs, isEu, me, msg, nm, posS, wkAbs } from './model.js';
 import { EKEYS, euClubs, euOn, natName, stOf } from './europe.js';
@@ -158,7 +158,7 @@ export function verdict(p, W = weakest()) {
 // Your own players, and anyone you know too little about, get scoutLine as before.
 export function scoutView(p, wk = weakXI()) {
   const e = mine(p) ? null : estR(p);
-  if (e == null) return scoutLine(p);
+  if (e == null) return scoutLine(p) + likeness(p);
   const w = wk[p.p],
     v = verdict(p, { [p.p]: w ? w.r : null }),
     ln = PN[p.p].toLowerCase(),
@@ -197,7 +197,7 @@ export function scoutView(p, wk = weakXI()) {
                 ? 'Could grow into a squad player for you.'
                 : 'Unlikely to become good enough for your first team.';
   }
-  return `${fit} ${out}`;
+  return `${fit} ${out}${likeness(p)}`;
 }
 // Could you sign him now: he'd talk, his club would sell, the fee and wage fit.
 export function gettable(p) {
