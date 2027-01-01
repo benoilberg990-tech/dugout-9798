@@ -6,7 +6,7 @@
 // A tie is { h: higher-placed club, a: lower, r: [results { h, hg, ag, et, pen, wk }], w }.
 import { cardLines } from './cards.js';
 import { DIV, END, LW, PZ, theDiv } from './data.js';
-import { play, shotLine, standings } from './match.js';
+import { playG, shotLine, standings } from './match.js';
 import { book } from './finance.js';
 import { club, me, msg } from './model.js';
 import { S } from './state.js';
@@ -71,8 +71,22 @@ const agg = t => {
   return g;
 };
 export const aggOf = agg;
-// Play this week's play-off matches (weeks 42-44). Returns true if any were played.
+// Play this week's play-off matches (weeks 42-44). Returns true if any were played. A
+// generator, so your match can stop at half-time (and before extra time) like a cup tie; the
+// matches keep their order, yours among them. poWeek runs it straight through.
 export function poWeek() {
+  const g = poG();
+  let r = g.next();
+  while (!r.done) r = g.next(null);
+  return r.value;
+}
+function* run(h, a, d, cup) {
+  const g = playG(h, a, 0, d, cup);
+  let n = g.next();
+  while (!n.done) n = g.next(yield n.value);
+  return n.value;
+}
+export function* poG() {
   if (S.wk < PO.s1 || S.wk > PO.f) return false;
   startPo();
   let any = false;
@@ -86,7 +100,7 @@ export function poWeek() {
         if (t.r.length !== (leg2 ? 1 : 0)) continue;
         const g = agg(t);
         tieTactics(h, a, S.wk * 7 + d);
-        const res = play(h, a, 0, d, {
+        const res = yield* run(h, a, d, {
           et: leg2,
           lv: leg2 ? g[a] - g[h] : 0,
           f: PO.f1,
@@ -111,7 +125,7 @@ export function poWeek() {
     if (S.wk === PO.f && P.f && !P.f.r.length) {
       const t = P.f;
       tieTactics(t.h, t.a, S.wk * 7 + d);
-      const res = play(t.h, t.a, 0, d, { et: true, nu: true, f: PO.fin, po: true, nm: 'Play-off final' });
+      const res = yield* run(t.h, t.a, d, { et: true, nu: true, f: PO.fin, po: true, nm: 'Play-off final' });
       t.r.push({ h: t.h, hg: res.hg, ag: res.ag, et: res.et, pen: res.pen, wk: S.wk });
       t.w = res.hg > res.ag ? t.h : res.ag > res.hg ? t.a : res.pen[0] > res.pen[1] ? t.h : t.a;
       P.w = t.w;

@@ -21,7 +21,7 @@ import {
   FR
 } from './data.js';
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
-import { poOf, poWeek, poWinner, startPo } from './playoff.js';
+import { poG, poOf, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
 import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidReject, bidsForMe, listAt, overW, pending } from './market.js';
@@ -244,7 +244,7 @@ function* restG() {
   const rd = S.wk - 4,
     mw = rd >= 0 && rd < 38;
   // Weeks 42-44: the play-offs (after any cup tie that week).
-  poWeek();
+  yield* poG();
   if (mw) {
     setTactics(rd);
     // Your match last, so the other scores are in when it is played (and shown with it).

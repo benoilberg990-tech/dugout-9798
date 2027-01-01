@@ -92,7 +92,10 @@ test('final season: the board offer a new deal; signed it runs on, turned down y
     if (yes) assert.equal(conYes(off), '');
     else conNo(off);
     const hc = S.hc;
-    week(); // the summer
+    // The summer. The contract is on test, not the league finish: a relegation can sack you.
+    for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
+    S.conf = 100;
+    assert.equal(advance().ok, true);
     if (yes) {
       assert.equal(S.hc, hc);
       assert.equal(S.mc.ce, off.act.ce);

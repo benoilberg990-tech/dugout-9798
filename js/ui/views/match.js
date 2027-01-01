@@ -31,7 +31,7 @@ export function vMatch() {
   const btns = q
     ? done
       ? e.htp && q.ht && q.ht.id === e.id
-        ? '<button class="bt go" data-a="sh2">Second half</button><span class="small mut hlp">Substitutions and tactics are below.</span>'
+        ? `<button class="bt go" data-a="sh2">${q.ht.ph === 'et' ? 'Extra time' : 'Second half'}</button><span class="small mut hlp">Substitutions and tactics are below.</span>`
         : `<button class="bt go" data-a="mnext">${more ? 'Next match' : 'Done'}</button>`
       : `<div class="fmp" role="group" aria-label="Speed">${[
           ['n', 'Normal'],
@@ -60,7 +60,8 @@ const FIT = { a: 'a little out of position', r: 'out of position' };
 // Your side at half-time: each player's first-half rating and what lies behind it, who went off,
 // and the bench (form and morale), so you can see whom to change.
 function htSheet(h) {
-  const notes = s => {
+  const et = h.ph === 'et',
+    notes = s => {
       const n = [];
       if (s.g) n.push(`${s.g} goal${s.g > 1 ? 's' : ''}`);
       if (s.sh) n.push(`${s.sh} shot${s.sh > 1 ? 's' : ''}, ${s.ot} on target`);
@@ -93,7 +94,7 @@ function htSheet(h) {
         return `<tr><td>${esc(nm(p))}</td><td class="small">${posS(p)}</td><td class="n">${formOf(p)}</td><td class="n">${condS(fiOf(p))}</td><td class="small">${moWord(p.mo ?? 10)}</td><td class="small">${shWord(shOf(p))}</td></tr>`;
       })
       .join('');
-  return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th class="n">Cond</th><th>First half</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut hlp">Ratings are for the first half only: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. Cond is his condition now: everyone tires through a match, the less Stamina the faster, and a substitute comes on fresh. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th class="n">Cond</th><th>Morale</th><th>Sharpness</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut hlp">Form: his last five match ratings. Sharpness comes from playing: a player short of games plays a little below his best.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
+  return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th class="n">Cond</th><th>${et ? '90 minutes' : 'First half'}</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut hlp">Ratings are for ${et ? 'the 90 minutes' : 'the first half only'}: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. Cond is his condition now: everyone tires through a match, the less Stamina the faster, and a substitute comes on fresh. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th class="n">Cond</th><th>Morale</th><th>Sharpness</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut hlp">Form: his last five match ratings. Sharpness comes from playing: a player short of games plays a little below his best.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
 }
 export function htPanel(h) {
   const c = S.ui.htc || (S.ui.htc = { mt: h.mt, subs: [], ins: { ...h.ins } }),
@@ -116,7 +117,8 @@ export function htPanel(h) {
         'Nobody off'
       )}</select><span>for</span><label class="vh" for="hsi${i}">Substitution ${i + 1}: on</label><select id="hsi${i}" data-i="${i}" data-w="1">${opt(h.subs, in_, 'Nobody on')}</select></div>`;
     }).join('');
-  return `<div class="htp"><h3>Half-time</h3>${htSheet(h)}${h.left ? `<p class="small">Up to ${h.left} change${h.left > 1 ? 's' : ''}: each player coming on takes the place of the one going off.</p>${rows}` : '<p class="small mut">You have no substitutions left.</p>'}<div class="fmp" role="group" aria-label="Second-half mentality">${Object.keys(
+  const et = h.ph === 'et';
+  return `<div class="htp"><h3>${et ? 'Before extra time' : 'Half-time'}</h3>${htSheet(h)}${h.left ? `<p class="small">Up to ${h.left} change${h.left > 1 ? 's' : ''}: each player coming on takes the place of the one going off.</p>${rows}` : '<p class="small mut">You have no substitutions left.</p>'}<div class="fmp" role="group" aria-label="${et ? 'Extra-time' : 'Second-half'} mentality">${Object.keys(
     MT
   )
     .map(
@@ -125,7 +127,7 @@ export function htPanel(h) {
     )
     .join(
       ''
-    )}</div><p class="small mut">${MT[c.mt].d} For the second half only.</p>${insRows(c.ins, 'hti')}<div class="row"><button class="bt go" data-a="sh2">Second half</button></div></div>`;
+    )}</div><p class="small mut">${MT[c.mt].d} ${et ? 'For extra time only.' : 'For the second half only.'}</p>${insRows(c.ins, 'hti')}<div class="row"><button class="bt go" data-a="sh2">${et ? 'Extra time' : 'Second half'}</button></div></div>`;
 }
 // The round's other matches, as they stood at minute t (os: goal minutes; see playG).
 function others(e, t) {
