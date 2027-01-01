@@ -145,8 +145,15 @@ test('two players in a match with one surname get an initial, or a first name', 
   career(5);
   play(cid, opp, 0, 2);
   const e = last(),
-    pid = e.ev.find(x => ['g', 'c', 'y'].includes(x[1]) && typeof x[3] === 'number')[3],
-    p = squad(cid).concat(squad(opp)).find(q => q.id === pid),
+    both = squad(cid).concat(squad(opp)),
+    // Someone named in the commentary whose surname nobody else in the match shares.
+    pid = e.ev.find(
+      x =>
+        ['g', 'c', 'y'].includes(x[1]) &&
+        typeof x[3] === 'number' &&
+        both.filter(q => q.l === both.find(r => r.id === x[3])?.l).length === 1
+    )[3],
+    p = both.find(q => q.id === pid),
     other = squad(p.c === cid ? opp : cid)[0],
     [f0, l0] = [other.f, other.l],
     said = () => lines(e).filter(l => l.t.includes(p.l)).map(l => l.t);

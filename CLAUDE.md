@@ -127,6 +127,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     more and, in the summer, gives its players a rise of `rich * RAISE` (season.js) as a money
     sink. AI wage budgets are capped at `AIW` (95%) of what the club can afford.
   - `finance.js` sponsorship (`offers`, `chooseSpon`; every AI club signs the win bonus deal),
+    kit deals (`KK`, `kitOffers`, `chooseKit`, `autoKit`, `startKit`, `kitW`; `c.kd`, yours offered
+    as `S.ko`, AI clubs the fixed fee, renewed with sponsors in `summerSpon`), commercial income
+    (`comm` = `comB` in model.js less `MER.kit`, the kit deal's share, with `MER.sh` moving by the
+    merchandise factor `mf`: `merchParts` are the club's three best-known players against its
+    division's, its league place and cup ties won, `cupWins`; the star and league parts average
+    zero across a division; `cmF` your commercial manager, `CMX` in data.js, `cmGain`). The board
+    budget (`wkIncome`) on normal merchandise sales (`mf` 1), as on ordinary crowds: budgeting on
+    the real figure put 5-15 more players on the free list by the second summer.
     parachute payments (`para`), your ground improvements (`PJ`, `startPj`, paid 20% then
     weekly), each week's money (`weekly`), what the club can afford (`afford`) and the summer
     forecast (`fcast`). Keep `fcast` in step with `weekly` and the prize money in `rollover`
@@ -269,6 +277,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     wage budget), `sack` (half the rest of the contract), `renew` (final year only, at `renW`: `STA.per` more a
     point of quality above 10; refused beyond your reach, `renWhy`), `poached` (no pay-off),
     `staffSummer` (contracts end, retirement at 65), `initStaff` (new careers, older saves).
+    A commercial manager (`S.st.cm`, an extra post like the assistant; vacant at the start,
+    `migrate` adds it) lifts your commercial income by `CMX` at quality 20, pro rata.
     The rules live in `model.js`: `ROLES`, `sQ(cid, k)` (your staff, `STF.vac` for a vacant
     post, `aiQ` for AI clubs from reputation, `STF.free` for free agents), `sWage`, and the
     effects `coF`/`deF`/`coA` (development), `phR`/`phX`/`phS` (injury risk and recovery),
@@ -546,12 +556,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `tb` transfer budget, `wb` weekly wage budget, `cap` ground, `tp` ticket price,
   `fm` formation, `mt` mentality (D/N/A, missing = N), `t` table row [P, W, D, L, F, A, Pts],
   `sp` sponsor deal `{k: f/w/t, w weekly, b bonus, y last season, d division, nm}` (missing =
-  none), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
+  none), `kd` kit deal `{k: f/r/s, w weekly, s shirt sales share a week at mf 1, y, d, nm}`
+  (missing = none; `migrate` gives every club one), `pc` parachute seasons left after relegation (2, 1, missing = none; at 2 the overdraft
   limit `od` steps down through the season), `rl` week of its last wage release (AI only).
 - `S.hc` your club id, `S.msg` inbox (bids carry `act: {k: 'bid', ...}`), `S.ng` contract talks
   in progress, `S.f` this season's money (`para`, `spon`, `bld`, `cg` cup gates, `cp` cup prizes, `po` play-off gates and prize, `sco` scouting, `fr`/`frt` friendlies' takings and tour costs may be
   missing in older saves),
-  `S.so` sponsor offers waiting for you, `S.gr` your ground work built `{bx, ct, st, up}`,
+  `S.so` sponsor offers waiting for you, `S.ko` kit offers (both missing or null = none), `S.f.kit`
+  kit deal income and `S.f.stc` staff compensation (missing in older saves), `S.gr` your ground work built `{bx, ct, st, up}`,
   `S.bld` work in progress `{k, cost, left, wl}`, `S.fv` finance upgrade done (see `migrate`),
   `S.sl` your shortlist (player ids, missing = empty),
   `S.cup` this season's cups `{yr, n, l: {rd, wt}, c: {rd, wt}}` (`n` 7 rounds; `wt` clubs still to

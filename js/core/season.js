@@ -92,6 +92,7 @@ import { age, andList, fmtD, money, now, ord, roundFee, wkDate } from './util.js
 import { addYouth, genDiv, genFree, genFx } from './world.js';
 import {
   afford,
+  autoKit,
   autoSpon,
   book,
   fcast,
@@ -220,7 +221,10 @@ function* weekG(o) {
   S.bc = {};
   fixSel();
   S.wk++;
-  if (S.wk === 4) autoSpon();
+  if (S.wk === 4) {
+    autoSpon();
+    autoKit();
+  }
   // Midweek cup ties first (European or English: they never share a week); anyone hurt in them
   // misses Saturday.
   const eu = yield* euG();
@@ -780,7 +784,10 @@ export function rollover() {
     money2.push(
       `The wage bill of ${money(bl)} a week is above the ${money(r50(ok))} the club can afford at ordinary crowds, so the board won't raise the wage budget. Sell or release players before you add wages.`
     );
-  if (newSp) money2.push('Three sponsorship offers are waiting on the Finances screen.');
+  if (newSp)
+    money2.push(
+      `${S.so && S.ko ? 'Sponsorship and kit supplier offers are' : S.so ? 'Three sponsorship offers are' : 'Three kit supplier offers are'} waiting on the Finances screen.`
+    );
   msg(
     `Welcome to the ${S.yr}/${String(S.yr + 1).slice(2)} season`,
     `${pro ? `${c.nm} have been promoted to ${theDiv(c.d)}.\n` : ''}${rel ? `${c.nm} have been relegated to ${DIV[c.d]}.\n` : ''}The board have set a transfer budget of ${money(c.tb)} and a wage budget of ${money(c.wb)} a week.\nTarget: ${S.tgtT}.\nBoard confidence: ${Math.round(S.conf)}/100.${money2.length ? '\n\n' + money2.join('\n') : ''}${notes.length ? '\n\nSummer news:\n' + notes.join('\n') : ''}`,
