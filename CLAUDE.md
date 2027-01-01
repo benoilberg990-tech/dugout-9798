@@ -459,6 +459,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
   never covers the shirt you point at. The Table screen's tabs come in labelled groups (England,
   Records, Cups, Abroad; `.tgs`). Half-time has a second Second half button by the score.
   Before a division's first league match the Stats tab shows last season's awards from `S.hi`.
+  The player screen (`views/player.js`): a name bar in his club's kit colours, tabs Skills (the
+  attributes, a few status lines and this season's league and cup figures), Fitness and form,
+  Contract and value, Career (`S.ui.ptab`); the scout line, actions and a wide Back on every tab.
   A big moment of bad news (relegated, sacked) dims the poster.
   Headings: a screen or panel title is the blue `.hb` bar; a section within it is a plain `h3`
   (cyan, one style everywhere). A disabled button is flat and dashed; say nearby why it is.
