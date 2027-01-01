@@ -6,11 +6,12 @@ import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { aiBuy } from '../js/core/market.js';
-import { demand, gemRoll, kr, me, repStep, value } from '../js/core/model.js';
-import { BG, KN, REP } from '../js/core/data.js';
-import { potEst, pvAt } from '../js/core/knowledge.js';
+import { demand, gemRoll, kr, me, pc, repStep, value } from '../js/core/model.js';
+import { A, AT, BG, KN, REP } from '../js/core/data.js';
+import { KEY, attrR, kOf, potEst, pvAt } from '../js/core/knowledge.js';
+import { sendTo } from '../js/core/scout.js';
 import { W } from '../js/core/data.js';
-import { TFD, TPLS, curSearch, saved, tplAttrs, trRes, useTpl } from '../js/ui/views/transfers.js';
+import { TFD, TPLS, curSearch, freeSc, saved, tplAttrs, trRes, useTpl } from '../js/ui/views/transfers.js';
 import { age } from '../js/core/util.js';
 
 const rows = () => [...trRes().matchAll(/data-a="pl" data-id="(\d+)"/g)].map(m => S.pl.find(p => p.id === +m[1]));
@@ -134,4 +135,59 @@ test('AI clubs sign some under-rated players, not all of them', () => {
   const signed = gems.filter(p => p.c !== from.get(p.id)).length;
   assert.ok(signed > 0, 'no gem signed');
   assert.ok(signed < gems.length / 2, `${signed} of ${gems.length} gems signed`);
+});
+
+test('positions: a line, one position, and second positions if asked', () => {
+  S.ui.tf = { ...TFD, af: [], n: 5000, wj: '0', mx: '' };
+  S.ui.tf.pos = 'DL';
+  const dl = rows();
+  assert.ok(dl.length > 5 && dl.every(p => pc(p) === 'DL'), 'natural left backs only');
+  S.ui.tf.x = '1';
+  const dlx = rows();
+  assert.ok(dlx.length > dl.length, `second positions add some (${dl.length} to ${dlx.length})`);
+  assert.ok(dlx.every(p => pc(p) === 'DL' || p.x.includes('DL')));
+  S.ui.tf.x = '';
+  S.ui.tf.pos = 'FC';
+  assert.ok(rows().every(p => pc(p) === 'F'), 'centre forwards');
+  S.ui.tf.pos = 'FR';
+  assert.ok(rows().every(p => pc(p) === 'FR'));
+  S.ui.tf.pos = 'M';
+  assert.ok(rows().every(p => p.p === 'M'), 'a line as before');
+});
+
+test('attribute filters match on the best guess, could be or sure, with the counts for each', () => {
+  S.ui.tf = { ...TFD, af: [[A.sho, 14]], n: 5000, wj: '0', mx: '', pos: 'F' };
+  const n = {};
+  for (const m of ['g', 'c', 's']) {
+    S.ui.tf.am = m;
+    n[m] = rows();
+  }
+  assert.ok(n.s.length < n.g.length && n.g.length < n.c.length, `${n.s.length} < ${n.g.length} < ${n.c.length}`);
+  for (const p of n.c) assert.ok(attrR(p, A.sho)[1] >= 14);
+  for (const p of n.s) assert.ok(attrR(p, A.sho)[0] >= 14);
+  const truly = S.pl.filter(p => p.c !== S.hc && p.p === 'F' && p.a[A.sho] >= 14 && kOf(p) >= KN.q),
+    ids = new Set(n.c.map(p => p.id));
+  assert.ok(truly.filter(p => ids.has(p.id)).length >= 0.85 * truly.length, 'could be misses few');
+  const h = trRes();
+  assert.match(h, new RegExp(`Best guess <b>${n.g.length}</b>.*Could be <b>${n.c.length}</b>.*Sure <b>${n.s.length}</b>`));
+  // Injury proneness is a maximum: sure means the whole range is at or under it.
+  S.ui.tf.af = [[A.inj, 6]];
+  S.ui.tf.am = 's';
+  for (const p of rows()) assert.ok(attrR(p, A.inj)[1] <= 6);
+});
+
+test('the results compare the position\'s key attributes, and a Scout button sends your best free scout', () => {
+  S.ui.tf = { ...TFD, af: [[A.tac, 10]], n: 50, wj: '0', mx: '', pos: 'DC' };
+  const h = trRes();
+  for (const i of [...KEY.D, A.tac]) assert.match(h, new RegExp(`data-so="a${i}"`), AT[i]);
+  assert.doesNotMatch(h, /class="afv"/, 'no small attribute line once there are columns');
+  const p = rows()[0];
+  assert.ok(S.sc.length && freeSc() >= 0);
+  assert.equal(sendTo(freeSc(), p), '');
+  assert.match(trRes(), /Report in \d wk/);
+  // With every scout on a player, the buttons are off and the screen says why.
+  S.sc.forEach((s, i) => i && sendTo(i, rows()[i]));
+  assert.equal(freeSc(), -1);
+  assert.match(trRes(), /Every scout is watching a player/);
+  assert.doesNotMatch(trRes(), /data-a="scq"/, 'no buttons to press');
 });

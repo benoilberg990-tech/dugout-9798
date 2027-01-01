@@ -272,8 +272,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   - `knowledge.js` what you know about each player (`KN` in data.js): a baseline (`kBase`: your
     squad 100, your division 40, everyone else 15), raised by playing his club (`seen`, from
     `play`) or `learn`, fading after `KN.hold` weeks. Attributes show as ranges (`attrR`, '?'
-    below `KN.q`, exact at `KN.exact`) around a perceived value (`pvA`) whose error is fixed per
-    player (`hsh`), shrinks with knowledge and grows with a poorer judge (`kj`). The `KN.keyN` attributes that
+    below `KN.q`) around a perceived value (`pvA`) whose error is fixed per
+    player (`hsh`), shrinks with knowledge and grows with a poorer judge (`kj`). A range is as wide
+    as that error: `KN.cov` standard deviations either side, less `KN.rnd` for rounding its ends
+    (ability, `estRange`: the square root of the weighted squares), so the truth is inside about
+    85% of the time at every knowledge level and from any judge; one number only when a good
+    judge knows him fully. `tests/knowledge.test.mjs` checks the 85% band by band. The `KN.keyN` attributes that
     count most for his position (`KEY`, `isKey`, from `W`) are read as if known at `KN.head` once
     he is known at all, so search rows and the player screen (bold) give a fair idea of quality
     before any scouting. Ability
@@ -410,7 +414,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `msgG` guesses for an older save's messages. The
   Inbox (`views/inbox.js`, `S.ui.ib`) adds All and Needs a reply (`needsReply`).
   Transfer search can sort by one attribute (`so` 'a' + its index, `atSort`): on `pvAt`, never the
-  truth, unknowns last, injury proneness lowest first; the row shows it.
+  truth, unknowns last, injury proneness lowest first. Position (`posOk`): a line or one position
+  (`POSN`; FC a centre forward, code F), with `x` his second positions too. Attribute filters
+  match (`am`, `AMN`) on the best guess (g), could be (c: the range reaches it) or sure (s: all of
+  it does); with filters set the results give the count for each. Results compare as columns
+  (`cols`: the position's `KEY` attributes, those filtered on and the sort one; best guess over
+  the range, a heading sorts), and a Scout button (`freeSc`: your best scout not on a player;
+  none shown when every scout is) sends him there with `sendTo`.
 - `js/ui/` screens. `app.js` renders, handles clicks and boots the game; one file per screen
   under `views/`. UI may read and change `S`, but game rules belong in `core`. The squad
   screen's player card (`pickCard` in views/squad.js, `#pcd`) shows the player under the pointer

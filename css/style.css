@@ -1544,3 +1544,76 @@ label.chk input {
 .cupt td[colspan] {
   text-align: left;
 }
+/* Transfers: comparison columns (best guess over the range), the match counts and Scout. */
+.trt th.atc,
+.trt td.atc {
+  text-align: center;
+  padding: 6px 4px;
+  min-width: 40px;
+}
+.trt th.atc .lk {
+  min-height: 44px;
+  min-width: 40px;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 700;
+}
+.trt th.atc[aria-sort] .lk {
+  color: var(--val);
+  text-decoration: underline;
+}
+td.atc b {
+  display: block;
+  color: var(--val);
+  font-size: 16px;
+}
+td.atc b.hi {
+  color: #fff1a1;
+}
+td.atc b.lo {
+  color: #a58d32;
+}
+td.atc b.rd {
+  color: var(--bad);
+}
+td.atc small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.amc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+  color: var(--mut);
+}
+.amc .on {
+  color: var(--val);
+}
+.afm {
+  display: grid;
+  gap: 4px;
+}
+.afm label {
+  margin: 0;
+}
+.afm p {
+  margin: 0;
+}
+.scc {
+  width: 1%;
+  padding: 4px 0 4px 6px;
+}
+.bt.scq {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+small.scd {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  max-width: 7em;
+}
