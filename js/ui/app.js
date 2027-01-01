@@ -74,7 +74,7 @@ import { pickCard, vSquad } from './views/squad.js';
 import { SPEED, live, vMatch } from './views/match.js';
 import { vStaff } from './views/staff.js';
 import { RN, hire, payOff, renW, renWhy, renew, sack, snm } from '../core/staff.js';
-import { assign, sendTo } from '../core/scout.js';
+import { assign, sendList, sendTo } from '../core/scout.js';
 import { cmOf, endOf } from '../core/commentary.js';
 import {
   TFD,
@@ -1007,6 +1007,17 @@ document.addEventListener('click', e => {
       const why = sendTo(freeSc(), byId(id));
       if (why) {
         modal('Scout this player', `<p>${esc(why)}</p>${okBtn()}`);
+        break;
+      }
+      save();
+      $('#trs').innerHTML = trRes();
+      break;
+    }
+    case 'scsl': {
+      // Scout the shortlist: your best free scout goes through it in turn.
+      const why = sendList(freeSc(), S.sl || []);
+      if (why) {
+        modal('Scout the shortlist', `<p>${esc(why)}</p>${okBtn()}`);
         break;
       }
       save();

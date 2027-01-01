@@ -295,6 +295,10 @@ try {
     await page.selectOption('#tf-ty', 'short');
     assert.equal(await page.locator('#trs tbody tr').count(), 1, 'one player on the shortlist');
     assert.equal(await page.isDisabled('#tf-pos'), true, 'other filters greyed out on the shortlist');
+    if (await page.locator('[data-a=scsl]').count()) {
+      await page.click('[data-a=scsl]');
+      assert.match(await page.textContent('#trs'), /Report (in \d wk|this week)/, 'the shortlist run has begun');
+    }
     await page.selectOption('#tf-ty', 'all');
     // One attribute: Pace (11), a column of its own; a column's heading sorts by it.
     await page.selectOption('#tf-so', 'a11');

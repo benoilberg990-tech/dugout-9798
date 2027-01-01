@@ -4,6 +4,8 @@
 //   {k: 'f', i}     free agents, a tenth at a time
 //   {k: 'e', i}     the European cups' clubs still in them (all of Europe's before the draws)
 //   {k: 'p', id, due, back}  one player: a report in week due (wkAbs), then back to 'back'
+//     with ql (and sl): your shortlist, one at a time: after each report the next id in ql still
+//     on it and worth a look, a report as quick as a single one; then back to 'back'
 // What a scout sees goes into your knowledge (knowledge.js learn) with his judging, so a poor
 // judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
 // only what you know (estR), never a player's true ability.
@@ -49,7 +51,8 @@ export function asText(a) {
   if (a.k === 'e') return 'Watching the European cup clubs';
   const p = byId(a.id),
     n = Math.max(0, a.due - wkAbs());
-  return `Watching ${p ? nm(p) : 'a player'}: report ${n ? `in ${n} week${n > 1 ? 's' : ''}` : 'this week'}`;
+  const q = (a.ql || []).length;
+  return `Watching ${p ? nm(p) : 'a player'}: report ${n ? `in ${n} week${n > 1 ? 's' : ''}` : 'this week'}${q ? `, then ${q} more from your shortlist` : ''}`;
 }
 // The scout watching this player for you, if any.
 export const scouting = p => (S.sc || []).find(s => s.as && s.as.k === 'p' && s.as.id === p.id) || null;
@@ -74,20 +77,58 @@ export function assign(i, v) {
   return '';
 }
 // Send scout i to watch player p. He goes back to his league work after the report.
+// How far a report takes what you know of him, and the week it comes (abroad can be slower).
+const plTo = s => Math.min(SC.plMax, SC.plCap + SC.plJ * s.q);
+export const wksFor = (s, p) => repWks(s.q) + (p.c >= 0 && club(p.c).lg ? BG.lg[club(p.c).lg].slow : 0);
+const dueFor = (s, p) => wkAbs() + wksFor(s, p);
+// Where a scout goes back to after watching players: what he was doing, unless that was a player.
+const backOf = s => (s.as && s.as.k !== 'p' ? s.as : s.as?.back || own());
 export function sendTo(i, p) {
   const s = (S.sc || [])[i];
   if (!s) return 'No such scout.';
   if (!p || mine(p)) return 'He is your player: you know all about him.';
   const was = scouting(p);
   if (was) return `${snm(was)} is already watching ${nm(p)}.`;
+  s.as = { k: 'p', id: p.id, due: dueFor(s, p), back: backOf(s) };
+  return '';
+}
+// Worth a report from scout s: still about, not yours, nobody watching him already, and known
+// less well than a report from s would leave him.
+export const worth = (s, p) => !!p && !mine(p) && !scouting(p) && kOf(p) < plTo(s);
+// Players already queued for a scout's shortlist run.
+export const queued = p =>
+  (S.sc || []).find(s => s.as && s.as.k === 'p' && (s.as.ql || []).includes(p.id)) || null;
+// Send scout i through these players (your shortlist) one at a time.
+export function sendList(i, ids) {
+  const s = (S.sc || [])[i];
+  if (!s) return 'No such scout.';
+  const ps = [...new Set(ids)].map(byId).filter(p => worth(s, p));
+  if (!ps.length)
+    return 'Your scouts already know everyone on your shortlist as well as a report would tell you.';
   s.as = {
     k: 'p',
-    id: p.id,
-    // Abroad, a report can take longer (the league's slow).
-    due: wkAbs() + repWks(s.q) + (p.c >= 0 && club(p.c).lg ? BG.lg[club(p.c).lg].slow : 0),
-    back: s.as && s.as.k !== 'p' ? s.as : s.as?.back || own()
+    id: ps[0].id,
+    due: dueFor(s, ps[0]),
+    back: backOf(s),
+    ql: ps.slice(1).map(p => p.id),
+    sl: 1
   };
   return '';
+}
+// After a report (or a player gone): the next on the list still on your shortlist and worth a
+// look, else back to his usual work.
+function nextUp(s, a) {
+  const ql = [...(a.ql || [])],
+    on = new Set(S.sl || []);
+  while (ql.length) {
+    const p = byId(ql.shift());
+    if (on.has(p?.id) && worth(s, p)) {
+      s.as = { k: 'p', id: p.id, due: dueFor(s, p), back: a.back, ql, sl: 1 };
+      return true;
+    }
+  }
+  s.as = a.back || own();
+  return false;
 }
 
 // Your weakest starter in each line (your own players, so known exactly), and his ability.
@@ -203,11 +244,11 @@ function watch(a) {
   return S.pl.filter(p => ids.has(p.c) && !mine(p));
 }
 
-function report(s, p, W) {
+function report(s, p, W, last = '') {
   const v = verdict(p, W);
   msg(
     `Scout report: ${nm(p)}`,
-    `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${scoutView(p)}\nWe now know about ${kOf(p)}% of his game.`,
+    `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${scoutView(p)}\nWe now know about ${kOf(p)}% of his game.${last}`,
     { k: 'pl', pid: p.id },
     'c'
   );
@@ -224,13 +265,22 @@ export function scoutWeek() {
     if (a.k === 'p') {
       const p = byId(a.id);
       if (!p || mine(p)) {
-        s.as = a.back || own();
+        nextUp(s, a);
         continue;
       }
       if (wkAbs() < a.due) continue;
-      learn(p, 100, Math.min(SC.plMax, SC.plCap + SC.plJ * s.q), s.q);
-      report(s, p, W);
-      s.as = a.back || own();
+      learn(p, 100, plTo(s), s.q);
+      const more = nextUp(s, a);
+      report(
+        s,
+        p,
+        W,
+        !a.sl
+          ? ''
+          : more
+            ? `\nNext on your shortlist: ${nm(byId(s.as.id))}.`
+            : `\nThat was the last of your shortlist: he is back to ${asText(s.as).replace(/^Watching/, 'watching')}.`
+      );
       continue;
     }
     const cap = Math.min(SC.lgMax, SC.lgCap + SC.lgJ * s.q);

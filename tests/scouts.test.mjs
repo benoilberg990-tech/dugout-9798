@@ -10,7 +10,7 @@ import { advance, startCareer } from '../js/core/season.js';
 import { aiQ, bill, me, runC, sWage, scoutW, squad, typ, wkAbs } from '../js/core/model.js';
 import { estR, kOf, mine } from '../js/core/knowledge.js';
 import { hire, hireWhy, scSlots, staffSummer } from '../js/core/staff.js';
-import { assign, gettable, recScore, recs, repWks, scoutView, scoutWeek, sendTo, verdict, weakest, weakXI } from '../js/core/scout.js';
+import { asText, assign, gettable, queued, recScore, recs, repWks, scoutView, scoutWeek, sendList, sendTo, verdict, weakest, weakXI } from '../js/core/scout.js';
 import { nm } from '../js/core/model.js';
 import { learn } from '../js/core/knowledge.js';
 import { age } from '../js/core/util.js';
@@ -260,4 +260,37 @@ test('in the summer scouts age, retire or leave when contracts end; extra scouts
   assert.ok(notes.some(n => /contract ended/.test(n)));
   assert.ok(notes.some(n => /more scouts than a club in your division/.test(n)));
   assert.match(hireWhy('sc', S.sm.sc[S.sm.sc.length - 1]), /Sack one|big enough/);
+});
+
+test('scouting the shortlist: one at a time, skipping those known or dropped, then back to his division', () => {
+  const [a, b, c, d, e] = outside(0).slice(10, 15);
+  S.sc[0].q = 15;
+  learn(b, 100, 100, 20); // known as well as a report would leave him: skipped
+  S.sl = [a.id, b.id, c.id, d.id, e.id];
+  assert.equal(sendList(0, S.sl), '');
+  assert.equal(S.sc[0].as.id, a.id);
+  assert.deepEqual(S.sc[0].as.ql, [c.id, d.id, e.id]);
+  assert.match(asText(S.sc[0].as), /then 3 more from your shortlist/);
+  assert.ok(queued(c) && !queued(a), 'c waits his turn');
+  S.wk = 1;
+  const n0 = S.msg.length;
+  for (let i = 0; i < 5; i++) {
+    if (i === 1) S.sl = S.sl.filter(id => id !== d.id); // dropped from the shortlist meanwhile
+    S.wk++;
+    scoutWeek();
+  }
+  const reps = S.msg
+    .slice(0, S.msg.length - n0)
+    .reverse()
+    .filter(m => m.t.startsWith('Scout report'));
+  assert.deepEqual(reps.map(m => m.t), [a, c, e].map(p => `Scout report: ${p.f} ${p.l}`), 'a week each, in order');
+  assert.match(reps[0].b, new RegExp(`Next on your shortlist: ${c.f} ${c.l}`));
+  assert.match(reps[2].b, /That was the last of your shortlist: he is back to watching/);
+  assert.deepEqual([S.sc[0].as.k, S.sc[0].as.d], ['d', 1], 'back to his division');
+  for (const p of [a, c, e]) assert.ok(kOf(p) >= Math.min(SC.plMax, SC.plCap + SC.plJ * 15) - 1, `${nm(p)} known`);
+  assert.ok(kOf(d) < 50, 'the dropped one was skipped');
+  // Nobody left worth a look: it says so and the scout stays put.
+  const was = S.sc[0].as;
+  assert.match(sendList(0, [a.id, b.id]), /already know everyone/);
+  assert.equal(S.sc[0].as, was, 'he stays put');
 });
