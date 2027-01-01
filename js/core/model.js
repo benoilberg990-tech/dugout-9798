@@ -166,7 +166,7 @@ export function bill(cid) {
 // typical staff your money is as before.
 // Your staff posts: coach, physio, youth coach and assistant manager. AIR are the three every club
 // has and pays for in running costs; the assistant is an extra you choose to hire.
-export const ROLES = ['co', 'ph', 'yo', 'as'];
+export const ROLES = ['co', 'ph', 'yo', 'as', 'cm'];
 export const AIR = ['co', 'ph', 'yo'];
 export const STF = { vac: 4, w10: 400, wg: 1.22, free: 10 };
 export const sWage = q => r50(STF.w10 * STF.wg ** (q - 10));
@@ -298,7 +298,8 @@ export const blankF = () => ({
 // The divisions in this world, top first (older saves have two until their next summer).
 export const divs = () => [...new Set(S.cl.map(c => c.d))].sort((a, b) => a - b);
 // Money by division: Premier, Division One, Division Two.
-export const comm = c =>
+// Commercial income before the kit deal and merchandise split (finance.js comm).
+export const comB = c =>
   Math.round(c.d === 0 ? 14 * c.rep ** 3 : c.d === 1 ? 200 * c.rep ** 2 : 1500 + 80 * c.rep ** 2);
 // Running costs, staff included; yours leave out the typical staff bill, as you pay your own
 // staff through the wage bill.

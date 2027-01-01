@@ -21,7 +21,7 @@ import {
 import { CUP, midweek, myNext, venue } from '../core/cup.js';
 import { poOf } from '../core/playoff.js';
 import { answerReq } from '../core/morale.js';
-import { PJ, askBoard, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
+import { PJ, askBoard, chooseKit, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
 import { standings } from '../core/match.js';
 import {
   askOf,
@@ -870,6 +870,12 @@ document.addEventListener('click', e => {
       break;
     case 'spon':
       if (chooseSpon(+b.dataset.n)) {
+        save();
+        render();
+      }
+      break;
+    case 'kit':
+      if (chooseKit(+b.dataset.n)) {
         save();
         render();
       }

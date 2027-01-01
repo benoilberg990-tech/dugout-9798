@@ -363,6 +363,12 @@ try {
     await page.locator('[data-a=spon]').nth(1).click();
     assert.match(await page.textContent('body'), /for every league win/);
     assert.equal(await page.evaluate(() => window.dugout.S.so), null);
+    assert.match(await page.textContent('body'), /Kit supplier offers/);
+    assert.match(await page.textContent('body'), /Shirt sales and the club shop are running at \d+%/);
+    assert.equal(await page.locator('[data-a=kit]').count(), 3);
+    await page.locator('[data-a=kit]').nth(1).click();
+    assert.match(await page.textContent('body'), /from shirt sales/);
+    assert.equal(await page.evaluate(() => window.dugout.S.ko), null);
     await page.evaluate(() => { window.dugout.S.cl[window.dugout.S.hc].bal = 5e7; window.dugout.render(); });
     await page.click('[data-a=build][data-k=ct]');
     await page.click('[data-a=buildok]');

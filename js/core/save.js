@@ -1,5 +1,5 @@
 import { SIDEP } from './data.js';
-import { startFin } from './finance.js';
+import { startFin, startKit } from './finance.js';
 import { byId, fwdSide, me, msg, scoutW, secondPos, staffW } from './model.js';
 import { clearKC } from './team.js';
 import { SM, fillPost, initScouts, initStaff, market } from './staff.js';
@@ -83,6 +83,19 @@ export function migrate() {
   if (S.over && S.hc >= 0) sackMe(S.overT || `The board of ${me().nm} have relieved you of your duties.`);
   delete S.overT;
   initSpells();
+  // Kit deals are new: every club signs one (finance.js). Commercial income is split at the same
+  // time, so the club's money is about as before. Yours: offers in pre-season, else the board
+  // sign the fixed fee for the rest of this season.
+  if (S.cl.length && !S.cl.some(c => c.kd)) {
+    startKit();
+    if (S.hc >= 0)
+      msg(
+        'New: kit deals, merchandise and a commercial manager',
+        `Every club now has a kit supplier. ${S.ko ? 'Three offers are waiting on the Finances screen.' : `The board have signed a deal with ${me().kd.nm} for the rest of the season; new offers come in the summer.`}\n\nPart of your commercial income now rises and falls with the club: your best-known players, your league place and cup ties won. The Finances screen shows how it stands. You can also hire a commercial manager on the Staff screen to raise it further.`,
+        null,
+        'c'
+      );
+  }
   // Out of work: no club of yours to upgrade (every step below is about your club).
   if (S.hc < 0) return;
   // Careers from before the assistant manager: the post starts vacant, with a full list of
@@ -90,6 +103,10 @@ export function migrate() {
   if (!S.asv && S.sm) {
     if ((S.sm.as || []).length < SM.n) fillPost('as');
     S.asv = 1;
+  }
+  if (S.st && !('cm' in S.st)) {
+    S.st.cm = null;
+    if (S.sm && !(S.sm.cm || []).length) fillPost('cm');
   }
   if (S.st && !('as' in S.st)) {
     S.st.as = null;

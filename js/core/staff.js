@@ -4,7 +4,7 @@
 // What the roles do, wages and AI clubs' levels are in model.js (ROLES, sQ, sWage, aiQ).
 // k is a role, or 'sc' for a scout with i his place in S.sc.
 import { budB } from './contract.js';
-import { DAY, HOMEADV, KN, SC, STA, theDiv } from './data.js';
+import { CMX, DAY, HOMEADV, KN, SC, STA, theDiv } from './data.js';
 import { AIT, chooseIns } from './tactics.js';
 import { lineup } from './team.js';
 import { estR, kOf, learn } from './knowledge.js';
@@ -14,7 +14,14 @@ import { S } from './state.js';
 import { money, now } from './util.js';
 import { pname } from './world.js';
 
-export const RN = { co: 'Coach', ph: 'Physio', yo: 'Youth coach', as: 'Assistant manager', sc: 'Scout' };
+export const RN = {
+  co: 'Coach',
+  ph: 'Physio',
+  yo: 'Youth coach',
+  as: 'Assistant manager',
+  cm: 'Commercial manager',
+  sc: 'Scout'
+};
 export const POSTS = [...ROLES, 'sc'];
 // How many scouts you may employ now.
 export const scSlots = () => SC.slots[me().d] ?? SC.slots[SC.slots.length - 1];
@@ -43,6 +50,7 @@ export function initStaff() {
   S.st = {};
   for (const k of AIR) S.st[k] = { ...person(aiQ(me(), k)), ce: S.yr + 1 + ri(1, 2) };
   S.st.as = null; // an extra post: vacant until you hire one
+  S.st.cm = null; // likewise
   initScouts();
   market();
 }
@@ -201,6 +209,8 @@ export function effText(k, q) {
       : q > 10
         ? `Injured players miss about ${pc(phX(q) / (1 + phX(q)))} fewer weeks, and injuries are ${pc(1 - phR(q))} less likely.`
         : `Injured players miss about ${pc(phS(q) / (1 - phS(q)))} more weeks, and injuries are ${pc(phR(q) - 1)} more likely.`;
+  if (k === 'cm')
+    return `Commercial income about ${Math.round((CMX * q * 100) / 20)}% higher: shirt sales, the shop, hospitality deals.`;
   if (k === 'as')
     return `Reports on each opponent before you play them: you will know their players to at least ${asK(q)}%, judged ${q >= 15 ? 'very well' : q >= 11 ? 'soundly' : q >= 8 ? 'fairly' : 'poorly'}, with their danger man and a suggested mentality.`;
   if (k === 'sc')

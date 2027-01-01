@@ -46,6 +46,7 @@ function leave(why) {
       m.act.done = `You have left ${c.nm}.`;
   S.ng = null; // contract talks
   S.so = null; // sponsor offers
+  S.ko = null; // kit offers
   S.sel = null;
   delete S.ba;
   delete S.odw;

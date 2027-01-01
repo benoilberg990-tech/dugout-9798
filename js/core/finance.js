@@ -1,12 +1,12 @@
 // Club money beyond gates and TV: sponsorship deals, parachute payments, ground improvements and
 // the summer forecast. Every club has a sponsor and gets parachute payments when relegated;
 // ground improvements are yours alone.
-import { DAY, END, PZ, TV } from './data.js';
+import { CMX, DAY, END, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
 import { bonusBill } from './contract.js';
 import { euEntry } from './europe.js';
 import { frCash } from './friendly.js';
-import { bill, comm, me, msg, od, runC, scoutW, staffW, wkAbs } from './model.js';
+import { bill, comB, kr, me, msg, od, runC, scoutW, squad, staffW, wkAbs } from './model.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { money, roundFee, seasonStart, wkDate } from './util.js';
@@ -105,11 +105,21 @@ export function startFin() {
     if (c.id === S.hc) S.so = offers(c, repQ(c));
     else signSpon(c, offers(c, repQ(c))[1]);
   }
+  startKit();
 }
 // Summer: deals that have run out, or whose club changed division, are replaced. qs maps club id
 // to q from the season just finished. Returns true when you have new offers to look at.
 export function summerSpon(qs) {
   let mine = false;
+  for (const c of S.cl) {
+    if (c.kd && S.yr <= c.kd.y && c.kd.d === c.d) continue;
+    delete c.kd;
+    const os = kitOffers(c, qs[c.id] ?? repQ(c));
+    if (c.id === S.hc) {
+      S.ko = os;
+      mine = true;
+    } else signKit(c, os[0]);
+  }
   for (const c of S.cl) {
     if (c.sp && S.yr <= c.sp.y && c.sp.d === c.d) continue;
     delete c.sp;
@@ -120,6 +130,129 @@ export function summerSpon(qs) {
     } else signSpon(c, os[1]);
   }
   return mine;
+}
+
+// ---- Commercial income ----
+// MER: of the commercial income a club's division and reputation bring in (comB), kit is now the
+// share its kit deal pays instead, and sh the share that moves with the club (merchandise): its
+// three best-known players against the division's usual (star a point of reputation), its place
+// in the league (pos, from top to bottom, level halfway) and cup ties won this season (cup each,
+// cupN at most); the factor mf stays within lo and hi. Every club, so no money appears from
+// nowhere: the star and league terms average out across a division.
+export const MER = { kit: 0.15, sh: 0.4, star: 0.08, pos: 0.5, cup: 0.03, cupN: 6, lo: 0.5, hi: 1.6 };
+const top3 = cid => {
+  const r = squad(cid)
+    .map(kr)
+    .sort((a, b) => b - a)
+    .slice(0, 3);
+  return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
+};
+const divTop = d => {
+  const l = S.cl.filter(x => x.d === d).map(x => top3(x.id));
+  return l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
+};
+export const cupWins = id => {
+  let n = 0;
+  const all = [S.cup && S.cup.l, S.cup && S.cup.c, S.eu, S.cw];
+  for (const k of all)
+    for (const rd of (k && k.rd) || []) for (const t of [].concat(rd)) if (t && t.w === id) n++;
+  return n;
+};
+// The parts of the merchandise factor: [stars, league, cups], each a change from 1.
+export function merchParts(c) {
+  const pl = c.t[0] > 0,
+    pos = pl ? standings(c.d).indexOf(c) : 9.5;
+  return [
+    MER.star * (top3(c.id) - divTop(c.d)),
+    MER.pos * ((19 - pos) / 19 - 0.5),
+    MER.cup * Math.min(cupWins(c.id), MER.cupN)
+  ];
+}
+export const mf = c => clamp(1 + merchParts(c).reduce((a, b) => a + b, 0), MER.lo, MER.hi);
+export const cmF = c => (c.id === S.hc && S.st && S.st.cm ? 1 + (CMX * S.st.cm.q) / 20 : 1);
+const comX = c => comB(c) * (1 - MER.kit - MER.sh + MER.sh * mf(c));
+export const comm = c => Math.round(comX(c) * cmF(c));
+// What a commercial manager of quality q adds to your commercial income a week, as things stand.
+export const cmGain = q => Math.round((comX(me()) * CMX * q) / 20);
+
+// ---- Kit deals ----
+// Every club has a kit supplier (c.kd {k, w, s, y, d, nm}; missing = none): a fixed fee, a
+// smaller fee plus a share of shirt sales (s, scaled by the merchandise factor, so it pays more
+// when the club is doing well) or a one-season deal a little above the fixed fee. Worth MER.kit of
+// comB at a mid-table finish (q as for sponsors), more near the top. Like the sponsor: ends with a
+// change of division, AI clubs sign the fixed fee, yours are offers (S.ko) signed by the board if
+// you haven't chosen by the first league match.
+export const KK = {
+  f: { n: 'Fixed fee', y: 3 },
+  r: { n: 'Shirt sales share', y: 2 },
+  s: { n: 'One-season deal', y: 1 }
+};
+const KITN = [
+  'Harrier Sportswear',
+  'Corsa Sport',
+  'Fenwick Kits',
+  'Tallis Leisure',
+  'Northstar Sports',
+  'Vantage Athletic',
+  'Kingsway Sportswear',
+  'Peregrine',
+  'Rowan Lake',
+  'Triad Sports'
+];
+export const kitV = (c, q) => r50(comB(c) * MER.kit * (0.7 + 0.6 * q));
+export function kitOffers(c, q) {
+  const v = kitV(c, q),
+    s0 = Math.floor(hsh(c.id * 613 + S.yr * 17) * KITN.length),
+    nm = i => KITN[(s0 + i * 3) % KITN.length];
+  return [
+    { k: 'f', w: v, s: 0, n: 3, nm: nm(0) },
+    { k: 'r', w: r50(v * 0.5), s: r50(v * 0.6), n: 2, nm: nm(1) },
+    { k: 's', w: r50(v * 1.05), s: 0, n: 1, nm: nm(2) }
+  ];
+}
+export function signKit(c, o) {
+  c.kd = { k: o.k, w: o.w, s: o.s, y: S.yr + o.n - 1, d: c.d, nm: o.nm };
+}
+export const kitW = c => (c.kd ? c.kd.w + (c.kd.s ? Math.round(c.kd.s * mf(c)) : 0) : 0);
+export function kitText(o) {
+  return o.k === 'r'
+    ? `${money(o.w)} a week, plus about ${money(o.s)} a week from shirt sales (more when the club is doing well, less when it isn't)`
+    : `${money(o.w)} a week`;
+}
+export function chooseKit(i) {
+  const o = S.ko && S.ko[i];
+  if (!o) return false;
+  signKit(me(), o);
+  S.ko = null;
+  msg(
+    `${o.nm} kit deal signed`,
+    `${o.nm} will make the club's kit until 30 June ${me().kd.y + 1}: ${kitText(o)}. Promotion or relegation ends the deal early, and new offers follow in the summer.`,
+    null,
+    'c'
+  );
+  return true;
+}
+export function autoKit() {
+  if (!S.ko) return;
+  const o = S.ko[0];
+  signKit(me(), o);
+  S.ko = null;
+  msg(
+    `${o.nm} kit deal signed`,
+    `You hadn't chosen a kit supplier, so the board signed the fixed fee with ${o.nm}: ${kitText(o)} until 30 June ${me().kd.y + 1}.`,
+    null,
+    'c'
+  );
+}
+// Every club's kit deal at the start (or for an older save, where yours is signed by the board
+// for the rest of the season if the league has begun).
+export function startKit() {
+  for (const c of S.cl) {
+    const os = kitOffers(c, repQ(c));
+    if (c.id !== S.hc) signKit(c, os[0]);
+    else if (S.wk < 4) S.ko = os;
+    else signKit(c, { ...os[0], n: 1 });
+  }
 }
 
 // ---- Parachute payments ----
@@ -220,16 +353,18 @@ const pjGainDone = (k, c) =>
 export function weekly(c, mw) {
   const w = bill(c.id),
     cm = comm(c) + boxes(c),
+    kt = kitW(c),
     sp = c.sp ? c.sp.w : 0,
     rn = runC(c) + upkeep(c),
     tv = mw ? TV[c.d] : 0,
     pa = mw ? para(c) : 0;
-  c.bal += cm + sp + tv + pa - w - rn;
+  c.bal += cm + kt + sp + tv + pa - w - rn;
   if (c.id !== S.hc) {
     if (c.bld) buildWeek(c); // work you started at a club you've left
     return;
   }
   book('com', cm);
+  book('kit', kt);
   book('spon', sp);
   book('tv', tv);
   book('para', pa);
@@ -241,11 +376,14 @@ export function weekly(c, mw) {
   book('run', rn);
   if (c.bld) buildWeek(c);
 }
-// Average weekly income over a year at a given crowd and price: what the board budget from.
+// Average weekly income over a year at a given crowd and price: what the board budget from. As
+// with crowds, commercial income at normal merchandise sales (mf 1), so a poor spell doesn't
+// force a club to shed wages, nor a good one let it take on more.
 export function wkIncome(c, att, price) {
   return (
-    comm(c) +
+    Math.round(comB(c) * (1 - MER.kit) * cmF(c)) +
     boxes(c) +
+    kitW(c) +
     (c.sp ? c.sp.w : 0) +
     ((TV[c.d] + para(c)) * 38) / 52 +
     (att * (price + head(c)) * 19) / 52
@@ -264,11 +402,12 @@ export function fcast() {
     w = bill(c.id),
     bn = bonusBill(),
     per = estCrowd(c) * (c.tp + head(c)),
-    pos = standings(c.d).findIndex(x => x.id === c.id) + 1;
+    pos = standings(c.d).findIndex(x => x.id === c.id) + 1,
+    cm = comm(c) + kitW(c); // as things stand now
   let b = c.bal,
     bl = c.bld ? { ...c.bld } : null;
   const wk = (mw, home) => {
-    b += comm(c) + boxes(c) + (c.sp ? c.sp.w : 0) - w - runC(c) - upkeep(c);
+    b += cm + boxes(c) + (c.sp ? c.sp.w : 0) - w - runC(c) - upkeep(c);
     if (mw) b += TV[c.d] + para(c) + (home ? per : 0) - bn;
     if (bl && bl.wl > 0) {
       const p = Math.round(bl.left / bl.wl);
