@@ -220,7 +220,7 @@ test('no leaks: scrambling unknown Scottish players changes nothing on screen', 
 
 // Sweden and Norway (step 4b): one division of fourteen each, no promotion or relegation, a block
 // of rounds from the first English round to week 29, then a break until the summer.
-test('Sweden and Norway: fourteen clubs each, one division, Division Two money, a quarter known', () => {
+test('Sweden and Norway: fourteen clubs each, one division, Division One money, a quarter known', () => {
   assert.equal(S.bg.filter(c => !isEu(c)).length, 68);
   for (const lg of NS) {
     const L2 = BG.lg[lg],
@@ -228,7 +228,7 @@ test('Sweden and Norway: fourteen clubs each, one division, Division Two money, 
     assert.equal(cs.length, 14);
     for (const c of cs) {
       assert.equal(c.d, 0);
-      assert.equal(tier(c), 2, 'Division Two money');
+      assert.equal(tier(c), 1, 'Division One money: about as strong as it');
       assert.equal(squad(c.id).length, 24);
       assert.equal(bgDiv(c), L2.div[0]);
     }
@@ -236,9 +236,15 @@ test('Sweden and Norway: fourteen clubs each, one division, Division Two money, 
     for (const p of ps) assert.equal(kOf(p), 25);
     assert.ok(avg(ps.map(p => p.r - p.pr)) > L2.under - 0.05, `${lg} under-rated`);
     assert.ok(ps.filter(p => p.n === lg).length > ps.length * 0.7, `${lg} mostly local`);
-    // Cheaper than English Division One: wages about Division Two's.
-    const eng1 = avg(S.pl.filter(p => p.c >= 0 && p.c < BG.base && S.cl[p.c].d === 1).map(p => p.w));
-    assert.ok(avg(ps.map(p => p.w)) < eng1, `${lg} wages`);
+    // About as strong as English Division One, and paid about as well (within a quarter).
+    const e1 = S.pl.filter(p => p.c >= 0 && p.c < BG.base && S.cl[p.c].d === 1),
+      eng1 = avg(e1.map(p => p.w));
+    assert.ok(Math.abs(avg(ps.map(p => p.w)) / eng1 - 1) < 0.25, `${lg} wages ${avg(ps.map(p => p.w))} against ${eng1}`);
+    assert.ok(Math.abs(str(cs) - str(S.cl.filter(c => c.d === 1))) < 1, `${lg} strength`);
+    // Reputation lags ability by about half a point, and gems are only a little commoner.
+    assert.ok(avg(ps.map(p => p.r - p.pr)) < L2.under + 0.2, `${lg} not far under-rated`);
+    const gems = ps.filter(p => p.r - p.pr > L2.under + 1).length;
+    assert.ok(gems <= ps.length * 0.05, `${lg} gems ${gems} of ${ps.length}`);
   }
 });
 

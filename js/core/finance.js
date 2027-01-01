@@ -1,15 +1,15 @@
 // Club money beyond gates and TV: sponsorship deals, parachute payments, ground improvements and
 // the summer forecast. Every club has a sponsor and gets parachute payments when relegated;
 // ground improvements are yours alone.
-import { CMX, DAY, END, PZ, TV } from './data.js';
+import { CMX, DAY, END, LW, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
 import { bonusBill } from './contract.js';
 import { euEntry } from './europe.js';
 import { frCash } from './friendly.js';
-import { bill, comB, kr, me, msg, od, runC, scoutW, squad, staffW, wkAbs } from './model.js';
+import { bill, comB, kr, me, msg, od, runC, scoutW, squad, staffW } from './model.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
-import { money, roundFee, seasonStart, wkDate } from './util.js';
+import { money, ord, roundFee, seasonStart, wkDate } from './util.js';
 
 const r250 = v => Math.round(v / 250) * 250;
 // Add to this season's accounts (older saves lack the newer keys).
@@ -432,17 +432,46 @@ export function fcast() {
 export const odWeeks = () => Math.max(1, Math.ceil(S.conf / 3));
 
 // ---- Asking the board for money ----
-// Once every ASK.every weeks for each budget (S.ba: {t, w}, the wkAbs of the last ask; missing =
-// never). They say yes only with confidence at ASK.conf or more: transfer money comes from cash
-// in the bank that isn't already in the budget (ASK.tb of it, at least ASK.min to be worth
-// giving); wages up by ASK.wb, never past what the club can afford at ordinary crowds, and only
-// once the bill is within ASK.near of the budget. A refusal costs ASK.cost confidence.
-export const ASK = { every: 13, conf: 50, tb: 0.25, min: 5e4, wb: 0.1, near: 0.9, cost: 3 };
-const ASKN = { t: 'transfer funds', w: 'a bigger wage budget' };
-export const askWait = k => {
-  const l = S.ba && S.ba[k];
-  return l == null ? 0 : Math.max(0, l + ASK.every - wkAbs());
+// The board consider each budget once in pre-season (before the first league match) and once in
+// January (S.ba: {t, w}, the window last asked in, as 'yr.s' or 'yr.j'; an older save's numbers
+// count as never). They say yes only with confidence at ASK.conf or more and, in January, with
+// the team at or above the board's target. Transfer money comes from cash in the bank beyond the
+// transfer budget and a reserve of ASK.res weeks' wages, and only ASK.lo of it at confidence 50,
+// rising to ASK.hi at 100 (at least ASK.min to be worth giving); not while more than half of what
+// they gave last time (S.bt {n, add}: the budget it made) is unspent. Wages up by ASK.wb, never past
+// ASK.cap of what the club can afford at ordinary crowds (AI clubs' limit too), and only once the
+// bill is within ASK.near of the budget. A refusal costs ASK.cost confidence.
+export const ASK = {
+  conf: 50,
+  lo: 0.1,
+  hi: 0.25,
+  res: 13,
+  min: 5e4,
+  wb: 0.1,
+  cap: 0.95,
+  near: 0.9,
+  cost: 3
 };
+const ASKN = { t: 'transfer funds', w: 'a bigger wage budget' };
+// The window open now ('yr.s' pre-season, 'yr.j' January), or null.
+export const askWin = () =>
+  S.wk < 4
+    ? `${S.yr}.s`
+    : S.wk <= LW && new Date(wkDate(S.yr, S.wk)).getUTCMonth() === 0
+      ? `${S.yr}.j`
+      : null;
+// Why you can't ask for budget k now ('' when you can).
+export function askWhen(k) {
+  const w = askWin();
+  if (!w)
+    return S.wk < 4 + 20
+      ? 'The board look at budgets in pre-season and in January. You can ask again in January.'
+      : 'The board look at budgets in pre-season and in January. You can ask again next pre-season.';
+  if (S.ba && S.ba[k] === w)
+    return `You've asked once ${w.endsWith('s') ? 'this pre-season' : 'this January'}. The board look at budgets again ${w.endsWith('s') ? 'in January' : 'next pre-season'}.`;
+  return '';
+}
+export const askShare = () => ASK.lo + ((ASK.hi - ASK.lo) * clamp(S.conf - ASK.conf, 0, 50)) / 50;
 // What the board would do: {n} the new budget, or {why} their reason for saying no.
 export function boardView(k) {
   const c = me();
@@ -450,15 +479,27 @@ export function boardView(k) {
     return {
       why: 'Results first: the board want to see the team doing better before they put in more money.'
     };
+  if (askWin() && askWin().endsWith('j')) {
+    const pos = standings(c.d).findIndex(x => x.id === c.id) + 1;
+    if (pos > S.tgt)
+      return {
+        why: `You're ${ord(pos)}, below the target they set (${S.tgtT.charAt(0).toLowerCase() + S.tgtT.slice(1)}). Get there first.`
+      };
+  }
   if (k === 't') {
-    const add = roundFee((c.bal - c.tb) * ASK.tb);
+    if (S.bt && S.bt.n - c.tb < S.bt.add / 2)
+      return {
+        why: `Use what you have first: most of the ${money(S.bt.add)} they gave you last time is still in the transfer budget.`
+      };
+    const res = ASK.res * bill(c.id),
+      add = roundFee((c.bal - c.tb - res) * askShare());
     return add >= ASK.min
       ? { n: c.tb + add, add }
       : {
-          why: "There is no spare money in the bank: what the club has is already in your transfer budget, or it's in debt."
+          why: `There is no spare money: the board keep ${money(res)} in the bank (three months' wages), and the rest is already in your transfer budget${c.bal < 0 ? ', or the club is in debt' : ''}.`
         };
   }
-  const ok = r50(afford(c, estCrowd(c), c.tp)),
+  const ok = r50(afford(c, estCrowd(c), c.tp) * ASK.cap),
     bl = bill(c.id);
   if (bl < c.wb * ASK.near)
     return {
@@ -468,18 +509,20 @@ export function boardView(k) {
   return n > c.wb
     ? { n, add: n - c.wb }
     : {
-        why: `The club can't afford more: about ${money(ok)} a week at ordinary crowds, and the budget is already ${money(c.wb)}.`
+        why: `The club can't afford more: the board keep wages to ${money(ok)} a week, ${Math.round(ASK.cap * 100)}% of what ordinary crowds bring in, and the budget is already ${money(c.wb)}.`
       };
 }
 // Ask: changes the budget or confidence, records the ask and posts the answer. Returns the answer.
 export function askBoard(k) {
-  if (askWait(k)) return null;
+  if (askWhen(k)) return null;
   const c = me(),
     v = boardView(k);
-  (S.ba ??= {})[k] = wkAbs();
+  (S.ba ??= {})[k] = askWin();
   if (v.n != null) {
-    if (k === 't') c.tb = v.n;
-    else c.wb = v.n;
+    if (k === 't') {
+      c.tb = v.n;
+      S.bt = { n: v.n, add: v.add };
+    } else c.wb = v.n;
   } else S.conf = clamp(S.conf - ASK.cost, 0, 100);
   msg(
     `The board on ${ASKN[k]}`,
@@ -487,7 +530,7 @@ export function askBoard(k) {
       ? k === 't'
         ? `The board have agreed to add ${money(v.add)} to the transfer budget, which is now ${money(v.n)}.`
         : `The board have agreed to raise the wage budget to ${money(v.n)} a week.`
-      : `The board have said no. ${v.why}\nThey didn't enjoy being asked: confidence is down a little. You can ask again in ${ASK.every} weeks.`,
+      : `The board have said no. ${v.why}\nThey didn't enjoy being asked: confidence is down a little. ${askWhen(k)}`,
     null,
     'c'
   );

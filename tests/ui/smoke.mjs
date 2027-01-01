@@ -369,6 +369,10 @@ try {
     await page.locator('[data-a=kit]').nth(1).click();
     assert.match(await page.textContent('body'), /from shirt sales/);
     assert.equal(await page.evaluate(() => window.dugout.S.ko), null);
+    assert.match(await page.textContent('body'), /twice a season: once in pre-season and once in January/);
+    await page.click('[data-a=ask][data-k=t]');
+    assert.match(await page.textContent('body'), /You've asked once this pre-season/);
+    assert.equal(await page.locator('[data-a=ask][data-k=t]').isDisabled(), true);
     await page.evaluate(() => { window.dugout.S.cl[window.dugout.S.hc].bal = 5e7; window.dugout.render(); });
     await page.click('[data-a=build][data-k=ct]');
     await page.click('[data-a=buildok]');

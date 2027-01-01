@@ -180,7 +180,10 @@ export const BG = {
     },
     // Sweden and Norway: one division each, no promotion or relegation. Their 26 rounds come in
     // a block from the first English round (no off weeks), then a break until the summer. Their
-    // clubs pay and charge like English Division Two (tier), so their players are cheap.
+    // clubs are about as strong as English Division One and pay and charge like it (tier; they
+    // were priced as Division Two, which with a reputation that lagged made them far too cheap).
+    // Reputation starts half a point under ability (under, as in Scotland), gems are half as
+    // common again as in England (gem) and the gap closes at 0.4 a year (close).
     SWE: {
       nm: 'Sweden',
       div: ['Swedish League'],
@@ -190,13 +193,13 @@ export const BG = {
       rep: [[11.5, 8.5]],
       home: 'SWE',
       nat: 0.85,
-      under: 1,
-      gem: 3,
-      close: 0.2,
+      under: 0.5,
+      gem: 1.5,
+      close: 0.4,
       kn: [25],
       travel: 750,
       slow: 1,
-      tier: 2
+      tier: 1
     },
     NOR: {
       nm: 'Norway',
@@ -207,13 +210,13 @@ export const BG = {
       rep: [[11.5, 8.5]],
       home: 'NOR',
       nat: 0.85,
-      under: 1,
-      gem: 3,
-      close: 0.2,
+      under: 0.5,
+      gem: 1.5,
+      close: 0.4,
       kn: [25],
       travel: 750,
       slow: 1,
-      tier: 2
+      tier: 1
     }
   }
 };

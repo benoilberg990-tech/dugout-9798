@@ -49,6 +49,7 @@ function leave(why) {
   S.ko = null; // kit offers
   S.sel = null;
   delete S.ba;
+  delete S.bt;
   delete S.odw;
   delete S.odv;
   delete S.hw;
