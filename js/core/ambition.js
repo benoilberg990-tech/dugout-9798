@@ -8,7 +8,7 @@ import { LW, RISE, STA } from './data.js';
 import { MO, push } from './morale.js';
 import { ROLES, byId, club, demand, me, msg, nm, squad, wkAbs } from './model.js';
 import { hsh, pick, r50, rnd } from './rng.js';
-import { RN, poached, reach, renW, snm } from './staff.js';
+import { RN, compOf, poached, reach, renW, snm } from './staff.js';
 import { S } from './state.js';
 import { key } from './team.js';
 import { money } from './util.js';
@@ -96,7 +96,9 @@ export function poachWeek() {
   for (const m of open('poach'))
     if (now > m.act.exp) {
       const f = find(m.act.post, m.act.sid);
-      m.act.done = f ? `You didn't answer, so ${snm(f[1])} has gone.` : 'He has left.';
+      m.act.done = f
+        ? `You didn't answer, so ${snm(f[1])} has gone${compOf(f[1]) ? `, for ${money(compOf(f[1]))} in compensation` : ''}.`
+        : 'He has left.';
       if (f) poached(f[0], f[2]);
     }
   if (S.hc < 0 || !S.st || S.wk > LW || now - (S.pw ?? -99) < STA.every) return;
@@ -113,7 +115,7 @@ export function poachWeek() {
   S.pw = now;
   msg(
     `${c.nm} want ${snm(s)}`,
-    `${c.nm} have offered your ${RN[k].toLowerCase()}, ${snm(s)}, ${money(w)} a week to join them (he's on ${money(s.w)}).\n\nMatch it and he stays on a new contract to 30.6.${yy(S.yr + 3)}, or let him go. No answer within ${STA.exp} weeks and he goes.`,
+    `${c.nm} have offered your ${RN[k].toLowerCase()}, ${snm(s)}, ${money(w)} a week to join them (he's on ${money(s.w)}).\n\nMatch it and he stays on a new contract to 30.6.${yy(S.yr + 3)}, or let him go for ${money(compOf(s))} in compensation (his wages for the rest of his contract, a year at most). No answer within ${STA.exp} weeks and he goes.`,
     { k: 'poach', post: k, sid: s.id, cid: c.id, w, exp: now + STA.exp },
     'c'
   );
@@ -135,7 +137,8 @@ export function answerPoach(m, a) {
     s.ce = Math.max(s.ce, S.yr + 3);
     m.act.done = `${snm(s)} stays on ${money(s.w)} a week, to 30.6.${yy(s.ce)}.`;
   } else {
-    m.act.done = `${snm(s)} has joined ${club(m.act.cid).nm}.`;
+    const cmp = compOf(s);
+    m.act.done = `${snm(s)} has joined ${club(m.act.cid).nm}${cmp ? `, who paid ${money(cmp)} in compensation` : ''}.`;
     poached(k, i);
   }
   return '';

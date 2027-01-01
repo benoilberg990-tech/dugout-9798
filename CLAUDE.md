@@ -103,6 +103,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     release one with a pay-off (`aiWages`). Free agents sign for at least `FREECUT` of their
     demand and only if the wages fit. Anything that lists an AI player uses `listAt`, so the
     weeks on the list (`p.lw`) are counted.
+    Bids for your players you haven't listed (`UNL` in `bidsForMe`): any English AI club at most
+    `UNL.below` divisions below you that would start him (his `kr` within half a point of its
+    weakest starter there) and has `UNL.tb` of his value may bid; his weekly chance is `UNL.p`
+    times the share of `UNL.cap` such clubs, `UNL.bench` times that outside your eleven. Measured
+    over 6 careers x 90 weeks: one bid every 6-13 weeks, for 7-13 different players.
     Your player listed below his value (`CHEAP`, `cheapBy` in `bidsForMe`): bids up to
     1 + `CHEAP.more` times as often at half his value, and a second club may bid the same week
     (`CHEAP.rival` at half); `bidAccept` closes any rival bid. At or above his value nothing changes.
@@ -187,7 +192,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     week's chance from `hsh`; silence after `RISE.exp` weeks is a no (morale, `p.rw` wait). Staff
     (`poachWeek`, `answerPoach` match/go): at most once every `STA.every` weeks, a club `STA.up`
     reputation bigger whose `reach` covers him offers one of your staff of quality `STA.min`+;
-    silence and he goes. `S.rq`, `S.pw` (missing = none). A bid you turn down (`bidReject` in
+    silence and he goes. Either way they pay compensation (`compOf` in staff.js: his wages for the
+    rest of his contract, `STA.comp` weeks at most), booked as `S.f.stc`. `S.rq`, `S.pw` (missing = none). A bid you turn down (`bidReject` in
     market.js: rejected, lapsed, or they walk away) from a higher division or `RISE.rep` more
     reputation that he'd join (`willing`) costs `RISE.bid` morale (`mx` 'bid').
   - `friendly.js` pre-season friendlies (`FR` in data.js), yours only: arranged on the Fixtures
@@ -291,7 +297,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `SC`, data.js): up to `SC.slots` by division (3/2/1; extra ones stay after a drop until their
     contracts end). Each has one assignment `s.as`: a division (`perWk` clubs a week, in turn),
     free agents (a tenth a week) or one player (`sendTo`, a report after `repWks` 1-3 weeks with
-    a verdict, then back to `as.back`). Your shortlist (`sendList`, the Transfers shortlist's
+    a verdict and his two best and two worst attributes for his position as the scout now sees
+    them (`sw`: `pvAt`, with ranges), then back to `as.back`). Your shortlist (`sendList`, the Transfers shortlist's
     button): the same assignment with a queue `as.ql` (and `sl`), one report after another
     (`nextUp`: the next still on `S.sl` and `worth` a look, i.e. not watched and known less than
     `plTo`), each as quick as a single one (`wksFor`), then back; `queued(p)` for the screens. `verdict` compares what you know (`estR`) with your weakest

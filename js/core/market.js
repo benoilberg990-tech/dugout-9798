@@ -364,8 +364,27 @@ export function aiWeek(mw) {
 // often at half his value, and a second club may bid the same week (CHEAP.rival at half value).
 export const CHEAP = { more: 1, rival: 0.5 };
 export const cheapBy = (lp, v) => clamp(2 * (1 - lp / v), 0, 1); // 0 at his value, 1 at half
+// Bids for your players you haven't listed (UNL): any English AI club no more than UNL.below
+// divisions below you that would start him (his reputation within half a point of its weakest
+// starter in his position) and has UNL.tb of his value to spend may bid. A player's weekly chance
+// is UNL.p times the share of UNL.cap such clubs that want him, UNL.bench times that if he isn't
+// in your eleven. So your squad hears one every 8-10 weeks or so, spread across it.
+export const UNL = { p: 0.005, cap: 4, bench: 1.5, below: 1, tb: 0.7 };
 export function bidsForMe() {
-  const s = xi(S.hc).str;
+  const X = xi(S.hc),
+    mine = new Set(X.xi.map(x => x.p && x.p.id)),
+    cl = S.cl.filter(c => c.id !== S.hc && c.bal > 0),
+    near = cl.filter(c => c.d <= me().d + UNL.below),
+    wk = new Map(),
+    // A club's weakest starter in each position, worked out once a week at most.
+    weak = (c, pos) => {
+      if (!wk.has(c.id)) {
+        const m = {};
+        for (const x of xi(c.id).xi) if (x.p) m[x.pos] = Math.min(m[x.pos] ?? 99, x.eff);
+        wk.set(c.id, m);
+      }
+      return wk.get(c.id)[pos] ?? 0;
+    };
   for (const p of squad(S.hc)) {
     if (
       p.iw ||
@@ -377,24 +396,23 @@ export function bidsForMe() {
       continue;
     const v = value(p),
       lp = p.ls ? (p.lp ?? v) : 0, // your asking price (older saves listed without one: his value)
-      cb = p.ls ? cheapBy(lp, v) : 0,
-      // Listed: a bid about one week in three at his value, rarer above it, none at twice; more
-      // often below it.
-      pr = p.ls
-        ? 0.3 * clamp(2 - lp / v, 0, 1) * (1 + CHEAP.more * cb)
-        : kr(p) >= s + 1
-          ? 0.04
-          : kr(p) >= s
-            ? 0.015
-            : 0;
+      cb = p.ls ? cheapBy(lp, v) : 0;
+    if (!p.ls) {
+      const want = near.filter(c => c.tb >= v * UNL.tb && kr(p) >= weak(c, p.p) - 0.5);
+      if (!want.length) continue;
+      const pr = ((UNL.p * Math.min(want.length, UNL.cap)) / UNL.cap) * (mine.has(p.id) ? 1 : UNL.bench);
+      if (rnd() >= pr) continue;
+      bidMsg(p, pick(want), v, 0);
+      continue;
+    }
+    // Listed: a bid about one week in three at his value, rarer above it, none at twice; more
+    // often below it.
+    const pr = 0.3 * clamp(2 - lp / v, 0, 1) * (1 + CHEAP.more * cb);
     if (!pr || rnd() >= pr) continue;
-    const cs = S.cl.filter(c => c.id !== S.hc && c.tb >= (p.ls ? lp : v * 0.7) && c.bal > 0);
+    const cs = cl.filter(c => c.tb >= lp);
     if (!cs.length) continue;
     const c = pick(cs),
-      X = xi(c.id),
-      weak = Math.min(...X.xi.filter(x => x.pos === p.p).map(x => x.eff));
-    if (!p.ls && kr(p) < weak - 0.5) continue;
-    const m1 = bidMsg(p, c, v, lp);
+      m1 = bidMsg(p, c, v, lp);
     if (!m1 || !cb || rnd() >= CHEAP.rival * cb) continue;
     // A rival bid: another club wants him at that price too.
     const cs2 = cs.filter(x => x.id !== c.id);

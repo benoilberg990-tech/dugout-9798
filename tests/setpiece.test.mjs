@@ -40,9 +40,11 @@ test('about a quarter of goals come from set pieces; penalties mostly go in', ()
     miss = evs.filter(([, x]) => x[1] === 'pm').length;
   assert.ok(sp.length / g.length > 0.15 && sp.length / g.length < 0.4, `${sp.length} of ${g.length}`);
   assert.ok(pens + miss > 5, `${pens + miss} penalties`);
-  // Over half (no kick goes in less than penP's floor, 0.55, and a season gives about 20 to your
-  // club, taken by a poor taker on purpose, so the share wanders by a tenth either way).
-  assert.ok(pens / (pens + miss) > 0.5 && pens / (pens + miss) <= 0.95, `${pens} of ${pens + miss} scored`);
+  // Over half (no kick goes in less than penP's floor, 0.55; penP itself is tested below). The
+  // season gives your club 5-20, taken by a poor taker on purpose, so the share wanders: all of a
+  // handful can go in (7 of 7 at 0.7 is 1 in 12), but not all of 10 or more.
+  const n = pens + miss;
+  assert.ok(pens / n > 0.5 && (n < 10 || pens / n <= 0.95), `${pens} of ${n} scored`);
 });
 
 test('corner goals are headers; penalties and free kicks are not', () => {

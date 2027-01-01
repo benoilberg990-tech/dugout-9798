@@ -4,13 +4,13 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { S, setS } from '../js/core/state.js';
-import { SC } from '../js/core/data.js';
+import { A, AT, SC, W } from '../js/core/data.js';
 import { genWorld } from '../js/core/world.js';
 import { advance, startCareer } from '../js/core/season.js';
 import { aiQ, bill, me, runC, sWage, scoutW, squad, typ, wkAbs } from '../js/core/model.js';
-import { estR, kOf, mine } from '../js/core/knowledge.js';
+import { attrT, estR, kOf, mine, pvAt } from '../js/core/knowledge.js';
 import { hire, hireWhy, scSlots, staffSummer } from '../js/core/staff.js';
-import { asText, assign, gettable, queued, recScore, recs, repWks, scoutView, scoutWeek, sendList, sendTo, verdict, weakest, weakXI } from '../js/core/scout.js';
+import { asText, assign, gettable, queued, recScore, recs, repWks, scoutView, scoutWeek, sendList, sendTo, sw, verdict, weakest, weakXI } from '../js/core/scout.js';
 import { nm } from '../js/core/model.js';
 import { learn } from '../js/core/knowledge.js';
 import { age } from '../js/core/util.js';
@@ -293,4 +293,26 @@ test('scouting the shortlist: one at a time, skipping those known or dropped, th
   const was = S.sc[0].as;
   assert.match(sendList(0, [a.id, b.id]), /already know everyone/);
   assert.equal(S.sc[0].as, was, 'he stays put');
+});
+
+test('a report names his two best and two worst attributes for his position, as the scout sees them', () => {
+  const p = outside(0)[5];
+  S.sc[0].q = 15;
+  sendTo(0, p);
+  S.wk = 1;
+  S.wk += 2;
+  scoutWeek();
+  const m = S.msg.find(x => x.t === `Scout report: ${p.f} ${p.l}`);
+  assert.ok(m);
+  const t = sw(p);
+  assert.match(t, /^Strengths: [A-Z][a-z ]+ [\d-]+, [A-Z][a-z ]+ [\d-]+\. Weaknesses: [A-Z][a-z ]+ [\d-]+, [A-Z][a-z ]+ [\d-]+\.$/);
+  assert.ok(m.b.includes(t));
+  // From what he sees, never the truth: the two best and two worst as perceived.
+  const is = W[p.p]
+      .map((w, i) => [w, i])
+      .filter(([w, i]) => w > 0 && i !== A.inj)
+      .map(([, i]) => i)
+      .sort((a, b) => pvAt(p, b) - pvAt(p, a) || a - b),
+    names = l => l.map(i => `${AT[i]} ${attrT(p, i)}`).join(', ');
+  assert.equal(t, `Strengths: ${names(is.slice(0, 2))}. Weaknesses: ${names(is.slice(-2).reverse())}.`);
 });

@@ -10,9 +10,9 @@
 // judge's report can be confidently wrong. Reports, finds and the monthly recommendations use
 // only what you know (estR), never a player's true ability.
 import { budB } from './contract.js';
-import { BG, DIV, PN, SC, theDiv } from './data.js';
+import { A, AT, BG, DIV, PN, SC, W, theDiv } from './data.js';
 import { bgClubs, LGS } from './bg.js';
-import { estR, kOf, learn, mine, potEst, scoutLine } from './knowledge.js';
+import { attrT, estR, kOf, learn, mine, potEst, pvAt, scoutLine } from './knowledge.js';
 import { noDeal } from './market.js';
 import { askOf, byId, club, demand, divs, isEu, me, msg, nm, posS, wkAbs } from './model.js';
 import { EKEYS, euClubs, euOn, natName, stOf } from './europe.js';
@@ -244,11 +244,23 @@ function watch(a) {
   return S.pl.filter(p => ids.has(p.c) && !mine(p));
 }
 
+// His two best and two worst attributes among those that count for his position, as the scout
+// now sees them (pvAt, with the range): never the truth.
+export function sw(p) {
+  const is = W[p.p]
+    .map((w, i) => [w, i])
+    .filter(([w, i]) => w > 0 && i !== A.inj && pvAt(p, i) != null)
+    .map(([, i]) => i)
+    .sort((a, b) => pvAt(p, b) - pvAt(p, a) || a - b);
+  if (is.length < 4) return '';
+  const t = l => l.map(i => `${AT[i]} ${attrT(p, i)}`).join(', ');
+  return `Strengths: ${t(is.slice(0, 2))}. Weaknesses: ${t(is.slice(-2).reverse())}.`;
+}
 function report(s, p, W, last = '') {
   const v = verdict(p, W);
   msg(
     `Scout report: ${nm(p)}`,
-    `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${scoutView(p)}\nWe now know about ${kOf(p)}% of his game.${last}`,
+    `${snm(s)} has watched ${who(p)}.\nVerdict: ${v ? VT[v] : 'He could not get a proper look at him'}.\n${sw(p) ? `${sw(p)}\n` : ''}${scoutView(p)}\nWe now know about ${kOf(p)}% of his game.${last}`,
     { k: 'pl', pid: p.id },
     'c'
   );

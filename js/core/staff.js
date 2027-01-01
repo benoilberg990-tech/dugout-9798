@@ -66,18 +66,25 @@ export function hireWhy(k, s) {
 // Paying off the rest of a contract, as with a player: half the wages still due.
 export const payOff = s =>
   Math.round((s.w * Math.max(0, (Date.UTC(s.ce, 5, 30) - now()) / (7 * DAY)) * 0.5) / 100) * 100;
-// pay: false when another club takes him (poached, ambition.js): nothing to pay off.
+// Compensation when another club takes him: his wages for the rest of his contract, a year at
+// most (STA.comp weeks).
+export const compOf = s =>
+  Math.round((s.w * clamp((Date.UTC(s.ce, 5, 30) - now()) / (7 * DAY), 0, STA.comp)) / 100) * 100;
+// pay: false when another club takes him (poached, ambition.js): nothing to pay off, and they
+// pay you compensation instead.
 function leave(k, why, i, pay0 = true) {
   const s = held(k, i);
   if (!s) return 0;
-  const pay = pay0 ? payOff(s) : 0;
-  me().bal -= pay;
+  const pay = pay0 ? payOff(s) : 0,
+    cmp = why === 'poached' ? compOf(s) : 0;
+  me().bal += cmp - pay;
   S.f.pay = (S.f.pay || 0) + pay;
+  if (cmp) S.f.stc = (S.f.stc || 0) + cmp;
   if (k === 'sc') S.sc.splice(i, 1);
   else S.st[k] = null;
   msg(
     `${RN[k]} ${why}`,
-    `${snm(s)} has left the club.${pay ? ` The pay-off cost ${money(pay)}.` : ''}`,
+    `${snm(s)} has left the club.${pay ? ` The pay-off cost ${money(pay)}.` : ''}${cmp ? ` His new club paid ${money(cmp)} in compensation for the rest of his contract.` : ''}`,
     null,
     'c'
   );

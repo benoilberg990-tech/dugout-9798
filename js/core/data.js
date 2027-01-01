@@ -1688,7 +1688,8 @@ export const RISE = { gap: 1.25, n: 2, per: 4, ch: 0.3, exp: 3, refuse: 2, wait:
 // chance ch a week, a club up reputation bigger approaches one of your staff of quality min or
 // more with offer times his renewal wage; you match it (and he signs for three years) or he goes,
 // within exp weeks.
-export const STA = { per: 0.04, every: 13, ch: 0.1, min: 12, up: 2, offer: 1.2, exp: 2 };
+// comp: weeks of his wages the poaching club pays you, at most (the rest of his contract).
+export const STA = { per: 0.04, every: 13, ch: 0.1, min: 12, up: 2, offer: 1.2, exp: 2, comp: 52 };
 // ABR: transfers from abroad (the European cups' foreign clubs, isEu). Their clubs charge prem
 // more than the asking price, and a player asks wage more to move to England; neither applies
 // to the background leagues. A foreign club keeps at least keep players. AI clubs in the
