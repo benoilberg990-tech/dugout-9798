@@ -291,7 +291,10 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     `SC`, data.js): up to `SC.slots` by division (3/2/1; extra ones stay after a drop until their
     contracts end). Each has one assignment `s.as`: a division (`perWk` clubs a week, in turn),
     free agents (a tenth a week) or one player (`sendTo`, a report after `repWks` 1-3 weeks with
-    a verdict, then back to `as.back`). `verdict` compares what you know (`estR`) with your weakest
+    a verdict, then back to `as.back`). Your shortlist (`sendList`, the Transfers shortlist's
+    button): the same assignment with a queue `as.ql` (and `sl`), one report after another
+    (`nextUp`: the next still on `S.sl` and `worth` a look, i.e. not watched and known less than
+    `plTo`), each as quick as a single one (`wksFor`), then back; `queued(p)` for the screens. `verdict` compares what you know (`estR`) with your weakest
     starter in his position (`weakest`; `weakXI` the players themselves). `scoutView` is the
     scout's line on another club's player (player screen and reports): against your team (who he
     would replace), then his age or potential for you; your own players keep `scoutLine`; `recs` are the monthly recommendations (`SC.rec` weeks,

@@ -9,7 +9,7 @@ import { aiBuy } from '../js/core/market.js';
 import { demand, gemRoll, kr, me, pc, repStep, value } from '../js/core/model.js';
 import { A, AT, BG, KN, REP } from '../js/core/data.js';
 import { KEY, attrR, kOf, potEst, pvAt } from '../js/core/knowledge.js';
-import { sendTo } from '../js/core/scout.js';
+import { sendList, sendTo, wksFor } from '../js/core/scout.js';
 import { W } from '../js/core/data.js';
 import { TFD, TPLS, curSearch, freeSc, saved, tplAttrs, trRes, useTpl } from '../js/ui/views/transfers.js';
 import { age } from '../js/core/util.js';
@@ -190,4 +190,18 @@ test('the results compare the position\'s key attributes, and a Scout button sen
   assert.equal(freeSc(), -1);
   assert.match(trRes(), /Every scout is watching a player/);
   assert.doesNotMatch(trRes(), /data-a="scq"/, 'no buttons to press');
+});
+
+test('the shortlist offers to scout everyone on it; queued players say so', () => {
+  const ps = S.pl.filter(p => p.c >= 0 && p.c !== S.hc && S.cl[p.c] && S.cl[p.c].d === 0).slice(0, 3);
+  S.sl = ps.map(p => p.id);
+  S.ui.tf = { ...TFD, af: [], ty: 'short' };
+  assert.match(trRes(), /data-a="scsl">Scout the shortlist \(3 players\)/);
+  const wk = ps.reduce((t, p) => t + wksFor(S.sc[freeSc()], p), 0);
+  assert.match(trRes(), new RegExp(`about ${wk} weeks in all`));
+  assert.equal(sendList(freeSc(), S.sl), '');
+  const h = trRes();
+  assert.match(h, /Report in \d wk/);
+  assert.equal((h.match(/>Queued</g) || []).length, 2);
+  assert.doesNotMatch(h, /data-a="scsl"/, 'no second run while he is on it');
 });

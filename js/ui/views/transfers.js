@@ -28,7 +28,7 @@ import { xi } from '../../core/team.js';
 import { age, money } from '../../core/util.js';
 import { abil, esc } from '../dom.js';
 import { KEY, attrR, attrT, estR, kOf, known, pvAt } from '../../core/knowledge.js';
-import { asText, scouting } from '../../core/scout.js';
+import { asText, queued, scouting, worth, wksFor } from '../../core/scout.js';
 import { snm } from '../../core/staff.js';
 
 export function vTransfers() {
@@ -340,10 +340,23 @@ function scoutCell(p, fi) {
     const n = Math.max(0, w.as.due - wkAbs());
     return `<small class="scd" title="${esc(snm(w))} is watching him">Report ${n ? `in ${n} wk` : 'this week'}</small>`;
   }
+  const qs = queued(p);
+  if (qs) return `<small class="scd" title="${esc(snm(qs))} will watch him in turn">Queued</small>`;
   // With no scout free, no button: the line above the table says why.
   if (fi < 0) return '';
   const s = S.sc[fi];
   return `<button class="bt scq" type="button" data-a="scq" data-id="${p.id}" aria-label="Scout ${esc(nm(p))}" title="${esc(snm(s))} goes${s.as ? `, then back to ${esc(asText(s.as).replace(/^Watching/, 'watching'))}` : ''}">Scout</button>`;
+}
+// On the shortlist: send your best free scout through everyone on it worth a report, in turn.
+function slBox(ps, fi) {
+  if (fi < 0) return '';
+  const s = S.sc[fi],
+    go = ps.filter(p => worth(s, p)),
+    n = go.length,
+    wk = go.reduce((t, p) => t + wksFor(s, p), 0);
+  if (!n)
+    return '<p class="small mut">Your scouts know everyone here as well as a report would tell you, or are already watching them.</p>';
+  return `<div class="row"><button class="bt" type="button" data-a="scsl">Scout the shortlist (${n === 1 ? 'one player' : `${n} players`})</button></div><p class="small mut hlp">${esc(snm(s))} watches them one at a time, each report as quick as a single one (about ${wk} week${wk > 1 ? 's' : ''} in all), then ${s.as ? `goes back to ${esc(asText(s.as).replace(/^Watching/, 'watching'))}` : 'is free again'}. Anyone you take off the shortlist meanwhile is skipped.</p>`;
 }
 // Under each player: the attributes that count most for his position (once you know him at all)
 // and any you are filtering on.
@@ -429,7 +442,7 @@ export function trRes() {
         ...(soAt(so) >= 0 ? [soAt(so)] : [])
       ])
     ];
-  return `<p class="mut small">Showing ${rs.length} of ${all.length} ${short ? 'on your shortlist' : all.length === 1 ? 'match' : 'matches'}, sorted by ${sortN(so)}${inB && !short && !ln ? `, priced within your budget of ${money(mx)}` : ''}${f.mw && !short ? `, wanting up to ${money(mw)} a week` : ''}${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p>${cnt ? `<p class="small amc">${cnt.map(([m, c]) => `<span${m === am ? ' class="on"' : ''}>${AMN[m]} <b>${c}</b></span>`).join('')}</p>` : ''}${scs && fi < 0 ? '<p class="small mut">Every scout is watching a player. Each is free again after his report.</p>' : ''}<div class="scroll"><table class="trt"><thead><tr><th class="stc"><span class="vh">Shortlist</span></th><th>Player</th><th>Ability</th>${cols.map(i => `<th class="atc"${soAt(so) === i ? ` aria-sort="${i === A.inj ? 'ascending' : 'descending'}"` : ''}><button class="lk" type="button" data-a="tfsort" data-so="a${i}" aria-label="Sort by ${AT[i]}" title="${AT[i]}">${ATB[i]}</button></th>`).join('')}<th class="n">Price</th>${scs ? '<th class="scc"><span class="vh">Scout</span></th>' : ''}</tr></thead><tbody>${rs.map(p => `<tr><td class="stc">${star(p)}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${locked(p) ? '<span class="tag">New signing</span>' : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : `${esc(club(p.c).nm)} · to 30.6.${String(p.ce).slice(2)}`}${p.pre != null ? ' · pre-contract signed' : ''} · known ${kOf(p)}% · ${ln ? `you'd pay ${money(wantW(p))} a week` : `wants ${money(demand(p, mc))} a week`}</small>${cols.length ? '' : afv(p, fs)}</button></td><td>${abil(p, false)}</td>${cols.map(i => `<td class="atc">${cellAt(p, i)}</td>`).join('')}<td class="n">${ln ? `<span class="ok">Loan</span> <small>${pct(need(p))}</small>` : p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td>${scs ? `<td class="scc">${scoutCell(p, fi)}</td>` : ''}</tr>`).join('')}</tbody></table></div>${all.length > n ? `<div class="rst"><button class="bt" type="button" data-a="tfmore">Show ${Math.min(50, all.length - n)} more</button></div>` : ''}`;
+  return `<p class="mut small">Showing ${rs.length} of ${all.length} ${short ? 'on your shortlist' : all.length === 1 ? 'match' : 'matches'}, sorted by ${sortN(so)}${inB && !short && !ln ? `, priced within your budget of ${money(mx)}` : ''}${f.mw && !short ? `, wanting up to ${money(mw)} a week` : ''}${hid ? `. Hiding ${hid} who wouldn't join us` : ''}.</p>${cnt ? `<p class="small amc">${cnt.map(([m, c]) => `<span${m === am ? ' class="on"' : ''}>${AMN[m]} <b>${c}</b></span>`).join('')}</p>` : ''}${scs && fi < 0 ? '<p class="small mut">Every scout is watching a player just now. Each goes back to his usual work when his reports are done.</p>' : ''}${short ? slBox(all, fi) : ''}<div class="scroll"><table class="trt"><thead><tr><th class="stc"><span class="vh">Shortlist</span></th><th>Player</th><th>Ability</th>${cols.map(i => `<th class="atc"${soAt(so) === i ? ` aria-sort="${i === A.inj ? 'ascending' : 'descending'}"` : ''}><button class="lk" type="button" data-a="tfsort" data-so="a${i}" aria-label="Sort by ${AT[i]}" title="${AT[i]}">${ATB[i]}</button></th>`).join('')}<th class="n">Price</th>${scs ? '<th class="scc"><span class="vh">Scout</span></th>' : ''}</tr></thead><tbody>${rs.map(p => `<tr><td class="stc">${star(p)}</td><td><button class="lk" data-a="pl" data-id="${p.id}">${esc(nm(p))}${p.iw ? `<span class="tag r">Inj ${p.iw}w</span>` : ''}${p.sb ? `<span class="tag r">Ban ${p.sb}</span>` : ''}${locked(p) ? '<span class="tag">New signing</span>' : ''}<small>${posS(p)} · ${age(p)} · ${p.c < 0 ? 'Free agent' : `${esc(club(p.c).nm)} · to 30.6.${String(p.ce).slice(2)}`}${p.pre != null ? ' · pre-contract signed' : ''} · known ${kOf(p)}% · ${ln ? `you'd pay ${money(wantW(p))} a week` : `wants ${money(demand(p, mc))} a week`}</small>${cols.length ? '' : afv(p, fs)}</button></td><td>${abil(p, false)}</td>${cols.map(i => `<td class="atc">${cellAt(p, i)}</td>`).join('')}<td class="n">${ln ? `<span class="ok">Loan</span> <small>${pct(need(p))}</small>` : p.c < 0 ? '<span class="ok">Free</span>' : canPre(p) ? `${money(askOf(p))} <span class="tag">Bosman</span>` : money(askOf(p))}</td>${scs ? `<td class="scc">${scoutCell(p, fi)}</td>` : ''}</tr>`).join('')}</tbody></table></div>${all.length > n ? `<div class="rst"><button class="bt" type="button" data-a="tfmore">Show ${Math.min(50, all.length - n)} more</button></div>` : ''}`;
 }
 // The shortlist star, on search rows and the player screen.
 export const star = (p, label = false) => {
