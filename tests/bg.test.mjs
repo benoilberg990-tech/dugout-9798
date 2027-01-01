@@ -73,7 +73,9 @@ test('players are less known about: lower reputation, a few more gems, and littl
   const ps = S.pl.filter(p => p.c >= BG.base && club(p.c).lg === 'SCO');
   assert.ok(avg(ps.map(p => p.r - p.pr)) > L.under - 0.05, 'under-rated');
   const gems = ps.filter(p => p.r - p.pr > L.under + 1).length;
-  assert.ok(gems >= 10 && gems <= 60, `gems ${gems}`);
+  // 1.5 times England's 1 in 100 among about 400 players, most of them in the band gems come
+  // from: a handful, never none and never dozens.
+  assert.ok(gems >= 2 && gems <= 30, `gems ${gems}`);
   for (const p of ps) {
     assert.equal(kOf(p), L.kn[club(p.c).d]);
     if (club(p.c).d > 0) assert.equal(attrT(p, 0), '?');

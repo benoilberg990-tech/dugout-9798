@@ -334,7 +334,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     the elevens' strength (`bgPlay`, `BG.g/k/home`): apps, goals and ratings, no injuries, cards
     or morale. No money: they never buy, contracts renew (`bgRenew`), squads under `BG.n` get
     local youngsters, crowded ones lose their weakest in the summer (retired, never free agents).
-    No loans. Players start under-rated (`under`) with `gem` times as many gems, and knowledge by
+    No loans. Players start under-rated (`under`, half a point) with `gem` (1.5) times as many
+    gems, the gap closing `close` (0.4) a year, in every background league, and knowledge by
     division (`kn`: top division 15, the rest 0). Anything that reads a player's club division
     for money or standing uses `tier(c)` (model.js: a background club's English equivalent by
     reputation, or the league's own `tier`), never `c.d`; loops over `S.cl` are English only.

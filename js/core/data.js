@@ -172,8 +172,8 @@ export const BG = {
       home: 'SCO', // the local nationality
       nat: 0.82, // share of locals; then English, Irish and a few from abroad
       under: 0.5, // reputation starts this far under ability: less known than English players
-      gem: 3, // hidden gems are this many times as common as in England
-      close: 0.2, // share of the gap between reputation and ability closed a year
+      gem: 1.5, // hidden gems are this many times as common as in England (was 3: too many)
+      close: 0.4, // share of the gap between reputation and ability closed a year (was 0.2)
       kn: [15, 0, 0, 0], // your knowledge of each division's players before scouting
       travel: 250, // a scout's weekly travel cost there
       slow: 0 // extra weeks for a scout's report on one of its players
