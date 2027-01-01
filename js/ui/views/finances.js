@@ -22,7 +22,7 @@ import {
   pjWhy,
   sponText,
   ASK,
-  askWait,
+  askWhen,
   boardView
 } from '../../core/finance.js';
 import { me, od } from '../../core/model.js';
@@ -120,11 +120,11 @@ ${vBoard()}
 // until you can ask again.
 function vBoard() {
   const row = (k, lab) => {
-    const w = askWait(k),
+    const w = askWhen(k),
       v = boardView(k);
-    return `<div class="offer"><p><b>${lab}</b></p><p class="small">${w ? `You asked recently. You can ask again in ${w} week${w > 1 ? 's' : ''}.` : v.n != null ? `They would probably agree${v.add ? `: about ${money(v.add)}${k === 'w' ? ' a week' : ''} more` : ''}.` : `They would probably say no. ${esc(v.why)}`}</p><button class="bt" type="button" data-a="ask" data-k="${k}"${w ? ' disabled' : ''}>Ask the board</button></div>`;
+    return `<div class="offer"><p><b>${lab}</b></p><p class="small">${w ? esc(w) : v.n != null ? `They would probably agree${v.add ? `: about ${money(v.add)}${k === 'w' ? ' a week' : ''} more` : ''}.` : `They would probably say no. ${esc(v.why)}`}</p><button class="bt" type="button" data-a="ask" data-k="${k}"${w ? ' disabled' : ''}>Ask the board</button></div>`;
   };
-  return `<div class="cols" style="margin-bottom:14px"><div style="grid-column:1/-1"><h2 class="hb">Ask the board</h2><div class="pad"><p class="small hlp">You can ask for each budget once every ${ASK.every} weeks. They need to be at least Satisfied, and the club must have money to spare; a no costs a little of their confidence.</p><div class="cols">${row('t', 'More transfer funds')}${row('w', 'A bigger wage budget')}</div></div></div></div>`;
+  return `<div class="cols" style="margin-bottom:14px"><div style="grid-column:1/-1"><h2 class="hb">Ask the board</h2><div class="pad"><p class="small hlp">The board look at each budget twice a season: once in pre-season and once in January. They need to be at least Satisfied and, in January, you need to be on target. Transfer money comes from cash beyond three months' wages: a tenth of it when they're Satisfied, up to a quarter when they're Delighted. Wages rise at most a tenth, and never past ${Math.round(ASK.cap * 100)}% of what the club can afford. A no costs a little of their confidence.</p><div class="cols">${row('t', 'More transfer funds')}${row('w', 'A bigger wage budget')}</div></div></div></div>`;
 }
 
 function vSpon(c) {

@@ -92,8 +92,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     back (`S.ui.mv`) from the result message or the fixtures.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,
     `noDeal` (why a deal can't happen) and listing at an asking price (`listFor`).
-    Board requests (finance.js `ASK`, `boardView`, `askBoard`; `S.ba` the last ask of each budget):
-    once every 13 weeks each, yes only at confidence 50+, a no costs 3 confidence.
+    Board requests (finance.js `ASK`, `boardView`, `askBoard`, `askWhen`, `askWin`; `S.ba` the
+    window of the last ask of each budget, 'yr.s' pre-season or 'yr.j' January, an older save's
+    week numbers count as never): each budget once in each window; yes only at confidence 50+ and,
+    in January, at or above the target (`S.tgt`); transfer money `askShare` (`ASK.lo` at 50 to
+    `ASK.hi` at 100) of the cash beyond the budget and `ASK.res` weeks' wages, refused while more
+    than half of the last lot is unspent (`S.bt {n, add}`); wages up `ASK.wb`, to `ASK.cap` of
+    `afford`; a no costs 3 confidence.
     Prices: `value` is what a player is worth, `ask` what an AI club charges another AI club,
     `askOf` what his club charges you (the figure shown everywhere). Keep `askOf` and
     `offerResp` in step.
@@ -329,12 +334,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     the elevens' strength (`bgPlay`, `BG.g/k/home`): apps, goals and ratings, no injuries, cards
     or morale. No money: they never buy, contracts renew (`bgRenew`), squads under `BG.n` get
     local youngsters, crowded ones lose their weakest in the summer (retired, never free agents).
-    No loans. Players start under-rated (`under`) with `gem` times as many gems, and knowledge by
+    No loans. Players start under-rated (`under`, half a point) with `gem` (1.5) times as many
+    gems, the gap closing `close` (0.4) a year, in every background league, and knowledge by
     division (`kn`: top division 15, the rest 0). Anything that reads a player's club division
     for money or standing uses `tier(c)` (model.js: a background club's English equivalent by
     reputation, or the league's own `tier`), never `c.d`; loops over `S.cl` are English only.
-    Sweden and Norway: one division of 14 each, no promotion or relegation (`up: 0`), Division
-    Two money (`tier: 2`), knowledge 25, travel £750 and reports a week slower (`slow`). A league
+    Sweden and Norway: one division of 14 each, no promotion or relegation (`up: 0`), about as
+    strong as English Division One and paid like it (`tier: 1`; reputation half a point under,
+    gems 1.5 times England's, the gap closing 0.4 a year), knowledge 25, travel £750 and reports a week slower (`slow`). A league
     with `off: []` plays its rounds in one block from the first English round (26 rounds, to
     week 29), then breaks until the summer. Older saves gain whichever leagues they lack at
     their next summer (`missing()`, `genBg(lgs)` in `rollover`). `NOGO` (data.js) lists real
@@ -590,7 +597,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   `S.tk` your set-piece takers `{p, f, c}` player ids (missing = best available; cleared on a new
   job), `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
-  never), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
+  never), `S.bt` the last transfer money they gave `{n, add}` (missing = none), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
   `S.mc`, `S.ern`, `S.pof` your contract, career earnings and pay-off still owed (missing `S.ern` = an
   older save, `migrate` gives a contract and tells the player once).
   `S.mg`, `S.vac`, `S.mrep`, `S.ap`, `S.sp`, `S.ue`, `S.uw`, `S.mk`, `S.ld`, `S.fs`: managers and your jobs (see
