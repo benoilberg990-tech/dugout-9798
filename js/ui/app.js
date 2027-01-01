@@ -76,7 +76,18 @@ import { vStaff } from './views/staff.js';
 import { RN, hire, payOff, renW, renWhy, renew, sack, snm } from '../core/staff.js';
 import { assign, sendTo } from '../core/scout.js';
 import { cmOf, endOf } from '../core/commentary.js';
-import { TFD, af, afLab, curSearch, saved, tfDef, trRes, useTpl, vTransfers } from './views/transfers.js';
+import {
+  TFD,
+  af,
+  afLab,
+  curSearch,
+  freeSc,
+  saved,
+  tfDef,
+  trRes,
+  useTpl,
+  vTransfers
+} from './views/transfers.js';
 import { arrange, callOff } from '../core/friendly.js';
 
 export const NAV = [
@@ -991,6 +1002,22 @@ document.addEventListener('click', e => {
       save();
       render();
       break;
+    case 'scq': {
+      // Scout from the search results: your best scout not already watching a player.
+      const why = sendTo(freeSc(), byId(id));
+      if (why) {
+        modal('Scout this player', `<p>${esc(why)}</p>${okBtn()}`);
+        break;
+      }
+      save();
+      $('#trs').innerHTML = trRes();
+      break;
+    }
+    case 'tfsort':
+      S.ui.tf.so = b.dataset.so;
+      S.ui.tf.n = 50;
+      render();
+      break;
     case 'tfmore':
       S.ui.tf.n = (S.ui.tf.n || 50) + 50;
       $('#trs').innerHTML = trRes();
@@ -1305,6 +1332,8 @@ export function filt(e) {
   f.n = 50;
   f.wj = $('#tf-wj').value;
   f.pos = $('#tf-pos').value;
+  f.x = $('#tf-x').value;
+  f.am = $('#tf-am')?.value ?? f.am ?? 'g';
   f.mx = $('#tf-mx').value;
   f.mw = $('#tf-mw').value;
   f.ag = $('#tf-ag').value;

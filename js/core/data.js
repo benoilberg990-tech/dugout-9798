@@ -120,9 +120,13 @@ export const KN = {
   hold: 8, // weeks before what you learned starts to fade
   fade: 0.25, // knowledge lost a week after that
   q: 10, // below this every attribute shows '?'
-  exact: 95, // from here a single number
-  wMax: 6, // half the width of an attribute's range at knowledge 0
-  rH: 0.5, // the ability range as a share of an attribute's
+  exact: 95, // from here all there is to learn is known (a poor judge still gets it a little wrong)
+  wMax: 6, // half the width of a young player's potential range at knowledge 0 (potEst)
+  // Ranges are as wide as your view is uncertain: cov standard deviations of its error either
+  // side (the error below), so the truth falls inside about 85% of the time (86% for a normal
+  // error); an attribute's loses rnd half a point, which rounding its ends gives back.
+  cov: 1.44,
+  rnd: 0.5,
   errMax: 4, // how far off (one standard deviation) the worst judge is at knowledge 0
   resid: 0.4, // the share of that error left at full knowledge: a poor judge stays wrong
   baseJ: 10, // the judging behind what everyone knows

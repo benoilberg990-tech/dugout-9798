@@ -1,7 +1,7 @@
 // What you know about other clubs' players. Every player has a knowledge score for your club,
 // 0-100: a baseline by where he plays (KN), plus what you have learned (p.k, at week p.kw,
 // fading after KN.hold weeks without news). Attributes show as ranges around a perceived value
-// that narrow as knowledge rises: '?' below KN.q, one number from KN.exact.
+// that narrow as knowledge rises: '?' below KN.q, one number when the view is sure (a good judge at full knowledge).
 // The perceived value is the truth plus an error: a fixed pattern for each player and attribute
 // (from hsh, never re-rolled), sized by the judging behind it (p.kj, missing = KN.baseJ) and
 // shrinking with knowledge, though never to nothing for a poor judge.
@@ -79,7 +79,8 @@ export function attrR(p, i) {
   const v = pvA(p);
   if (!v) return null;
   if (mine(p)) return [p.a[i], p.a[i]];
-  const h = KN.wMax * left(kAt(p, i));
+  // One number only when the view is that sure: full knowledge from a good judge.
+  const h = Math.max(0, KN.cov * errOf(p, kAt(p, i)) - KN.rnd);
   return [clamp(Math.round(v[i] - h), 1, 20), clamp(Math.round(v[i] + h), 1, 20)];
 }
 export const attrT = (p, i) => {
@@ -100,9 +101,12 @@ export function estR(p) {
 export function estRange(p) {
   const e = estR(p);
   if (e == null) return null;
-  // As wide as his attributes' ranges, weighted as they count for his position.
+  if (mine(p)) return [e, e];
+  // His attributes' errors are his own and independent, so his ability (their weighted sum) is
+  // off by the square root of the weighted squares.
   const k = kOf(p),
-    h = mine(p) ? 0 : W[p.p].reduce((t, w, i) => t + w * KN.wMax * left(kAt(p, i, k)), 0) * KN.rH;
+    sd = Math.sqrt(W[p.p].reduce((t, w, i) => t + (w * errOf(p, kAt(p, i, k))) ** 2, 0)),
+    h = KN.cov * sd;
   return [clamp(e - h, 1, 20), clamp(e + h, 1, 20)];
 }
 // A young player's potential as you see it, [low, high], or null (24 and over, or too little

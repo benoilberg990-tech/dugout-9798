@@ -296,10 +296,21 @@ try {
     assert.equal(await page.locator('#trs tbody tr').count(), 1, 'one player on the shortlist');
     assert.equal(await page.isDisabled('#tf-pos'), true, 'other filters greyed out on the shortlist');
     await page.selectOption('#tf-ty', 'all');
-    // One attribute: Pace (11), shown under every row.
+    // One attribute: Pace (11), a column of its own; a column's heading sorts by it.
     await page.selectOption('#tf-so', 'a11');
     assert.match(await page.textContent('#trs'), /sorted by pace/);
-    assert.ok((await page.locator('#trs .afv', { hasText: 'Pace' }).count()) > 5, 'pace shown in the rows');
+    assert.equal(await page.getAttribute('#trs th[aria-sort] [data-a=tfsort]', 'data-so'), 'a11');
+    assert.ok((await page.locator('#trs td.atc').count()) > 5, 'pace shown in the rows');
+    await page.selectOption('#tf-pos', 'DC');
+    await page.click('#trs [data-a=tfsort][data-so="a7"]');
+    assert.match(await page.textContent('#trs'), /sorted by heading/);
+    assert.equal(await page.inputValue('#tf-so'), 'a7', 'the sort menu follows');
+    // Scout from the results: the row then says when the report is due.
+    if (await page.locator('#trs [data-a=scq]').count()) {
+      await page.locator('#trs [data-a=scq]').first().click();
+      assert.match(await page.textContent('#trs'), /Report (in \d wk|this week)/);
+    }
+    await page.selectOption('#tf-pos', '');
     await page.selectOption('#tf-so', 'r');
     await page.selectOption('#tf-wj', '1');
     await page.locator('#trs .lk', { hasNotText: 'Free agent' }).first().click();
