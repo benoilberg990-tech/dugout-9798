@@ -7,7 +7,7 @@
 // shrinking with knowledge, though never to nothing for a poor judge.
 // The screens must show only what comes from here (or public facts and the player's reputation),
 // never p.a, p.r or p.pa directly, for anyone outside your squad.
-import { BG, KN, W } from './data.js';
+import { BG, KN, RG, W } from './data.js';
 import { club, rateAs, wkAbs } from './model.js';
 import { clamp, hsh } from './rng.js';
 import { S } from './state.js';
@@ -129,6 +129,9 @@ export function clubEst(cid) {
   if (!ps.length || ps.reduce((t, p) => t + kOf(p), 0) / ps.length < KN.q) return null;
   return X.str + ps.reduce((t, p) => t + (estR(p) ?? p.r) - p.r, 0) / ps.length;
 }
+// A regen (regen.js): once you know him well enough, the scouts see who he takes after.
+export const likeness = p =>
+  p.rg && (mine(p) || kOf(p) >= RG.k) ? ` He reminds the scouts of ${p.rg}.` : '';
 // The scout's line on the player screen, from what you know.
 export function scoutLine(p) {
   if (!known(p)) return 'We know too little about him to judge.';

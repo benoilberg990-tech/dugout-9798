@@ -25,6 +25,7 @@ import { clearKC, pickFm } from './team.js';
 import { roundFee } from './util.js';
 import { startCups } from './cup.js';
 import { genBg } from './bg.js';
+import { regenOf } from './regen.js';
 
 export let USED = new Set();
 export const setUsed = x => {
@@ -130,11 +131,18 @@ export function genFree() {
     q = u < 0.45 ? 6.6 : u < 0.85 ? 8.3 : 9.8;
   return genPlayer(pos, q + gauss() * 1.3 + (ag > 29 ? 0.8 : 0), ag, pickNat(u < 0.45 ? 2 : 1, false));
 }
-export function addYouth(c) {
+// A youth team graduate; src (regen.js) makes him the regen of a player who has just retired.
+export function addYouth(c, src) {
   const q = sQ(c.id, 'yo'),
-    pos = pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
-    p = genPlayer(pos, 5 + c.rep * 0.58 - 3.5 + yoQ(q) + gauss() * 1.2, ri(16, 17), pickNat(c.d, true));
-  p.pa = clamp(p.pa + yoP(q), p.r, 20);
+    pos = src ? src.p : pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
+    p = genPlayer(
+      pos,
+      5 + c.rep * 0.58 - 3.5 + yoQ(q) + gauss() * 1.2,
+      ri(16, 17),
+      src ? src.n : pickNat(c.d, true)
+    );
+  if (src) regenOf(p, src);
+  else p.pa = clamp(p.pa + yoP(q), p.r, 20);
   setC(p, c.id);
   p.w = r50(Math.max(150, wageFor(kr(p)) * 0.5));
   p.ce = S.yr + 3;

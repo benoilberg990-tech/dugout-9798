@@ -346,6 +346,17 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
     week 29), then breaks until the summer. Older saves gain whichever leagues they lack at
     their next summer (`missing()`, `genBg(lgs)` in `rollover`). `NOGO` (data.js) lists real
     footballers' names that `pname` never puts together.
+  - `regen.js` regens (`RG` in data.js): in the summer's retirements (`rollover`), a player whose
+    peak ability (`p.pk`, kept by `notePeak` in `develop` from `RG.track` up; `peak(p)`, missing =
+    his ability now) reached `starMid(0)` (the average Premier starter) comes back as a youngster
+    (`regenDue` picks the club: England weighted `RG.w` by division, free agents too; a background
+    league's own clubs; a European club of the same nation), made by `addYouth(c, src)` or
+    `bgYouth(c, src)` in place of one of its graduates: same position, side and nationality, a new
+    name, potential at that peak (`RG.sd`), a graduate's ability. `p.rg` the old player's name;
+    `likeness` (knowledge.js) adds "He reminds the scouts of ..." to `scoutView` once you know him
+    at `RG.k`+ (your own always). The summer news names them (`retireNote`, `RG.list`). A
+    background club's summer cut spares regens up to `RG.keep`. About five a season; over 2
+    worlds x 6 seasons each division's average starter stayed within 0.4 of the run without.
   - `europe.js` the European Cup (`EU` in data.js): 32 clubs, one a nation. Its 28 foreign clubs
     are background clubs of the pseudo-league `'EU'` (`isEu(c)`, `c.n` the nation code; `genEu`),
     outside `LGS`, so they have no fixtures, table or scouting division of their own; England's
@@ -440,7 +451,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
   and the new season's welcome under News (`migrate` re-tags a save made before that move).
   `msgG` guesses for an older save's messages. The
   Inbox (`views/inbox.js`, `S.ui.ib`) adds All and Needs a reply (`needsReply`).
-  Transfer search can sort by one attribute (`so` 'a' + its index, `atSort`): on `pvAt`, never the
+  Transfer search filters by nationality (`nt`, `NAT`) and age down to 18 or under, and can sort by one attribute (`so` 'a' + its index, `atSort`): on `pvAt`, never the
   truth, unknowns last, injury proneness lowest first. Position (`posOk`): a line or one position
   (`POSN`; FC a centre forward, code F), with `x` his second positions too. Attribute filters
   match (`am`, `AMN`) on the best guess (g), could be (c: the range reaches it) or sure (s: all of
@@ -538,6 +549,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
   loan, `fi` condition 30-100 for his next match (missing = 100), `mo` morale 1-20 (missing = 10), `mx` reason for its last big change (`REASON`), `mq`
   weeks at Very low, `tq` week before which he won't ask to leave again (missing = none), `ry` season he last asked
   for a rise, `rw` week before which he won't ask again (ambition.js; missing = none),
+  `pk` his peak ability (from `RG.track`; missing = his ability now), `rg` the retired player he is
+  the regen of (regen.js; missing = none),
   `pr` reputation: the ability the football world thinks he has, set at birth (`r`, or `r - REP.gem`
   for a hidden gem, about 1 in 100, `gemRoll`, also rolled each summer for overlooked players) and
   closing on `r` each development step (`repStep`, faster at bigger clubs and for regulars).

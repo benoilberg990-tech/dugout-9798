@@ -253,6 +253,19 @@ export const SC = {
   imp: 0.5,
   sq: 1.5
 };
+// Regens (regen.js): a retiring player whose best ability (p.pk, peak) reached the average
+// Premier starter's comes back as a youngster at a club of his league (in England weighted to the
+// lower divisions, w by division), in his position and of his nationality, with potential at
+// that peak and the usual ability of a graduate there. He takes one of that club's graduates'
+// places. A scout who knows him at k or more says who he reminds him of.
+export const RG = {
+  track: 13, // p.pk is kept from this ability up (no regen is possible below it)
+  w: [1, 2, 3], // where an English regen turns up: weights by division
+  k: 50, // knowledge before the scout sees the likeness
+  keep: 21, // a background club's summer cut spares regens up to this age
+  sd: 0.4, // spread of his potential around that peak
+  list: 10 // retirements named in the summer news
+};
 // The football world's view of a player (p.pr, his reputation): prices, wage demands, whether he
 // would join, and AI clubs' interest. It closes part of the gap to his true ability each year,
 // more at bigger clubs and for regulars, so improving players at small clubs stay cheap.
