@@ -262,8 +262,7 @@ try {
   });
   await step('player screen and history tab', async () => {
     await page.click('#trs .lk >> nth=0');
-    await page.click('[data-a=ptab][data-t=hist]');
-    await page.click('[data-a=ptab][data-t=skills]');
+    for (const t of ['fit', 'con', 'hist', 'skills']) await page.click(`[data-a=ptab][data-t=${t}]`);
     assert.ok(await page.locator('.at').count() >= 19);
   });
   await step('contract talks open and close', async () => {
@@ -347,6 +346,7 @@ try {
       d.render();
       return p.id;
     });
+    await page.click('[data-a=ptab][data-t=con]');
     assert.match(await page.textContent('.kv'), /Can moveFrom \w{3} \d+\.\d+\.\d+/);
     assert.ok(fa >= 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'no sideways scroll');

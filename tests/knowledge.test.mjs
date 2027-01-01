@@ -133,7 +133,7 @@ test('no leaks: scrambling an unknown player\'s true ability changes nothing on 
       fpage = pages.length - 1;
       S.ui.tf.af = [];
       for (const p of fa.slice(0, 15))
-        for (const t of ['skills', 'hist']) {
+        for (const t of ['skills', 'fit', 'con', 'hist']) {
           S.ui.pid = p.id;
           S.ui.ptab = t;
           pages.push(vPlayer());

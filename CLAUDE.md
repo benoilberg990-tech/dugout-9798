@@ -1,7 +1,7 @@
 # Dugout 97/98 - notes for Claude Code
 
 A retro football management game in the spirit of Championship Manager 97/98. Plain JavaScript
-modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may play on an iPad (not his phone).
+modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (not an iPad or a phone).
 
 ## Commands
 
@@ -459,6 +459,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
   never covers the shirt you point at. The Table screen's tabs come in labelled groups (England,
   Records, Cups, Abroad; `.tgs`). Half-time has a second Second half button by the score.
   Before a division's first league match the Stats tab shows last season's awards from `S.hi`.
+  The player screen (`views/player.js`): a name bar in his club's kit colours, tabs Skills (the
+  attributes, a few status lines and this season's league and cup figures), Fitness and form,
+  Contract and value, Career (`S.ui.ptab`); the scout line, actions and a wide Back on every tab.
   A big moment of bad news (relegated, sacked) dims the poster.
   Headings: a screen or panel title is the blue `.hb` bar; a section within it is a plain `h3`
   (cyan, one style everywhere). A disabled button is flat and dashed; say nearby why it is.
@@ -496,9 +499,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
 5. **Retro look**: blue header bars, yellow values, bevelled grey buttons, Archivo Black for
-   names. Must work on an iPad (768-1024px, touch: 44px buttons) and beside a chat at about
-   700px. A 390px phone should still not scroll sideways (the smoke test checks), but it isn't
-   the priority.
+   names. Designed for a Mac: a desktop window and beside a chat at about 700px. No iPad or
+   touch target any more (44px buttons stay; no need to shrink them). A 390px phone should still
+   not scroll sideways (the smoke test checks), but it isn't the priority.
 6. **All clubs and players are fictional.** Don't add real player databases, real names or
    copied game data to this repo. See BACKLOG.md for the "bring your own database" idea.
 7. Lint must pass (`npm run lint`); it catches names used without being imported.
@@ -617,5 +620,5 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
 ## Working style
 
 The owner prefers evidence over reassurance: show test output and numbers, flag trade-offs
-honestly and keep explanations short. The game is played on a Mac and an iPad, so check new
-screens at about 700px and iPad width.
+honestly and keep explanations short. The game is played on a Mac, so check new screens at a
+desktop width and at about 700px.
