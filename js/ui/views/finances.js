@@ -36,7 +36,8 @@ const INC = [
     ['eu', 'European gates and prizes'],
     ['fr', 'Friendlies'],
     ['sale', 'Player sales'],
-    ['son', 'Sell-on clauses']
+    ['son', 'Sell-on clauses'],
+    ['stc', 'Staff compensation']
   ],
   OUT = [
     ['wages', 'Wages'],
@@ -61,7 +62,21 @@ export function vFin() {
         .filter(
           ([k]) =>
             f[k] ||
-            !['para', 'spon', 'bld', 'cg', 'cp', 'po', 'eu', 'son', 'bon', 'sgn', 'fr', 'frt'].includes(k)
+            ![
+              'para',
+              'spon',
+              'bld',
+              'cg',
+              'cp',
+              'po',
+              'eu',
+              'son',
+              'stc',
+              'bon',
+              'sgn',
+              'fr',
+              'frt'
+            ].includes(k)
         )
         .map(([k, n]) => [n, f[k] || 0]),
     inc = rows(INC),

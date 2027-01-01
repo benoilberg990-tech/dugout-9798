@@ -23,7 +23,8 @@ test('the opposition makes half-time substitutions, at most AIH.n, keeping one f
   let subs = 0;
   for (const e of recs) {
     const them = e.h === S.hc ? 1 : 0,
-      s = e.ev.filter(x => x[1] === 's' && x[2] === them).length,
+      // At half-time only (minute 45.5): changes before extra time come at 90.5.
+      s = e.ev.filter(x => x[1] === 's' && x[2] === them && x[0] < 90).length,
       inj = e.ev.filter(x => x[1] === 'i' && x[2] === them && x[4]).length;
     subs += s;
     assert.ok(s <= AIH.n, `${s} half-time changes`);

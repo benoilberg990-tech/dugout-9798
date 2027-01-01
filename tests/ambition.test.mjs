@@ -2,14 +2,15 @@
 // unsettles a player who'd go, and your staff cost more to renew and can be poached.
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { LW, RISE, STA } from '../js/core/data.js';
+import { DAY, LW, RISE, STA } from '../js/core/data.js';
+import { money, now } from '../js/core/util.js';
 import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer } from '../js/core/season.js';
 import { answerPoach, answerRise, poachWeek, riseDue, riseWeek } from '../js/core/ambition.js';
 import { bidReject } from '../js/core/market.js';
 import { club, demand, me, moOf, sWage, squad, wkAbs } from '../js/core/model.js';
-import { RN, reach, renW, renWhy, renew } from '../js/core/staff.js';
+import { RN, compOf, reach, renW, renWhy, renew } from '../js/core/staff.js';
 import { clearKC, xi } from '../js/core/team.js';
 
 const ORIG = { R: { ...RISE }, T: { ...STA } };
@@ -179,10 +180,19 @@ test('staff poaching: a bigger club approaches; match keeps him, letting go or s
   assert.equal(s.ce, Math.max(ce, S.yr + 3));
   const m2 = next();
   assert.ok(m2, 'a second approach');
-  const bal = me().bal;
+  const bal = me().bal,
+    f0 = S.f.stc || 0,
+    who = S.st[m2.act.post],
+    cmp = compOf(who),
+    left = (Date.UTC(who.ce, 5, 30) - now()) / (7 * DAY);
+  assert.ok(cmp > 0 && cmp <= who.w * STA.comp + 100, `compensation ${cmp}`);
+  assert.ok(Math.abs(cmp - who.w * Math.min(left, STA.comp)) <= 100, 'the rest of his contract, a year at most');
+  assert.match(m2.b, new RegExp(`for ${money(cmp)} in compensation`));
   answerPoach(m2, 'go');
   assert.ok(!S.st[m2.act.post] || S.st[m2.act.post].id !== m2.act.sid, `${RN[m2.act.post]} gone`);
-  assert.equal(me().bal, bal, 'no pay-off when another club takes him');
+  assert.equal(me().bal, bal + cmp, 'they pay compensation, and there is no pay-off');
+  assert.equal((S.f.stc || 0) - f0, cmp, 'booked as staff compensation');
+  assert.match(m2.act.done, new RegExp(`paid ${money(cmp)} in compensation`));
   const m3 = next();
   assert.ok(m3, 'a third approach');
   STA.ch = 0;

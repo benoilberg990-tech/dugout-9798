@@ -6,7 +6,7 @@ import { S, setS } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { estR } from '../js/core/knowledge.js';
 import { advance, startCareer } from '../js/core/season.js';
-import { bidCounter, bidsForMe, complete, listFor, minPrice, noDeal, offerResp, release, unlist } from '../js/core/market.js';
+import { UNL, bidCounter, bidsForMe, complete, listFor, minPrice, noDeal, offerResp, release, unlist } from '../js/core/market.js';
 import { askOf, bill, club, demand, freeFrom, locked, me, onShort, priceWhy, squad, tier, toggleShort, value, wageFit, willing } from '../js/core/model.js';
 import { loadSave, save } from '../js/core/save.js';
 import { TFD, trRes } from '../js/ui/views/transfers.js';
@@ -321,4 +321,40 @@ test('search by the wage he would want: a cap, or what fits your wage budget', (
   assert.ok(rows().every(p => demand(p, me()) <= spare));
   me().wb = bill(cid);
   assert.match(trRes(), /no spare wage room/);
+});
+
+// Bids for players you haven't listed: from clubs that would start them, about one every 8-10
+// weeks across the squad, fringe players included, never for a player nobody would start.
+test('unlisted players draw bids from clubs that would start them, one every 8-10 weeks or so', () => {
+  const sq = squad(cid),
+    xiIds = new Set(xi(cid).xi.map(x => x.p && x.p.id)),
+    who = new Set();
+  let n = 0,
+    bench = 0;
+  const weeks = 600;
+  for (let w = 0; w < weeks; w++) {
+    const m0 = S.msg.length;
+    bidsForMe();
+    for (const m of S.msg.slice(0, S.msg.length - m0)) {
+      if (!(m.act && m.act.k === 'bid')) continue;
+      n++;
+      who.add(m.act.pid);
+      if (!xiIds.has(m.act.pid)) bench++;
+      const c = club(m.act.cid);
+      assert.ok(c.id !== cid && c.d <= me().d + UNL.below, 'an English club no more than a division below');
+    }
+    clearBids();
+    S.msg.length = Math.min(S.msg.length, 20);
+  }
+  const every = weeks / n;
+  assert.ok(every >= 6 && every <= 13, `one bid every ${every.toFixed(1)} weeks`);
+  assert.ok(who.size >= 6, `spread across ${who.size} players`);
+  assert.ok(bench > 0, 'fringe players too');
+  // Nobody would start a player everyone rates far below their eleven: no bids for him.
+  for (const p of sq) p.pr = 1;
+  for (let w = 0; w < 200; w++) {
+    const m0 = S.msg.length;
+    bidsForMe();
+    assert.equal(S.msg.length, m0, 'no bids');
+  }
 });
