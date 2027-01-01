@@ -60,8 +60,11 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     must skip `p.sb` (`pool` does).
   - `world.js` world generation. `match.js` matches (in periods between injuries, with
     substitutes, always broken at half-time), ratings, crowds, tables. `playG` is the match as a
-    generator: with `setHT(true)` your league or cup match yields at half-time for your changes
-    (`{mt, subs: [[off, on]]}`, 's' events); `play` runs it straight through. What it yields
+    generator: with `setHT(true)` your league, cup or play-off match yields at half-time for your changes
+    (`{mt, subs: [[off, on]]}`, 's' events), and again before extra time (`ph: 'et'`; changes from
+    minute 90, `hs` rows `[off, on, 90]`, the record's `htp` 2 rather than 1); `play` runs it straight
+    through. Before extra time every AI side makes the substitutions it has left by the half-time
+    rule (`aiET`, `aiSubs`: no `rnd`, decided before yours), so stopping still changes nothing. What it yields
     carries a half-time team sheet (`htSheet`, `HTR`: a first-half rating per player from his fit
     and what he did, no `rnd` and no noise; injuries and red cards so far). Headers come from
     `hsh`, not `rnd`, so the half-time commentary matches the full-time one. Missed chances (`CH`: saved, woodwork, blocked or
@@ -83,7 +86,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac and may 
     (`legOne(h, a, wk)`, `aggNow`; nothing extra stored in `S.cm`): the aggregate at half-time
     and full-time, who goes through, the scoreboard's "agg", and Match day's first-leg line.
     `upNext` gives a Cup replay ` replay` in `lab` and the drawn match as `rp`. Play-off matches
-    are played straight through (`play`, no half-time stop). The match screen (`views/match.js`)
+    stop like any of yours (`poG` in playoff.js, a generator like `cupG`, kept in their old order, so
+    they carry no other scores; `poWeek` plays it straight through). The match screen (`views/match.js`)
     replays it after Continue (`S.ui.mq`; menu and Continue hidden until it ends) or reads it
     back (`S.ui.mv`) from the result message or the fixtures.
   - `market.js` transfers, AI market, incoming bids, contract talks (`negotiate`, `sign`), budgets,

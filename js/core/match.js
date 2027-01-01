@@ -140,7 +140,7 @@ const headed = (p, pos, m) =>
 // slot against the opposition, the score so far counting half, goals, shots on target and, for a
 // keeper, saves. Only an indication: the full-time rating is worked out afresh at the end.
 export const HTR = { res: 0.25, g: 0.8, ot: 0.15, sv: 0.2, cs: 0.25, con: 0.3 };
-function htSheet(sd, k, gf, ga, cm, sc) {
+function htSheet(sd, k, gf, ga, cm, sc, at = 45) {
   const o = sd[k],
     O = sd[1 - k],
     os = strNow(O),
@@ -175,7 +175,7 @@ function htSheet(sd, k, gf, ga, cm, sc) {
       sv,
       yc: o.bk.has(p.id) ? 1 : 0,
       fit: fitOf(p, s),
-      fi: Math.round(Math.max(FIT.min, fiOf(p) - (fiDrop(p) * (45 - (s.on || 0))) / 90))
+      fi: Math.round(Math.max(FIT.min, fiOf(p) - (fiDrop(p) * (o.tf || 1) * (at - (s.on || 0))) / 90))
     };
   });
   return {
@@ -301,7 +301,7 @@ function tire(sd, L) {
     const off = new Map();
     for (const [p, , m] of o.inj) off.set(p.id, m);
     for (const [p, m, kd] of o.cd) if (kd !== 'y') off.set(p.id, m);
-    for (const [id] of o.hs) off.set(id, 45);
+    for (const [id, , m] of o.hs) off.set(id, m || 45);
     for (const s of o.played) {
       const p = s.p;
       if (!p) continue;
@@ -354,13 +354,20 @@ function aiHalf(sd, k, gd, adv, mt) {
   if (gd < 0) m = UP[mt];
   else if (gd >= 2 || (gd > 0 && lean < AIH.gap)) m = DOWN[mt];
   if (m !== mt) o.tc = MT[m].a > MT[mt].a ? 'u' : 'd';
-  for (let n = Math.min(AIH.n, 3 - o.used - AIH.keep); n > 0; n--) {
+  aiSubs(o, 45, Math.min(AIH.n, 3 - o.used - AIH.keep));
+  return m;
+}
+// Up to n substitutions at minute at: whoever a fresh man on the bench beats by AIH.sub over
+// what is left (judged at its middle), tiredness counted, best first.
+function aiSubs(o, at, n) {
+  const mid = at > 45 ? 105 : 67.5;
+  for (; n > 0; n--) {
     let best = null;
     o.now.forEach((s, i) => {
       if (!s.p || s.pos === 'G') return;
-      const stay = s.eff - fade(s, 67.5, o.tf || 1);
+      const stay = s.eff - fade(s, mid, o.tf || 1);
       for (const q of o.subs) {
-        const g = effAt(q, s) - fade({ p: q, on: 45 }, 67.5, o.tf || 1) - stay;
+        const g = effAt(q, s) - fade({ p: q, on: at }, mid, o.tf || 1) - stay;
         if (g > AIH.sub && (!best || g > best.g)) best = { i, q, g };
       }
     });
@@ -368,11 +375,16 @@ function aiHalf(sd, k, gd, adv, mt) {
     const sl = o.now[best.i];
     o.used++;
     o.subs = o.subs.filter(x => x !== best.q);
-    o.hs.push([sl.p.id, best.q.id]);
-    o.now[best.i] = { ...sl, p: best.q, eff: effAt(best.q, sl), on: 45 };
+    o.hs.push(at > 45 ? [sl.p.id, best.q.id, at] : [sl.p.id, best.q.id]);
+    o.now[best.i] = { ...sl, p: best.q, eff: effAt(best.q, sl), on: at };
     o.played.push(o.now[best.i]);
   }
-  return m;
+}
+// AI changes before extra time (every side but yours, in every match that goes to extra time):
+// the substitutions it has left, as at half-time, none kept back (no injuries come in extra
+// time). The score is level, so the mentality stays.
+function aiET(o) {
+  aiSubs(o, 90, 3 - o.used);
 }
 // A penalty shoot-out: five each, then sudden death. The best finishers on the pitch take them;
 // a good goalkeeper saves more. Returns [home, away] penalties scored.
@@ -414,7 +426,7 @@ export function shootout(sd, kk = []) {
 // A league match (cup missing) or a cup tie (cup = { et: extra time and penalties if level,
 // f: crowd compared with a league match }). Cup ties leave the table alone, give each club 45% of
 // the gate (10% goes to the competition) and count apart from league games.
-// Half-time changes (setHT): while on, your league and cup matches stop at half-time. playG
+// Half-time changes (setHT): while on, your league, cup and play-off matches stop at half-time. playG
 // yields what you need to decide (the score so far, your side on the pitch, substitutes left)
 // and takes back {mt: mentality for the second half, subs: [[off, on], ...] player ids}.
 // Without it, or for anyone else's match, playG runs straight through; play() does that.
@@ -548,7 +560,7 @@ export function* playG(h, a, rd, d, cup, os) {
     }
     sd.forEach((o, k) => o.cd.forEach(([p, mi, kd]) => ev2.push([mi, kd, k, p.id])));
     sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => ev2.push([m, 'i', k, p.id, sub ? sub.id : 0])));
-    sd.forEach((o, k) => o.hs.forEach(([off, on]) => ev2.push([45.5, 's', k, off, on])));
+    sd.forEach((o, k) => o.hs.forEach(([off, on, m]) => ev2.push([(m || 45) + 0.5, 's', k, off, on])));
     sd.forEach((o, k) => o.tc && ev2.push([45.5, 't', k, 0, o.tc]));
     const e = {
       id: `${S.yr}.${S.wk}.${h}.${a}`,
@@ -561,7 +573,7 @@ export function* playG(h, a, rd, d, cup, os) {
       st: st.slice(),
       ev: ev2.sort((x, y) => x[0] - y[0])
     };
-    if (htp) e.htp = 1;
+    if (htp) e.htp = htp; // stopped: 1 at half-time, 2 before extra time
     if (cup && cup.nm) e.nm = cup.nm;
     if (!cup) e.rd = rd;
     if (os) e.os = os;
@@ -605,41 +617,48 @@ export function* playG(h, a, rd, d, cup, os) {
         );
       return { o, mt };
     });
-  if (rec && HT && !(cup && cup.po)) {
+  // Your changes at a stop (45, or 90 before extra time): the state so far, then what you send.
+  function* yours(at) {
     const me0 = h === S.hc ? 0 : 1,
       o = sd[me0];
-    (S.cm || (S.cm = [])).push(entry(true));
+    const e = entry(at > 45 ? 2 : 1),
+      cms = S.cm || (S.cm = []),
+      j = cms.findIndex(x => x.id === e.id);
+    if (j >= 0)
+      cms[j] = e; // the half-time record, as it now stands
+    else cms.push(e);
     const ch = yield {
       id: `${S.yr}.${S.wk}.${h}.${a}`,
       side: me0,
-      ...htSheet(sd, me0, me0 ? ag : hg, me0 ? hg : ag, cm, sc),
+      ...(at > 45 ? { ph: 'et' } : {}),
+      ...htSheet(sd, me0, me0 ? ag : hg, me0 ? hg : ag, cm, sc, at),
       subs: o.subs.map(p => p.id),
       left: 3 - o.used,
       mt: me0 ? ma : mh,
       ins: { ...o.ins }
     };
-    if (ch) {
-      if (ch.ins) {
-        o.ins = insOf({ ins: ch.ins });
-        setTf();
-      }
-      if (MT[ch.mt]) {
-        if (me0) ma = ch.mt;
-        else mh = ch.mt;
-      }
-      for (const [off, on] of (ch.subs || []).slice(0, 3 - o.used)) {
-        const i = o.now.findIndex(s => s.p && s.p.id === off),
-          q = o.subs.find(p => p.id === on);
-        if (i < 0 || !q) continue;
-        const sl = o.now[i];
-        o.used++;
-        o.subs = o.subs.filter(x => x !== q);
-        o.now[i] = { ...sl, p: q, eff: effAt(q, sl), on: 45 };
-        o.played.push(o.now[i]);
-        o.hs.push([off, on]);
-      }
+    if (!ch) return;
+    if (ch.ins) {
+      o.ins = insOf({ ins: ch.ins });
+      setTf();
+    }
+    if (MT[ch.mt]) {
+      if (me0) ma = ch.mt;
+      else mh = ch.mt;
+    }
+    for (const [off, on] of (ch.subs || []).slice(0, 3 - o.used)) {
+      const i = o.now.findIndex(s => s.p && s.p.id === off),
+        q = o.subs.find(p => p.id === on);
+      if (i < 0 || !q) continue;
+      const sl = o.now[i];
+      o.used++;
+      o.subs = o.subs.filter(x => x !== q);
+      o.now[i] = { ...sl, p: q, eff: effAt(q, sl), on: at };
+      o.played.push(o.now[i]);
+      o.hs.push(at > 45 ? [off, on, at] : [off, on]);
     }
   }
+  if (rec && HT) yield* yours(45);
   aiCh.forEach((c, k) => {
     if (!c) return;
     const o = sd[k];
@@ -660,6 +679,23 @@ export function* playG(h, a, rd, d, cup, os) {
     level = () => hg - ag === lv && (cup.aw == null || ag === cup.aw);
   if (cup && cup.et && level()) {
     et = true;
+    // Before extra time, as at half-time: the AI sides decide first, on the match so far and
+    // without rnd (substitutions only, aiET), then you, then their changes are made.
+    const aiE = [0, 1].map(k => {
+      if (sd[k].cid === S.hc || AIH.off) return null;
+      const o = { ...sd[k], now: sd[k].now.slice(), subs: sd[k].subs.slice(), hs: [], played: [] };
+      aiET(o);
+      return o;
+    });
+    if (rec && HT) yield* yours(90);
+    aiE.forEach((c, k) => {
+      if (!c) return;
+      const o = sd[k];
+      Object.assign(o, { now: c.now, subs: c.subs, used: c.used });
+      o.hs.push(...c.hs);
+      o.played.push(...c.played);
+    });
+    setTf();
     period(120);
     if (level()) pen = shootout(sd, kk);
   }

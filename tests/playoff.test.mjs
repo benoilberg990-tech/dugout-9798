@@ -163,3 +163,34 @@ test('Match day has the play-off venues as played, and the second leg tells the 
   assert.match(L.find(l => l.lab === 'HT').t, /Aggregate: /);
   assert.match(L[L.length - 1].t, /go through/, L[L.length - 1].t);
 });
+
+test('your play-off matches stop at half-time, and changing nothing ends as without the stops', async () => {
+  const { takeOver } = await import('../js/core/jobs.js');
+  const { setS } = await import('../js/core/state.js');
+  career(4);
+  toWeek(LW);
+  takeOver(S.po.d[1].s[0].h);
+  const snap = JSON.stringify(S),
+    to = ht => {
+      const seen = [];
+      while (S.wk < END) {
+        for (const m of S.msg) if (m.act && m.act.k === 'bid' && !m.act.done) m.act.done = 'x';
+        S.conf = 100;
+        let r = advance({ ht });
+        while (r.ht) {
+          seen.push(r.ht);
+          r = advance({ hc: null });
+        }
+        assert.equal(r.ok, true);
+      }
+      const s = JSON.parse(JSON.stringify(S));
+      delete s.ui;
+      return { seen, s: JSON.stringify(s) };
+    };
+  const a = to(false);
+  setS(JSON.parse(snap));
+  const b = to(true),
+    po = b.seen.filter(h => S.cm.find(e => e.id === h.id)?.k === 'p');
+  assert.ok(po.length >= 2, `${po.length} play-off stops: both legs, and the final if reached`);
+  assert.ok(a.s === b.s, 'stopping changed nothing');
+});
