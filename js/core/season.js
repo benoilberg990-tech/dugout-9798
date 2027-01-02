@@ -29,7 +29,7 @@ import { scoutWeek } from './scout.js';
 import { notePeak, regenDue, retireNote, takeRegens } from './regen.js';
 import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidReject, bidsForMe, listAt, overW, pending, SELL } from './market.js';
-import { ccSummer, clauses, honBonus } from './contract.js';
+import { ccSummer, clauses, honBonus, setExtras } from './contract.js';
 import { play, playG, setHT, standings } from './match.js';
 import {
   base,
@@ -640,8 +640,11 @@ export function rollover() {
       p.js = S.yr + 1;
       p.jd = Date.UTC(S.yr + 1, 6, 1);
       if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id);
+      // Your extras: those agreed in a pre-contract with you start now; leaving you ends yours.
+      if (to === S.hc || from === S.hc) setExtras(p, to === S.hc ? p.px || null : null);
       delete p.pre;
       delete p.pw;
+      delete p.px;
       delete p.py;
       p.ls = false;
       continue;

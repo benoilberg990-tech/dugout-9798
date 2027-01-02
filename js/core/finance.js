@@ -3,7 +3,7 @@
 // ground improvements are yours alone.
 import { CMX, DAY, END, LW, PZ, TV } from './data.js';
 import { crowdEst, standings } from './match.js';
-import { bonusBill } from './contract.js';
+import { bonusBill, honCost } from './contract.js';
 import { euEntry } from './europe.js';
 import { frCash } from './friendly.js';
 import { bill, comB, kr, me, msg, od, runC, scoutW, squad, staffW } from './model.js';
@@ -396,7 +396,8 @@ export const afford = (c, att, price) => wkIncome(c, att, price) - runC(c) - upk
 export const summerWks = y => Math.round((seasonStart(y + 1) - wkDate(y, END)) / (7 * DAY));
 // Your bank balance once the summer is paid for, if nothing changes: same wages, ordinary crowds,
 // prize money for where you are now, and your players' bonuses (contract.js) for each league
-// match left as he would expect them. Win bonuses and cup matches aren't counted.
+// match left as he would expect them, and the summer's promotion and trophy bonuses (honCost:
+// expected until the season is over). Win bonuses and cup matches aren't counted.
 export function fcast() {
   const c = me(),
     w = bill(c.id),
@@ -425,6 +426,7 @@ export function fcast() {
   if (c.sp && c.sp.k === 't' && pos <= S.tgt) b += c.sp.b;
   b += euEntry(c.id); // a European place, once it is settled
   b += frCash(); // pre-season friendlies still to play
+  b -= honCost(); // promotion and trophy bonuses, paid at the start of the summer (contract.js)
   for (let i = summerWks(S.yr); i > 0; i--) wk(false, false);
   return Math.round(b);
 }

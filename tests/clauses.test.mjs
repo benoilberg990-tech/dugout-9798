@@ -6,7 +6,7 @@ import { S } from '../js/core/state.js';
 import { genWorld } from '../js/core/world.js';
 import { startCareer } from '../js/core/season.js';
 import { CT } from '../js/core/data.js';
-import { bonusWk, ccSummer, clauseFee, extraW, honBonus, insists } from '../js/core/contract.js';
+import { bonusWk, ccSummer, clauseFee, extraW, honBonus, honP, insists } from '../js/core/contract.js';
 import { complete, negotiate } from '../js/core/market.js';
 import { club, demand, kr, me, squad, willing, yrsPref } from '../js/core/model.js';
 import { starMid, xi } from '../js/core/team.js';
@@ -25,7 +25,7 @@ test('the promotion and trophy bonus counts as wage to him and against your wage
     dm = demand(p, c),
     y = yrsPref(p);
   assert.ok(extraW(p, { pb: 20000 }, y, dm) > 0);
-  assert.ok(Math.abs(bonusWk(p, 0, 0, 20000) - (CT.pbP * 20000) / 52) < 1e-9);
+  assert.ok(Math.abs(bonusWk(p, 0, 0, 20000) - (honP() * 20000) / 52) < 1e-9);
   c.wb = 1e7;
   talk(p);
   assert.equal(negotiate(dm, y, { pb: 20000 }).k, 'signed');

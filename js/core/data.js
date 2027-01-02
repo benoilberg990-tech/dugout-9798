@@ -428,7 +428,18 @@ export const CT = {
     ]
   },
   // Promotion and trophy bonus (p.pb): a lump sum for each honour (promotion or a title counts
-  // once; each cup won once). He expects pbP honours a season, valued at bv like other bonuses.
+  // once; each cup won once), valued at bv like other bonuses. He expects the honours a season of
+  // a club at its reputation rank in its division (expOf): hon rows [up to rank, Premier, below],
+  // measured over 6 worlds x 5 seasons (1,800 club-seasons, 0.15 honours a club on average);
+  // pbP when you are out of work.
+  hon: [
+    [2, 0.55, 0.55],
+    [4, 0.35, 0.38],
+    [6, 0.25, 0.38],
+    [10, 0.12, 0.08],
+    [15, 0.05, 0.02],
+    [20, 0.02, 0.01]
+  ],
   pbP: 0.15,
   // A new signing whose reputation is ins above your division's average starter (starMid; a
   // star is STAR.span / 2.5 = 1.6) won't join without a release clause, unless he comes from a
