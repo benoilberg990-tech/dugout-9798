@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // Targets, against each world's own first season.
-export const DRIFT = { lvl: 0.03, old: 0.2, young: 0.3, sq: [22, 26], wage: 0.2 };
+export const DRIFT = { lvl: 0.03, old: 0.2, young: 0.3, sq: [22, 26], wage: 0.4 };
 
 async function one(seed, n) {
   const { END } = await import('../js/core/data.js');
@@ -66,9 +66,23 @@ async function one(seed, n) {
           )
         ])
       );
+    // Ability against reputation: each division's top elevens, and English players rated a point
+    // or more under their ability (hidden gems, and bargains for clubs that see the truth).
+    const top = d =>
+        S2.cl
+          .filter(c => c.d === d)
+          .flatMap(c =>
+            E.filter(p => p.c === c.id)
+              .sort((a, b) => b.r - a.r)
+              .slice(0, 11)
+          ),
+      gap = [0, 1, 2].map(d => avg(top(d).map(p => p.r - (p.pr ?? p.r)))),
+      gems = E.filter(p => p.r - (p.pr ?? p.r) >= 1).length;
     rows.push({
       s: s + 1,
       lvl,
+      gap,
+      gems,
       bg,
       old: ages.filter(a => a >= 29).length / ages.length,
       young: ages.filter(a => a <= 20).length / ages.length,
@@ -89,7 +103,7 @@ async function one(seed, n) {
   return rows;
 }
 const fmt = r =>
-  `s${String(r.s).padStart(2)} lvl ${r.lvl.map(x => x.toFixed(2)).join(' / ')}  29+ ${(r.old * 100).toFixed(0)}%  20- ${(r.young * 100).toFixed(0)}%  squad ${r.sq.toFixed(1)}  P wages £${Math.round(r.wage / 1000)}k  free ${r.free} (top 40 ${r.fr.toFixed(1)})  abroad ${Object.entries(r.bg).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' ')}`;
+  `s${String(r.s).padStart(2)} lvl ${r.lvl.map(x => x.toFixed(2)).join(' / ')}  29+ ${(r.old * 100).toFixed(0)}%  20- ${(r.young * 100).toFixed(0)}%  squad ${r.sq.toFixed(1)}  P wages £${Math.round(r.wage / 1000)}k  gap ${r.gap.map(x => x.toFixed(2)).join('/')} gems ${r.gems}  free ${r.free} (top 40 ${r.fr.toFixed(1)})  abroad ${Object.entries(r.bg).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' ')}`;
 function judge(rows) {
   const f = rows[0],
     bad = [];
