@@ -20,6 +20,7 @@ import {
   W,
   FR,
   GRAD,
+  RENEW,
   VET
 } from './data.js';
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
@@ -672,7 +673,7 @@ export function rollover() {
           (n < SELL.keep && ag <= VET.max && p.r >= med - VET.short);
       if (ok && rnd() < 0.85 && !(poor && !key(p))) {
         p.ce = ag >= VET.age ? S.yr + 2 : S.yr + 3 + (rnd() < 0.5 ? 1 : 0);
-        p.w = r50(Math.max(p.w, wageFor(kr(p)) * DM[c.d] * (1 + rich(c))));
+        p.w = r50(Math.max(p.w * RENEW.cut, wageFor(kr(p)) * DM[c.d] * (1 + rich(c))));
         n++;
       } else toFree(p, 'end');
     }

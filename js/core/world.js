@@ -156,7 +156,7 @@ export function addYouth(c, src) {
     pos = src ? src.p : pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
     p = genPlayer(
       pos,
-      5 + c.rep * 0.58 - 3.5 + yoQ(q) + gauss() * 1.2,
+      5 + c.rep * 0.58 - 3.5 - Math.max(0, c.rep - GRAD.piv) * GRAD.flat + yoQ(q) + gauss() * 1.2,
       ri(16, 17),
       src ? src.n : pickNat(c.d, true)
     );

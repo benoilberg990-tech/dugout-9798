@@ -263,7 +263,16 @@ export const VET = { age: 33, max: 35, short: 1.5, free: 30, pool: 110, gen: 100
 // GRAD.b at a background club), so each generation grows to about the standard of the squads it
 // joins. Without it each cohort ended about two points better than the players it replaced, and
 // the English game rose 2.5 points and more over ten seasons.
-export const GRAD = { e: 3, b: 2, n: 1, p: 0.5, grow: 0.6 }; // n graduates a club a summer, one more at chance p
+// n graduates a club a summer, one more at chance p; grow: how far under the standard a youngster
+// is generated, a year under 24 (young() in world.js). A club's graduates follow its reputation
+// less steeply above piv (flat a point), so a big club's academy is no further ahead of the
+// division below than a small club's: its graduates who don't make it drop a division and were
+// about two points better than the players there, which lifted both lower divisions every season.
+export const GRAD = { e: 3, b: 2, n: 1, p: 0.5, grow: 0.6, piv: 4, flat: 0.09 };
+// An AI club renews a contract at his market rate: up if he is worth more, down if he is worth
+// less, but never below cut of his old wage in one go. Wages never fell before, so players of 30
+// and over were paid 2.5 times their market rate by the tenth season.
+export const RENEW = { cut: 0.7 };
 // Regens (regen.js): a retiring player whose best ability (p.pk, peak) reached the average
 // Premier starter's comes back as a youngster at a club of his league (in England weighted to the
 // lower divisions, w by division), in his position and of his nationality, with potential at
