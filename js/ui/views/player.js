@@ -1,3 +1,4 @@
+import { ccName } from '../../core/contract.js';
 import { A, ABR, AT, HOME, NAT, PN, SN } from '../../core/data.js';
 import { natName } from '../../core/europe.js';
 import { bgDiv } from '../../core/bg.js';
@@ -92,14 +93,16 @@ export function vPlayer() {
       : []),
     ['Contract', p.c < 0 ? 'None' : 'Until 30.6.' + String(p.ce).slice(2)],
     // Extras are for your contracts only (contract.js); a sell-on can follow him anywhere.
-    ...(p.c === S.hc && (p.ab || p.gb || p.rcl)
+    ...(p.c === S.hc && (p.ab || p.gb || p.pb || p.rcl || p.cc)
       ? [
           [
             'Extras',
             [
               p.ab && `${money(p.ab)} a match`,
               p.gb && `${money(p.gb)} a goal`,
-              p.rcl && `release clause ${money(p.rcl)}`
+              p.pb && `${money(p.pb)} an honour`,
+              p.rcl && `release clause ${money(p.rcl)}`,
+              p.cc && `${ccName(p.cc.k)} release clause ${money(p.cc.f)}`
             ]
               .filter(Boolean)
               .join(', ')

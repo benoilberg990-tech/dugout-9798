@@ -271,13 +271,18 @@ try {
       await offer.click();
       await page.fill('#tw', '50');
       // The extras: a signing-on fee, bonuses and a release clause, kept between offers.
-      await page.click('.ctx summary');
+      // Open the extras (already open if he insists on a release clause).
+      if (!(await page.evaluate(() => document.querySelector('.ctx').open))) await page.click('.ctx summary');
       await page.fill('#tsf', '5000');
       await page.fill('#tab', '100');
+      await page.fill('#tpb', '2000');
       await page.selectOption('#trc', '1.5');
+      await page.selectOption('#tcc', { index: 1 });
       await page.click('#f-terms [type=submit]');
       assert.match(await page.textContent('#tr'), /\S/, 'the agent answers');
       assert.equal(await page.evaluate(() => window.dugout.S.ui.ngx?.ab), 100);
+      assert.equal(await page.evaluate(() => window.dugout.S.ui.ngx?.pb), 2000);
+      assert.match(await page.evaluate(() => window.dugout.S.ui.ngx?.cc), /^r:/);
       assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'no sideways scroll');
       if (await page.locator('[data-a=walk]').count()) await page.click('[data-a=walk]');
       else await page.click('[data-a=close]');

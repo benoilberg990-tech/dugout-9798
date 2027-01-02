@@ -1,5 +1,5 @@
 import { feeRec } from './history.js';
-import { bonusWk, budB, extraW, sellOn, setExtras, soFee } from './contract.js';
+import { bonusWk, budB, extraW, hasRc, insists, sellOn, setExtras, soFee } from './contract.js';
 import { ABR, DAY, DM, REP, RISE, TS, WRATE } from './data.js';
 import { tsOf } from './tactics.js';
 import { afford, estCrowd } from './finance.js';
@@ -79,7 +79,9 @@ export function complete(p, to, fee, w, y) {
   // Bonuses and a release clause are for your contracts only; sign() sets yours afresh.
   delete p.ab;
   delete p.gb;
+  delete p.pb;
   delete p.rcl;
+  delete p.cc;
   tc.bal -= fee;
   tc.tb = Math.max(0, tc.tb - fee);
   if (to === S.hc) S.f.buy += fee;
@@ -625,13 +627,17 @@ export function negotiate(w, y, x) {
     return { k: 'nodeal', p, c };
   }
   // The wage bill with his expected bonuses (contract.js); a renewal replaces his old ones.
-  const nb = budB() - (ren ? p.w + bonusWk(p) : 0) + w + (x ? bonusWk(p, x.ab || 0, x.gb || 0) : 0);
+  const nb =
+    budB() - (ren ? p.w + bonusWk(p) : 0) + w + (x ? bonusWk(p, x.ab || 0, x.gb || 0, x.pb || 0) : 0);
   if (nb > c.wb) {
     const need = Math.ceil((nb - c.wb) / 250) * 250,
       cost = need * WRATE;
     return { k: 'board', nb, wb: c.wb, need, cost, spare: tbFree() };
   }
   if (x && x.sf > tbFree()) return { k: 'tb', spare: tbFree() };
+  // A player well above your level won't join without a way out (contract.js insists); it costs
+  // no try.
+  if (!ren && g.k !== 'pre' && insists(p) && !hasRc(x)) return { k: 'insist', p, d: c.d };
   const pref = yrsPref(p),
     far = Math.abs(y - pref) > 1,
     dm = r50(demand(p, c) * (far ? 1.1 : 1)),
