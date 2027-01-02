@@ -91,6 +91,23 @@ export function vPlayer() {
           ]
         ]
       : []),
+    // Extras agreed in a pre-contract with you start when he arrives (p.px).
+    ...(p.pre === S.hc && p.px
+      ? [
+          [
+            'Extras from 1 July',
+            [
+              p.px.ab && `${money(p.px.ab)} a match`,
+              p.px.gb && `${money(p.px.gb)} a goal`,
+              p.px.pb && `${money(p.px.pb)} an honour`,
+              p.px.rc && `release clause at ${p.px.rc}x his value`,
+              p.px.cc && `${ccName(p.px.cc[0])} release clause at ${p.px.cc.split(':')[1]}x his value`
+            ]
+              .filter(Boolean)
+              .join(', ')
+          ]
+        ]
+      : []),
     ['Contract', p.c < 0 ? 'None' : 'Until 30.6.' + String(p.ce).slice(2)],
     // Extras are for your contracts only (contract.js); a sell-on can follow him anywhere.
     ...(p.c === S.hc && (p.ab || p.gb || p.pb || p.rcl || p.cc)

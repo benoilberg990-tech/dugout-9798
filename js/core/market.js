@@ -95,6 +95,7 @@ export function complete(p, to, fee, w, y) {
   if (to === S.hc && S.sl) S.sl = S.sl.filter(id => id !== p.id); // signed: off the shortlist
   delete p.pre;
   delete p.pw;
+  delete p.px;
   delete p.lp;
   delete p.py;
   // A new club: he starts happy, with any old grievance forgotten.
@@ -617,6 +618,8 @@ export const noRenew = p =>
     ? `${nm(p)} is too unhappy to talk about a new contract. Lift his morale first.`
     : null;
 export function negotiate(w, y, x) {
+  // A pre-contract takes no signing-on fee: it would be paid a season before he arrives.
+  if (x && S.ng && S.ng.k === 'pre' && x.sf) x = { ...x, sf: 0 };
   const g = S.ng,
     p = byId(g.pid),
     c = me(),
@@ -637,7 +640,7 @@ export function negotiate(w, y, x) {
   if (x && x.sf > tbFree()) return { k: 'tb', spare: tbFree() };
   // A player well above your level won't join without a way out (contract.js insists); it costs
   // no try.
-  if (!ren && g.k !== 'pre' && insists(p) && !hasRc(x)) return { k: 'insist', p, d: c.d };
+  if (!ren && insists(p) && !hasRc(x)) return { k: 'insist', p, d: c.d };
   const pref = yrsPref(p),
     far = Math.abs(y - pref) > 1,
     dm = r50(demand(p, c) * (far ? 1.1 : 1)),
@@ -686,6 +689,9 @@ export function sign(w, y, x) {
     p.pre = S.hc;
     p.pw = w;
     p.py = y;
+    // His extras start when he arrives (rollover); no signing-on fee on a pre-contract.
+    if (x && (x.ab || x.gb || x.pb || x.rc || x.cc)) p.px = { ...x, sf: 0 };
+    else delete p.px;
     msg(
       `${nm(p)} agrees a pre-contract`,
       `${nm(p)} will join on a free transfer on 1 July when his contract with ${club(p.c).nm} ends. Agreed wage: ${money(w)} a week for ${y} year${y > 1 ? 's' : ''}.`,

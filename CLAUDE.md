@@ -201,7 +201,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
     suggests the same for you (`asReport`). Half-time can change them for the second half
     (`{mt, subs, ins}`). `tests/ins.test.mjs` checks that no setting dominates.
   - `contract.js` contract extras for your contracts (`CT` in data.js). In talks (`negotiate(w,
-    y, x)`, `x` `{sf, ab, gb, pb, rc, cc}`; not for pre-contracts) a signing-on fee (from the transfer
+    y, x)`, `x` `{sf, ab, gb, pb, rc, cc}`; a pre-contract takes them without `sf`, kept as `p.px` and set by `setExtras` when he arrives in `rollover`) a signing-on fee (from the transfer
     budget, booked `sgn`), appearance and goal bonuses (`p.ab`, `p.gb`; paid by `payBonus` at the
     end of every match you play, booked `bon`; in `fcast` per league match as `bonusBill`) and a
     release clause (`p.rcl`, `clauseFee`: 1.5x or 2x his value) count as wage to him (`extraW`,
@@ -209,10 +209,12 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
     for whom the clause is a bargain triggers it, likelier the bigger the bargain (`keenest`).
     A promotion and trophy bonus (`p.pb`, `x.pb`): a lump sum for each honour of the season record
     (promotion or a title once, each cup once; `honBonus` at the start of `rollover`, booked `bon`),
-    expected at `CT.pbP` honours a season in `bonusWk`. Conditional release clauses (`p.cc {k, f}`,
+    expected at `honP()` honours a season in `bonusWk` (`CT.hon` by your club's reputation rank,
+    `expOf`, measured over 1,800 club-seasons; `CT.pbP` out of work); `fcast` takes `honCost()`, the
+    honours expected until the season record is written and the real ones after. Conditional release clauses (`p.cc {k, f}`,
     `x.cc` 'r:1', 'n:1.5'; `CT.cc`): relegation, or no promotion below the Premier only; tested
     once in the summer they apply (`ccSummer`, late in `rollover`: the keenest club's bargain
-    chance, no weekly `CT.rcP`). A new signing (not a renewal or pre-contract) whose `kr` is
+    chance, no weekly `CT.rcP`). A new signing or pre-contract (not a renewal) whose `kr` is
     `CT.ins` above `starMid` of your division insists on a release clause of either kind
     (`insists`, `hasRc`; `negotiate` returns `insist`, costing no try) unless his club's `tier` is
     below yours. Selling, you can
@@ -559,7 +561,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
   none; `secondPos` sets them from `hsh` and his attributes; `S.xv` = older saves have had theirs),
   `c` club id (-1 = free agent), `w` weekly wage, `ce` year the contract ends (30 June), `ab`/`gb`/`pb`/`rcl`/`cc` your contract's
   appearance, goal and honours bonuses, release clause fee and relegation or no-promotion clause
-  `{k: r/n, f}`, `so` `{c, pc}` the club owed pc of his next
+  `{k: r/n, f}`, `px` the extras of a pre-contract with you, from 1 July, `so` `{c, pc}` the club owed pc of his next
   fee (all missing = none; contract.js), `cu` cup-tied: the club he has played each cup for this
   season `{l, c}` (missing = none),
   `ls` transfer listed, `pre` club he has a pre-contract with, `h` moves, `ss` past seasons, a row

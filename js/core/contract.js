@@ -13,6 +13,7 @@ import {
   byId,
   club,
   demand,
+  expOf,
   kr,
   locked,
   me,
@@ -36,8 +37,20 @@ export function bonusM(p, ab = p.ab || 0, gb = p.gb || 0) {
   if (!ab && !gb) return 0;
   return (key(p) ? CT.st : CT.sub) * (ab + gb * (CT.gpg[p.p] || 0));
 }
-// With the promotion and trophy bonus at CT.pbP honours a season.
-export const bonusWk = (p, ab, gb, pb = p.pb || 0) => CT.mpw * bonusM(p, ab, gb) + (CT.pbP * pb) / 52;
+// The honours your club can expect a season (CT.hon by its reputation rank, expOf).
+export function honP() {
+  if (S.hc < 0) return CT.pbP;
+  const c = me(),
+    r = expOf(
+      c,
+      S.cl.filter(x => x.d === c.d)
+    ),
+    row = CT.hon.find(h => r <= h[0]) || CT.hon[CT.hon.length - 1];
+  return row[c.d === 0 ? 1 : 2];
+}
+// With the promotion and trophy bonus at honP() honours a season.
+export const bonusWk = (p, ab, gb, pb = p.pb || 0) =>
+  CT.mpw * bonusM(p, ab, gb) + (pb ? (honP() * pb) / 52 : 0);
 // What the extras are worth to him in wage a week: a signing-on fee spread over the contract,
 // bonuses at CT.bv of what he expects to earn, a release clause as a share of his demand. The
 // whole never more than CT.max of his demand, so a contract is never mostly extras.
@@ -179,6 +192,17 @@ export function honBonus(notes) {
   me().bal -= t;
   book('bon', t);
   notes.push(`Promotion and trophy bonuses: ${money(t)} for ${n === 1 ? 'one honour' : n + ' honours'}.`);
+}
+// The summer's promotion and trophy bonuses for the forecast: last season's honours once the
+// season record is written, until then the honours expected (honP). Your players out on loan
+// come back for the summer, so they count.
+export function honCost() {
+  if (S.hc < 0) return 0;
+  let t = 0;
+  for (const p of S.pl) if (p.pb && ((p.c === S.hc && !p.lo) || (p.lo && p.lo.f === S.hc))) t += p.pb;
+  if (!t) return 0;
+  const h = S.hi && S.hi.find(x => x.yr === S.yr && x.me && x.me.c === S.hc);
+  return Math.round(t * (h ? h.me.hon.filter(x => x !== 'Relegated').length : honP()));
 }
 export const ccName = k => (k === 'r' ? 'relegation' : 'no-promotion');
 // A sell-on when you accept a bid: the buying club takes CT.soCut of the share off its fee.
