@@ -124,7 +124,13 @@ test('every loan ends by the summer; the season record keeps where he played', (
   assert.equal(advance().rollover, true);
   assert.equal(p.c, from);
   assert.ok(!S.pl.some(x => x.lo));
-  if (p.ss && p.ss.length) assert.equal(p.ss.at(-1)[1], still ? `${club(S.hc).nm} (loan)` : club(from).nm);
+  // Still with us, our loan is his last row. Recalled, the last row may be ours (if he played for
+  // nobody after), his own club's, or another loan (aiLoans lend him on), but one of them is there.
+  const mine = `${club(S.hc).nm} (loan)`;
+  if (p.ss && p.ss.length) {
+    if (still) assert.equal(p.ss.at(-1)[1], mine);
+    else assert.ok(p.ss.some(r => r[1] === mine || r[1] === club(from).nm));
+  }
   wagesAddUp();
 });
 

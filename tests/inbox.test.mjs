@@ -82,6 +82,7 @@ test('the tabs show what they say, with unread counts', () => {
   }
   const m = S.msg.find(x => x.g === 'm');
   m.rd = false;
+  for (const x of S.msg) if (needsReply(x)) x.act.done = 'x'; // anything else the weeks brought
   const p = squad(S.hc)[3];
   S.msg.unshift({
     id: ++S.mid,

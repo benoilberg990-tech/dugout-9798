@@ -117,8 +117,14 @@ export function genPlayer(pos, q, ag, nat) {
 }
 export const TPL = 'GGGDDDDDDDDMMMMMMMMFFFFF',
   START = { G: 1, D: 4, M: 4, F: 2 };
+// A new world's squads below the Premier start LIFT above the reputation scale, at the level their
+// divisions settle to once graduates and development have run a few seasons (npm run drift: at
+// 0 they rose 8% and 9% over ten seasons and then levelled off, whatever the start). Wages are
+// set as before the lift, so clubs don't shed players over budget at once.
+export const LIFT = [0, 1, 1];
 export function genSquad(c) {
-  const q = 5 + c.rep * 0.58,
+  const lift = LIFT[c.d] || 0,
+    q = 5 + c.rep * 0.58 + lift,
     cnt = {};
   for (const pos of TPL) {
     cnt[pos] = (cnt[pos] || 0) + 1;
@@ -129,7 +135,7 @@ export function genSquad(c) {
     pq -= young(ag); // a youngster grows into that standard (GRAD.grow)
     const p = genPlayer(pos, pq, ag, pickNat(c.d, false));
     setC(p, c.id);
-    p.w = r50(wageFor(kr(p)) * DM[c.d] * (0.8 + rnd() * 0.4));
+    p.w = r50(wageFor(kr(p) - lift) * DM[c.d] * (0.8 + rnd() * 0.4));
     p.ce = S.yr + 1 + (rnd() < 0.2 ? 0 : ri(1, 3));
   }
 }

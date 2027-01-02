@@ -169,7 +169,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
     summer's free cut goes oldest first from `VET.free`, the pool is topped up to `VET.gen`, and in
     the season one new free agent a week while there are fewer than `VET.low`; `GRAD.n` + `GRAD.p`
     graduates a club, potential `GRAD.e` under `genPA`, the reputation scale flatter above
-    `GRAD.piv`. A player generated under 24 starts `young()` (world.js) under the standard. `upNext()` is your next match (`{k: l/c/p, h, a, t, lab}`; `oppOf(m)` the
+    `GRAD.piv`. A player generated under 24 starts `young()` (world.js) under the standard. A new world's squads
+    below the Premier start `LIFT` (1) above the reputation scale, wages as without it: they used to
+    rise 8-9% over the first seasons to where the division settles, whatever the start. `upNext()` is your next match (`{k: l/c/p, h, a, t, lab}`; `oppOf(m)` the
     opponent) for the Match day screen (`views/pre.js`, before every match unless `S.pmo`).
     `advance({half: true})` stops after your midweek cup tie when you also play on Saturday
     (`S.hw` = half-way through the week; the next `advance()` plays the rest). Without `half`
@@ -537,8 +539,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
 3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.36-0.56,
    champions on 60-110 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents, all in
    each of the three divisions; the richest Premier club under £60m; by the fourth season the
-   Premier's starters within 5% of the first season's, the lower divisions' within 8% (they
-   still creep up: BACKLOG), and at least 20% of English players 29 or over.
+   starters of every division within 5% of the first season's (`npm run drift`: within 3% over
+   ten seasons, one world in four reaching 3.1% in Division Two), and at least 20% of English
+   players 29 or over.
    If a feature moves these on purpose, adjust the range and explain why in the commit.
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
