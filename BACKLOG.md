@@ -184,16 +184,11 @@ player lookup halved the time a season takes.
 - ~~**Download and upload a save.**~~ Done: Download save file and Load a save file on the Game
   screen (and Load on the new game screen), named from the club and the game date; loading over
   a career names both and asks first. The failed-save warning offers the download.
-- **The lower divisions still creep up.** After the drift fix (January 2027; `npm run drift`,
-  four worlds x ten seasons), the Premier's starters stay within 1.5% of the first season and
-  the age mix holds, but Division One rises 8-10% and Division Two 7-13% by the tenth season
-  (about 5% and 4% by the fourth, slowing after the sixth). What's left is mostly measured as
-  money and reputation: Division One balances grow from about £1.5m to £9-10m (half a balance is
-  the transfer budget, and the Premier money sink, `rich`, stops at the Premier), and players
-  below the Premier are rated 0.3-0.7 under their ability (reputation closes at 0.45 and 0.3 a
-  year there), which AI clubs, judging the truth, pick up cheaply. Tried and not kept: closing
-  reputation at 0.6 everywhere (two points better, half the hidden gems). Untested: 0.6/0.5/0.4,
-  and a money sink for Division One. Squads average 21-21.6 against 24 at the start.
+- **Division One clubs hoard cash.** The top Division One clubs reach £17-28m by the fifth season
+  (measured January 2027, one world), far beyond what their wages need. A Division One money sink
+  (`rich` from £3m) cut the pile by about a third but made Division Two's starters drift more, so
+  it was not kept when the creep was fixed by the starting level (`LIFT` in world.js). A sink that
+  leaves the transfer market alone (ground, staff, facilities) may suit better.
 - **A quicker test suite.** `npm test` takes about 45 seconds, mostly tests that play several
   full seasons (the balance test plays eight). Shorter runs, or splitting the slow files so they
   run side by side, would cut it, at some cost in what the tests cover.

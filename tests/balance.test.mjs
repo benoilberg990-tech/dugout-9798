@@ -36,9 +36,10 @@ const level = d => {
 // Drift over four seasons (npm run drift follows ten): the starters against the first season's,
 // and the share of English players aged 29 or over. Before the drift fix the Premier was 6% up
 // by the third season and 11-13% by the sixth, and the 29+ share fell from 29% to 23% and then
-// 11-12%. Now (seeds 1 and 2, fourth season): Premier 0-0.4%, Division One 4.8-5.4%, Division
-// Two 3.5-3.8%, 29+ 37-39%. The lower divisions still creep up (BACKLOG), hence their wider limit.
-const DRIFT4 = { top: 0.05, low: 0.08, old: 0.2 };
+// 11-12%. The lower divisions then rose 4-5% by the fourth season, settling where they would
+// whatever the start, until their squads started there (LIFT in world.js). Now (seeds 1 and 2,
+// fourth season): Premier 0.3-1.6%, Division One 0.1-0.4%, Division Two 0-0.3%, 29+ 37-38%.
+const DRIFT4 = { top: 0.05, low: 0.05, old: 0.2 };
 for (const seed of [1, 2]) {
   test(`four seasons stay in sensible ranges (seed ${seed})`, () => {
     let first;
