@@ -63,7 +63,8 @@ test('surplus players are listed down to 22; the eleven and the bench are kept',
 });
 
 test('a listed player gets cheaper after eight weeks; discounts stop at 35%', () => {
-  const p = S.pl.find(x => x.c >= 0 && x.c !== S.hc && !key(x) && !x.ls && club(x.c).bal > 0);
+  // Worth £500k or more, where fee rounding is small against the discount.
+  const p = S.pl.find(x => x.c >= 0 && x.c !== S.hc && !key(x) && !x.ls && club(x.c).bal > 0 && ask(x) >= 5e5);
   const full = ask(p);
   listAt(p);
   assert.equal(listedWks(p), 0);

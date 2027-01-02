@@ -41,8 +41,9 @@ test('a foreign club charges a quarter more, and its player wants more to move',
     // roundFee steps are coarse below £1m (£187k shows as £200k) and £100k above it, so check the ratio from £1m, to 10%.
     if (a0 >= 1e6) assert.ok(Math.abs(ask(p) / a0 - (1 + ABR.prem)) < 0.1, `ask ${ask(p)} against ${a0}`);
     else assert.ok(ask(p) >= a0, `ask ${ask(p)} against ${a0}`);
+    // Wages round to £50 (r50), both with and without the premium: allow for that at small wages.
     assert.ok(
-      Math.abs(demand(p, me()) / d0 - (1 + ABR.wage)) < 0.05,
+      Math.abs(demand(p, me()) - d0 * (1 + ABR.wage)) <= Math.max(60, d0 * 0.05),
       `wage ${demand(p, me())} against ${d0}`
     );
     assert.ok(priceWhy(p).some(x => /clubs abroad charge more/.test(x)));

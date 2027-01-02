@@ -4,14 +4,14 @@
 // full match engine: no injuries, cards or morale. The clubs have no money. They never buy,
 // renew their players' contracts automatically and top up thin squads with local youngsters;
 // a fee for one of their players goes nowhere. S.bgf[lg][d] are each division's rounds.
-import { A, BG, BGN, DM, FOREIGN, KITS, REP, RG } from './data.js';
+import { A, BG, BGN, DM, FOREIGN, GRAD, KITS, REP, RG } from './data.js';
 import { regenOf, takeRegens } from './regen.js';
 import { club, ev, kr, squad, tier, wageFor, moved, setC } from './model.js';
 import { clamp, gauss, hsh, pick, r50, ri, rnd, shuf } from './rng.js';
 import { S } from './state.js';
 import { age } from './util.js';
 import { pickFm, xi } from './team.js';
-import { genPlayer, TPL, START as XI0 } from './world.js';
+import { genPlayer, TPL, START as XI0, young } from './world.js';
 
 // The leagues (the European clubs, BG.lg.EU, are kept in S.bg too but are no league).
 export const LGS = Object.keys(BG.lg).filter(lg => !BG.lg[lg].eu);
@@ -51,10 +51,8 @@ export function bgSquad(c) {
     const starter = cnt[pos] <= XI0[pos];
     let ag = Math.round(clamp(26.5 + gauss() * 3.8, 18, 35)),
       pq = qOf(c) + gauss() * 1.1 - (starter ? 0 : 1.4);
-    if (!starter && rnd() < 0.3) {
-      ag = ri(17, 20);
-      pq -= 1;
-    }
+    if (!starter && rnd() < 0.3) ag = ri(17, 20);
+    pq -= young(ag); // a youngster grows into that standard (GRAD.grow)
     bgPlayer(c, pos, pq, ag);
   }
 }
@@ -69,6 +67,7 @@ export function bgYouth(c, src) {
     src && src.n
   );
   if (src) regenOf(p, src);
+  else p.pa = clamp(p.pa - GRAD.b, p.r, 20);
   p.ce = S.yr + 3;
   ev(p, { f: '', to: c.nm, fee: 0, w: 'youth' });
   return p;

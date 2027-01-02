@@ -61,12 +61,13 @@ test('at half-time: the first half only, kept unsaved; the end replaces it', () 
     assert.equal(L.at(-1).lab, 'HT', 'the half-time commentary ends at half-time');
     assert.equal(S.htp, 1);
     assert.equal(save(), true, 'save() does nothing at half-time');
-    advance({ hc: null });
+    // A cup tie level after 90 minutes stops again before extra time.
+    while (advance({ hc: null }).ht);
     assert.equal(S.htp, undefined);
     const f = S.cm.filter(x => x.id === r.ht.id);
     assert.equal(f.length, 1, 'one record of the match');
     assert.equal(f[0].htp, undefined);
-    assert.equal(lines(f[0]).at(-1).lab, 'FT');
+    assert.ok(['FT', 'ET', 'Pen'].includes(lines(f[0]).at(-1).lab), 'the commentary runs to the end');
     return;
   }
   assert.fail('no half-time in six weeks');

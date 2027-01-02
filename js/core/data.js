@@ -253,6 +253,17 @@ export const SC = {
   imp: 0.5,
   sq: 1.5
 };
+// Keeping the English game's shape (season.js rollover): AI clubs renew a player of age or over
+// for a year at a time while he is up to the squad's middle (to max); a club under SELL.keep
+// players renews anyone within short of it; the free agents are trimmed to pool each summer,
+// the unsigned of free or over first, oldest first, then the weakest, and topped up to gen with
+// new ones (genFree); in the season one new one a week while there are fewer than low.
+export const VET = { age: 33, max: 35, short: 1.5, free: 30, pool: 110, gen: 100, low: 50 };
+// Youth graduates' potential, less than genPA gives a youngster of their age (GRAD.e in England,
+// GRAD.b at a background club), so each generation grows to about the standard of the squads it
+// joins. Without it each cohort ended about two points better than the players it replaced, and
+// the English game rose 2.5 points and more over ten seasons.
+export const GRAD = { e: 3, b: 2, n: 1, p: 0.5, grow: 0.6 }; // n graduates a club a summer, one more at chance p
 // Regens (regen.js): a retiring player whose best ability (p.pk, peak) reached the average
 // Premier starter's comes back as a youngster at a club of his league (in England weighted to the
 // lower divisions, w by division), in his position and of his nationality, with potential at
