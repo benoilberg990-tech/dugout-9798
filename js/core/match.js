@@ -1,11 +1,11 @@
-import { A, FM, HOMEADV, INS, MT, PRICE, STY } from './data.js';
+import { A, FM, FS, HOMEADV, INS, MT, PRICE, STY } from './data.js';
 import { FIT, MOT, base, byId, club, fiDrop, fiOf, fmOf, me, msg, nm, sharpen } from './model.js';
 import { clamp, gauss, hsh, ri, rnd } from './rng.js';
 import { S } from './state.js';
 import { cardEvents, cardFor, cardLines, discipline } from './cards.js';
 import { moMatch } from './morale.js';
 import { physio, injure, length, risk } from './injury.js';
-import { bench, benchFor, effAt, fitOf, lineup } from './team.js';
+import { bench, benchFor, effAt, fitOf, lineup, placeXI, shapeOf } from './team.js';
 import { mtOf, styOf, weekXI } from './tactics.js';
 import { money } from './util.js';
 import { seen } from './knowledge.js';
@@ -270,11 +270,12 @@ export function insMul(ins, now) {
   if (ins.w !== 'N') a *= 1 + (ins.w === 'H' ? 1 : -1) * clamp(INS.w.k * wideQ(now), -0.06, 0.06);
   return { a, c, t };
 }
-function sideOf(cid, X) {
+function sideOf(cid, X, fm) {
   const inXI = new Set(X.xi.filter(s => s.p).map(s => s.p.id)),
     subs = (cid === S.hc ? bench() : benchFor(cid, X)).filter(p => p && !p.iw && !p.sb && !inXI.has(p.id));
   return {
     cid,
+    fm, // the shape now (reshaping at a stop changes it)
     ins: insOf(club(cid)),
     X,
     now: X.xi.slice(),
@@ -284,8 +285,50 @@ function sideOf(cid, X) {
     inj: [],
     bk: new Set(),
     cd: [],
-    hs: []
+    hs: [],
+    sh: [] // shape changes: [minute, shape as it stands]
   };
+}
+// Reshaping (placeXI in team.js) moves men between slots. Events still to come for side k (after
+// minute at) are tied to slots, so each follows the man who was in its slot (before: the slots
+// with any substitutes already in them); one on an empty slot stays on nobody (-1).
+function follow(ev, k, at, before, after) {
+  const to = new Map(after.map((s, j) => [s.p && s.p.id, j]));
+  for (const x of ev)
+    if (x[1] === k && x[0] > at && x[2] >= 0) {
+      const p = before[x[2]].p;
+      x[2] = p && to.has(p.id) ? to.get(p.id) : -1;
+    }
+}
+// A side's slots replaced: each man's record of the match (played) follows him to his new slot.
+function reslot(o, now) {
+  const by = new Map(now.filter(s => s.p).map(s => [s.p.id, s]));
+  o.now = now;
+  o.played = o.played.map(s => (s.p && by.has(s.p.id) ? by.get(s.p.id) : s));
+}
+// AI sides at half-time, after their substitutions: their men placed again by best fit in their
+// shape, a man short where it costs least, if that is worth RESLOT.min or more to the side's total.
+export const RESLOT = { min: 0.05 }; // min: 1e9 turns it off (tests)
+function aiPlace(o) {
+  const on = o.now.filter(s => s.p),
+    ps = on.map(s => s.p),
+    was = on.reduce((t, s) => t + s.eff, 0);
+  let best = null,
+    bv = was + RESLOT.min;
+  for (const sh of ps.length < 11 ? ['D', 'M', 'F'] : [undefined]) {
+    const now = placeXI(ps, o.fm, sh),
+      v = now.reduce((t, s) => t + s.eff, 0);
+    if (v > bv + 1e-9) {
+      bv = v;
+      best = now;
+    }
+  }
+  if (!best) return;
+  const at = new Map(on.map(s => [s.p.id, s.on]));
+  reslot(
+    o,
+    best.map(s => (s.p ? { ...s, on: at.get(s.p.id) } : s))
+  );
 }
 // Rating of a side as it stands at minute t: its starting rating moved by the changes since
 // kick-off, less how far each man on the pitch has tired since he came on (s.on, 0 for a
@@ -447,7 +490,7 @@ export function* playG(h, a, rd, d, cup, os) {
     ma = mtOf(club(a));
   const // A side with a cup-tied player picks afresh for the tie (the week's elevens include him).
     wx = (cid, f) => (cup && cup.ct ? null : weekXI(cid, f)),
-    sd = [sideOf(h, wx(h, fh) || lineup(h)), sideOf(a, wx(a, fa) || lineup(a))],
+    sd = [sideOf(h, wx(h, fh) || lineup(h), fh), sideOf(a, wx(a, fa) || lineup(a), fa)],
     ev = [],
     rec = h === S.hc || a === S.hc,
     cm = [],
@@ -473,7 +516,14 @@ export function* playG(h, a, rd, d, cup, os) {
     period = to => {
       if (to <= t) return;
       const mid = (t + to) / 2, // tiredness as at the middle of the period
-        [lh0, la0] = expGoals(strNow(sd[0], mid) - strNow(sd[1], mid), fh, fa, mh, ma, cup && cup.nu),
+        [lh0, la0] = expGoals(
+          strNow(sd[0], mid) - strNow(sd[1], mid),
+          sd[0].fm,
+          sd[1].fm,
+          mh,
+          ma,
+          cup && cup.nu
+        ),
         [ih, ia] = sd.map(o => insMul(o.ins, o.now)),
         lh = Math.min(4.5, lh0 * ih.a * ia.c),
         la = Math.min(4.5, la0 * ia.a * ih.c),
@@ -562,6 +612,7 @@ export function* playG(h, a, rd, d, cup, os) {
     sd.forEach((o, k) => o.inj.forEach(([p, , m, sub]) => ev2.push([m, 'i', k, p.id, sub ? sub.id : 0])));
     sd.forEach((o, k) => o.hs.forEach(([off, on, m]) => ev2.push([(m || 45) + 0.5, 's', k, off, on])));
     sd.forEach((o, k) => o.tc && ev2.push([45.5, 't', k, 0, o.tc]));
+    sd.forEach((o, k) => o.sh.forEach(([m, f]) => ev2.push([m + 0.6, 'sh', k, 0, f])));
     const e = {
       id: `${S.yr}.${S.wk}.${h}.${a}`,
       wk: S.wk,
@@ -588,7 +639,7 @@ export function* playG(h, a, rd, d, cup, os) {
     pen = null;
   setTf();
   const step = ([m, k, i, c]) => {
-    if (!sd[k].now[i].p) return; // sent off, or injured with no substitute
+    if (i < 0 || !sd[k].now[i].p) return; // sent off, injured with no substitute, or moved to nobody
     period(m);
     if (c) cardFor(sd[k], i, m);
     else hurt(sd[k], i, m);
@@ -606,7 +657,7 @@ export function* playG(h, a, rd, d, cup, os) {
           now: sd[k].now.slice(),
           subs: sd[k].subs.slice(),
           hs: [],
-          played: []
+          played: sd[k].played.slice()
         },
         mt = aiHalf(
           [k ? sd[0] : o, k ? o : sd[1]],
@@ -615,7 +666,9 @@ export function* playG(h, a, rd, d, cup, os) {
           nu ? 0 : k ? -HOMEADV : HOMEADV,
           k ? ma : mh
         );
-      return { o, mt };
+      const pre = o.now.slice();
+      aiPlace(o);
+      return { o, mt, pre };
     });
   // Your changes at a stop (45, or 90 before extra time): the state so far, then what you send.
   function* yours(at) {
@@ -635,7 +688,8 @@ export function* playG(h, a, rd, d, cup, os) {
       subs: o.subs.map(p => p.id),
       left: 3 - o.used,
       mt: me0 ? ma : mh,
-      ins: { ...o.ins }
+      ins: { ...o.ins },
+      fm: o.fm
     };
     if (!ch) return;
     if (ch.ins) {
@@ -657,14 +711,40 @@ export function* playG(h, a, rd, d, cup, os) {
       o.played.push(o.now[i]);
       o.hs.push(at > 45 ? [off, on, at] : [off, on]);
     }
+    // A new shape or placement (pl: a player id or 0 for each slot of fm, as placeXI gives and you
+    // then swap): exactly the men now on the pitch, or nothing changes.
+    const fm = FM[ch.fm] ? ch.fm : o.fm,
+      on = o.now.filter(s => s.p),
+      by = new Map(on.map(s => [s.p.id, s])),
+      got = Array.isArray(ch.pl) && ch.pl.length === 11 ? ch.pl.filter(Boolean) : null;
+    if (got && got.length === by.size && new Set(got).size === got.length && got.every(id => by.has(id))) {
+      const pre = o.now.slice(),
+        was = o.fm + shapeOf(pre),
+        now = FS[fm].map((sl, i) => {
+          const s0 = ch.pl[i] && by.get(ch.pl[i]);
+          return s0 ? { ...sl, p: s0.p, eff: effAt(s0.p, sl), on: s0.on } : { ...sl, p: null, eff: 0 };
+        });
+      reslot(o, now);
+      o.fm = fm;
+      follow(ev, me0, at, pre, now);
+      if (fm + shapeOf(now) !== was) o.sh.push([at, shapeOf(now)]);
+    }
+    setTf();
   }
   if (rec && HT) yield* yours(45);
   aiCh.forEach((c, k) => {
     if (!c) return;
     const o = sd[k];
-    Object.assign(o, { ins: c.o.ins, now: c.o.now, subs: c.o.subs, used: c.o.used, tc: c.o.tc });
+    Object.assign(o, {
+      ins: c.o.ins,
+      now: c.o.now,
+      subs: c.o.subs,
+      used: c.o.used,
+      tc: c.o.tc,
+      played: c.o.played
+    });
     o.hs.push(...c.o.hs);
-    o.played.push(...c.o.played);
+    follow(ev, k, 45, c.pre, c.o.now);
     if (k) ma = c.mt;
     else mh = c.mt;
   });

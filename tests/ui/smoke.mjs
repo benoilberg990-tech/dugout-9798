@@ -545,6 +545,17 @@ try {
       if (canSub) assert.notEqual(await page.locator('#hso0').inputValue(), '', 'the choice survives a redraw');
       if ((await page.evaluate(() => window.dugout.S.cm.at(-1).k)) === 'l')
         assert.match(await page.textContent('.ost'), /\d-\d/, 'other scores at half-time');
+      // A new shape: everyone placed by best fit, then two swapped by clicking.
+      const fm0 = await page.evaluate(() => window.dugout.S.ui.mq.ht.fm),
+        fm1 = fm0 === '4-5-1' ? '4-4-2' : '4-5-1';
+      await page.click(`[data-a=htf][data-f="${fm1}"]`);
+      assert.match(await page.textContent('.htp'), new RegExp(`Playing ${fm1}|\\(${fm1} with`), 'the new shape');
+      const pl0 = await page.evaluate(() => window.dugout.S.ui.htc.pl.slice());
+      await page.click('[data-a=htw][data-i="1"]');
+      await page.click('[data-a=htw][data-i="2"]');
+      const pl1 = await page.evaluate(() => window.dugout.S.ui.htc.pl.slice());
+      assert.equal(pl1[1], pl0[2], 'swapped');
+      assert.equal(pl1[2], pl0[1]);
       await press('.htp [data-a=sh2]');
       await press('[data-a=mskip]');
       await page.waitForFunction(() => /Full-time|on penalties/.test((document.querySelector('.now')?.textContent || '') + (document.querySelector('.cm')?.textContent || '')));

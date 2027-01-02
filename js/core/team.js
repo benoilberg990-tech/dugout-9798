@@ -161,6 +161,66 @@ export function bestXI(pool, fm) {
   for (const L of FL[fm]) out.push(...fillLine(L, sq, used));
   return finish(out);
 }
+// The men on the pitch placed in a shape by the coach's best fit (reshaping during a match,
+// match.js): each man short leaves a slot empty, the first in line short (D, M or F; missing =
+// wherever it costs least), the rest wherever they cost least; never the goalkeeper's. Returns
+// FS[fm]'s slots in order with p and eff (an empty one p null, eff 0).
+export function placeXI(ps, fm, short) {
+  const sl = FS[fm].map((s, i) => ({ ...s, i })),
+    sq = ps.slice().sort((a, b) => b.r - a.r || a.id - b.id),
+    need = Math.max(0, 11 - ps.length),
+    out = sl.filter(s => s.pos !== 'G'),
+    sig = s => s.pos + s.s + s.lab,
+    opts = [];
+  // Which slots to leave empty: one of each kind of slot (two centre backs are the same).
+  const pickFrom = (list, at, k, got) => {
+    if (!k) return opts.push(got);
+    const seen = new Set();
+    for (let j = at; j < list.length; j++) {
+      if (seen.has(sig(list[j])) || got.includes(list[j])) continue;
+      seen.add(sig(list[j]));
+      pickFrom(list, j + 1, k - 1, [...got, list[j]]);
+    }
+  };
+  if (!need) opts.push([]);
+  else {
+    const first = short && out.some(s => s.pos === short) ? out.filter(s => s.pos === short) : out,
+      seen = new Set();
+    for (const f of first) {
+      if (seen.has(sig(f))) continue;
+      seen.add(sig(f));
+      pickFrom(
+        out.filter(s => s !== f),
+        0,
+        need - 1,
+        [f]
+      );
+    }
+  }
+  let best = null,
+    bv = -Infinity;
+  for (const drop of opts) {
+    const used = new Set(),
+      res = [];
+    for (const pos of ['G', 'D', 'M', 'F']) {
+      const L = sl.filter(s => s.pos === pos && !drop.includes(s));
+      if (L.length) res.push(...fillLine(L, sq, used));
+    }
+    const v = res.reduce((t, s) => t + (s.p ? s.eff : 0), 0);
+    if (v > bv + 1e-9) {
+      bv = v;
+      best = res;
+    }
+  }
+  const at = new Map(best.map(s => [s.i, s]));
+  return sl.map(({ i, ...s }) => {
+    const x = at.get(i);
+    return x && x.p ? { ...s, p: x.p, eff: x.eff } : { ...s, p: null, eff: 0 };
+  });
+}
+// The shape as it stands: men in defence, midfield and attack ('4-4-1' with a forward short).
+export const shapeOf = now =>
+  ['D', 'M', 'F'].map(pos => now.filter(s => s.pos === pos && s.p).length).join('-');
 // Each formation's slots split into lines (goalkeeper, defence, midfield, attack).
 const FL = Object.fromEntries(
   Object.keys(FS).map(k => [k, ['G', 'D', 'M', 'F'].map(pos => FS[k].filter(s => s.pos === pos))])

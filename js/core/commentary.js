@@ -81,6 +81,7 @@ const T = {
   ],
   i: ['{P} is hurt and cannot carry on. {Q} comes on.', '{P} limps off, replaced by {Q}.'],
   i0: ['{P} is hurt, and {T} have nobody left to bring on. They are down to {N}.'],
+  rs: ['{T} change shape: {F} from here.', '{T} reorganise into a {F}.'],
   sb: ['{T} make a change at the break: {Q} on for {P}.', '{Q} replaces {P} for {T} in the second half.'],
   se: [
     '{T} make a change before extra time: {Q} on for {P}.',
@@ -243,6 +244,7 @@ export function lines(e) {
       say(m, lab, fill(pick(o ? 'i' : 'i0', j)), 'i', side);
     } else if (k === 's') say(m, m > 90 ? 'ET' : 'HT', fill(pick(m > 90 ? 'se' : 'sb', j)), 's', side);
     else if (k === 't') say(m, 'HT', fill(pick('t' + o, j)), 's', side);
+    else if (k === 'sh') say(m, m > 90 ? 'ET' : 'HT', fill(pick('rs', j)).replace('{F}', o), 's', side);
   });
   // Stopped at half-time or before extra time (htp 1 or 2): the commentary so far ends there.
   if (e.htp) {

@@ -71,7 +71,7 @@ import { vInbox } from './views/inbox.js';
 import { vFix, vTable } from './views/league.js';
 import { vPlayer } from './views/player.js';
 import { pickCard, vSquad } from './views/squad.js';
-import { SPEED, live, vMatch } from './views/match.js';
+import { SPEED, htKey, htPlan, htSubs, live, vMatch } from './views/match.js';
 import { vStaff } from './views/staff.js';
 import { RN, hire, payOff, renW, renWhy, renew, sack, snm } from '../core/staff.js';
 import { assign, sendList, sendTo } from '../core/scout.js';
@@ -509,6 +509,7 @@ document.addEventListener('change', e => {
   const i = +t.dataset.i,
     row = S.ui.htc.subs[i] || (S.ui.htc.subs[i] = [null, null]);
   row[+t.dataset.w] = t.value ? +t.value : null;
+  render(); // the second-half placement follows the substitutions
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
@@ -714,21 +715,41 @@ document.addEventListener('click', e => {
       if (S.ui.htc) S.ui.htc.mt = b.dataset.m;
       render();
       break;
+    case 'htf': // a shape for the second half
+      if (S.ui.htc) S.ui.htc.fm = b.dataset.f;
+      render();
+      break;
+    case 'htq': // the line that plays a man short
+      if (S.ui.htc) S.ui.htc.short = b.dataset.q;
+      render();
+      break;
+    case 'htw': {
+      // Swap two slots of the second-half placement: the first click picks, the second swaps.
+      const c = S.ui.htc,
+        q = S.ui.mq,
+        P = c && q && q.ht && htPlan(q.ht, c),
+        i = +b.dataset.i;
+      if (!c) break;
+      if (!P) {
+        c.pl = q.ht.now.map(s => s.id || 0); // the placement as it stands, to swap in
+        c.pk = htKey(q.ht, c);
+      }
+      if (c.sw == null) c.sw = i;
+      else {
+        if (c.sw !== i) [c.pl[c.sw], c.pl[i]] = [c.pl[i], c.pl[c.sw]];
+        c.sw = null;
+      }
+      render();
+      break;
+    }
     case 'sh2': {
       const q = S.ui.mq;
       if (!q || !q.ht) break;
       const c = S.ui.htc || { mt: q.ht.mt, subs: [], ins: q.ht.ins },
-        offs = new Set(),
-        ons = new Set(),
-        subs = [];
-      for (const [off, on] of c.subs || [])
-        if (off && on && !offs.has(off) && !ons.has(on)) {
-          offs.add(off);
-          ons.add(on);
-          subs.push([off, on]);
-        }
+        subs = htSubs(c),
+        P = htPlan(q.ht, c);
       const seen = new Set((S.cm || []).map(e => e.id)),
-        r = advance({ hc: { mt: c.mt, subs, ins: c.ins } });
+        r = advance({ hc: { mt: c.mt, subs, ins: c.ins, ...(P ? { fm: P.fm, pl: P.pl } : {}) } });
       S.ui.htc = null;
       q.ht = r.ht || null;
       for (const e of S.cm || []) if (!seen.has(e.id) && !q.ids.includes(e.id)) q.ids.push(e.id);

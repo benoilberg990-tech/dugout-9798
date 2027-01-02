@@ -201,7 +201,16 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
     ones. AI clubs choose per match (`chooseIns` in tactics.js: favourite high tempo, underdog low
     tempo and low press, high press with the legs for it, width from `wideQ`); the assistant
     suggests the same for you (`asReport`). Half-time can change them for the second half
-    (`{mt, subs, ins}`). `tests/ins.test.mjs` checks that no setting dominates.
+    (`{mt, subs, ins}`).
+    Reshaping at a stop (half-time or before extra time): `{fm, pl}` a shape and a player id (or 0)
+    for each of its slots, exactly the men on the pitch after the substitutions, or nothing changes.
+    The screen (`htPlan`, `htSubs` in views/match.js) places them by `placeXI` (team.js: the coach's
+    best fit, each man short leaving a slot empty in the line you choose, never the keeper's) and
+    you swap by clicking two; `shapeOf` names it ('4-4-1'). The side's `o.fm` then drives
+    `expGoals`; events still to come follow their man (`follow`), each man's `played` record his
+    new slot (`reslot`); a change is an 'sh' event in the commentary. AI sides place their men again
+    at half-time after their substitutions (`aiPlace`, a man short where it costs least) when that
+    gains `RESLOT.min`; no `rnd`, so stopping still changes nothing. `tests/ins.test.mjs` checks that no setting dominates.
   - `contract.js` contract extras for your contracts (`CT` in data.js). In talks (`negotiate(w,
     y, x)`, `x` `{sf, ab, gb, pb, rc, cc}`; a pre-contract takes them without `sf`, kept as `p.px` and set by `setExtras` when he arrives in `rollover`) a signing-on fee (from the transfer
     budget, booked `sgn`), appearance and goal bonuses (`p.ab`, `p.gb`; paid by `payBonus` at the

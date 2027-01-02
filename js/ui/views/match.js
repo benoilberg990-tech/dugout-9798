@@ -2,11 +2,12 @@
 // (S.ui.mq: the week's matches in order, the clock t and which one i), or read back later
 // (S.ui.mv: one match's id). Speed S.ui.msp: 'n' Normal (about 30 seconds) or 'q' Quick.
 import { insRows } from './ins.js';
-import { MT } from '../../core/data.js';
+import { FM, FS, LINE, MT } from '../../core/data.js';
 import { byId, club, fiOf, moWord, nm, posS, shOf, shWord } from '../../core/model.js';
 import { S } from '../../core/state.js';
 import { aggNow, cmOf, legOne, lines } from '../../core/commentary.js';
 import { condS, esc } from '../dom.js';
+import { fitOf, placeXI, shapeOf } from '../../core/team.js';
 
 export const SPEED = { n: 0.3, q: 0.9 }; // match minutes per tenth of a second
 export const live = () => S.ui.v === 'match' && !!S.ui.mq;
@@ -96,6 +97,101 @@ function htSheet(h) {
       .join('');
   return `<div class="scroll"><table class="htt"><thead><tr><th>Slot</th><th>Player</th><th class="n">Rating</th><th class="n">Cond</th><th>${et ? '90 minutes' : 'First half'}</th></tr></thead><tbody>${rows}</tbody></table></div>${gone.length ? `<p class="small">${gone.join(' ')}</p>` : ''}<p class="small mut hlp">Ratings are for ${et ? 'the 90 minutes' : 'the first half only'}: how well he suits his slot against this opposition, plus what he did. Green is well above the side's average, red well below. Cond is his condition now: everyone tires through a match, the less Stamina the faster, and a substitute comes on fresh. The full-time rating is worked out at the end.</p>${bench ? `<h4>Substitutes</h4><div class="scroll"><table class="htt"><thead><tr><th>Player</th><th>Pos</th><th class="n">Form</th><th class="n">Cond</th><th>Morale</th><th>Sharpness</th></tr></thead><tbody>${bench}</tbody></table></div><p class="small mut hlp">Form: his last five match ratings. Sharpness comes from playing: a player short of games plays a little below his best.</p>` : '<p class="small mut">Nobody left on the bench.</p>'}`;
 }
+// Your substitutions as the engine takes them: each man off and on once, both named.
+export function htSubs(c) {
+  const offs = new Set(),
+    ons = new Set(),
+    out = [];
+  for (const [off, on] of c.subs || [])
+    if (off && on && !offs.has(off) && !ons.has(on)) {
+      offs.add(off);
+      ons.add(on);
+      out.push([off, on]);
+    }
+  return out;
+}
+// The second-half shape (c.fm) and placement (c.pl: a player id or 0 for each slot), or null for
+// no change. Subs, a new shape or a chosen short line place everyone by best fit (placeXI), which
+// your swaps then change; the placement is kept until one of those changes again (c.pk).
+function htIds(h, c) {
+  const fm = c.fm || h.fm,
+    ids = h.now.filter(s => s.id).map(s => s.id);
+  for (const [off, on] of htSubs(c).slice(0, h.left)) {
+    const i = ids.indexOf(off);
+    if (i >= 0) ids[i] = on;
+  }
+  const short = ids.length < 11 ? c.short || (h.now.find(s => !s.id) || {}).pos : '';
+  return {
+    fm,
+    ids,
+    short,
+    key: [
+      fm,
+      short,
+      ids
+        .slice()
+        .sort((a, b) => a - b)
+        .join('.')
+    ].join('|')
+  };
+}
+export const htKey = (h, c) => htIds(h, c).key;
+export function htPlan(h, c) {
+  const { fm, ids, short, key } = htIds(h, c);
+  if (!c.pl && fm === h.fm && !c.short && !htSubs(c).length) return null;
+  if (!c.pl || c.pk !== key) {
+    c.pl = placeXI(ids.map(byId), fm, short).map(s => (s.p ? s.p.id : 0));
+    c.pk = key;
+    c.sw = null;
+  }
+  return { fm, pl: c.pl, short };
+}
+const FITW = {
+  x: ['mut', 'second position'],
+  a: ['amb', 'a little out of position'],
+  r: ['bad', 'out of position']
+};
+// Shape buttons, the short line with ten men, and the second-half placement (click two to swap).
+function htShape(h, c, et) {
+  const P = htPlan(h, c),
+    fm = P ? P.fm : h.fm,
+    pl = P ? P.pl : FS[fm].map((_, i) => h.now[i].id || 0),
+    men = pl.filter(Boolean).length,
+    shape = shapeOf(FS[fm].map((sl, i) => ({ pos: sl.pos, p: pl[i] }))),
+    rows = FS[fm]
+      .map((sl, i) => {
+        const p = pl[i] && byId(pl[i]),
+          f = p ? fitOf(p, sl) : 'n',
+          w = FITW[f];
+        return `<tr><td class="small mut">${esc(sl.lab)}</td><td>${
+          p
+            ? `<button class="bt sm${c.sw === i ? ' on' : ''}" data-a="htw" data-i="${i}" aria-pressed="${c.sw === i}">${esc(nm(p))}</button> <span class="small mut">${posS(p)}</span>`
+            : `<button class="bt sm${c.sw === i ? ' on' : ''}" data-a="htw" data-i="${i}" aria-pressed="${c.sw === i}">Nobody</button>`
+        }</td><td class="small">${w ? `<span class="${w[0]}">${w[1]}</span>` : ''}</td></tr>`;
+      })
+      .join('');
+  return `<h4>Shape for the ${et ? 'extra time' : 'second half'}</h4><div class="fmp" role="group" aria-label="Shape">${Object.keys(
+    FM
+  )
+    .map(
+      k =>
+        `<button class="bt${k === fm ? ' on' : ''}" data-a="htf" data-f="${k}" aria-pressed="${k === fm}">${k}</button>`
+    )
+    .join('')}</div>${
+    men < 11
+      ? `<div class="fmp" role="group" aria-label="A man short in"><span class="small">A man short in:</span>${[
+          'D',
+          'M',
+          'F'
+        ]
+          .map(
+            k =>
+              `<button class="bt${P && P.short === k ? ' on' : ''}" data-a="htq" data-q="${k}" aria-pressed="${!!(P && P.short === k)}">${LINE[k]}</button>`
+          )
+          .join('')}</div>`
+      : ''
+  }<p class="small">Playing <b class="v">${shape}</b>${shape !== fm ? ` (${fm} with ${11 - men} short)` : ''}.</p><div class="scroll"><table class="htt"><tbody>${rows}</tbody></table></div><p class="small mut hlp">A substitution, a new shape or a short line puts everyone in his best slot for it; click two players to swap them. With a man short you choose which line plays without him.</p>`;
+}
 export function htPanel(h) {
   const c = S.ui.htc || (S.ui.htc = { mt: h.mt, subs: [], ins: { ...h.ins } }),
     on = h.now.filter(s => s.id),
@@ -118,7 +214,7 @@ export function htPanel(h) {
       )}</select><span>for</span><label class="vh" for="hsi${i}">Substitution ${i + 1}: on</label><select id="hsi${i}" data-i="${i}" data-w="1">${opt(h.subs, in_, 'Nobody on')}</select></div>`;
     }).join('');
   const et = h.ph === 'et';
-  return `<div class="htp"><h3>${et ? 'Before extra time' : 'Half-time'}</h3>${htSheet(h)}${h.left ? `<p class="small">Up to ${h.left} change${h.left > 1 ? 's' : ''}: each player coming on takes the place of the one going off.</p>${rows}` : '<p class="small mut">You have no substitutions left.</p>'}<div class="fmp" role="group" aria-label="${et ? 'Extra-time' : 'Second-half'} mentality">${Object.keys(
+  return `<div class="htp"><h3>${et ? 'Before extra time' : 'Half-time'}</h3>${htSheet(h)}${h.left ? `<p class="small">Up to ${h.left} change${h.left > 1 ? 's' : ''}.</p>${rows}` : '<p class="small mut">You have no substitutions left.</p>'}${htShape(h, c, et)}<h4>Mentality and instructions</h4><div class="fmp" role="group" aria-label="${et ? 'Extra-time' : 'Second-half'} mentality">${Object.keys(
     MT
   )
     .map(
