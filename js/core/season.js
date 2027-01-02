@@ -18,14 +18,17 @@ import {
   TRN,
   TV,
   W,
-  FR
+  FR,
+  GRAD,
+  RENEW,
+  VET
 } from './data.js';
 import { bgRenew, bgSummer, bgWeek, genBg, missing } from './bg.js';
 import { poG, poOf, poWinner, startPo } from './playoff.js';
 import { scoutWeek } from './scout.js';
 import { notePeak, regenDue, retireNote, takeRegens } from './regen.js';
 import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
-import { aiSurplus, aiWeek, bidReject, bidsForMe, listAt, overW, pending } from './market.js';
+import { aiSurplus, aiWeek, bidReject, bidsForMe, listAt, overW, pending, SELL } from './market.js';
 import { clauses } from './contract.js';
 import { play, playG, setHT, standings } from './match.js';
 import {
@@ -295,6 +298,9 @@ function* restG() {
   for (const m of S.msg)
     if (m.act && m.act.k === 'bid' && !m.act.done && S.wk > m.act.exp) bidReject(m, 'The bid has lapsed.');
   aiWeek(mw || S.wk > LW); // play-off weeks: the in-season market, not the summer's
+  // Clubs now sign the free agents who would improve them, so the pool can run low before the
+  // summer: one new free agent a week while it is under VET.low.
+  if (S.pl.filter(p => p.c < 0).length < VET.low) genFree();
   loanWeek();
   newsClose();
   mgWeek();
@@ -610,6 +616,7 @@ export function rollover() {
       );
       while (p.ss[0][0] <= S.yr - 12) p.ss.shift();
     }
+  const ends = new Map(); // AI clubs' ending contracts, decided below
   for (const p of S.pl) {
     if (p.pre != null) {
       const to = p.pre,
@@ -643,16 +650,32 @@ export function rollover() {
         toFree(p, 'end');
       } else if (isBg(club(p.c))) bgRenew(p);
       else {
-        const sq = squad(p.c)
-            .map(x => x.r)
-            .sort((a, b) => a - b),
-          med = sq[sq.length >> 1] || 0;
-        // A club that can't pay its way lets fringe players go rather than renew them.
-        if (age(p) < 33 && p.r >= med - 0.5 && rnd() < 0.85 && !(overW(club(p.c)) && !key(p))) {
-          p.ce = S.yr + 3 + (rnd() < 0.5 ? 1 : 0);
-          p.w = r50(Math.max(p.w, wageFor(kr(p)) * DM[club(p.c).d] * (1 + rich(club(p.c)))));
-        } else toFree(p, 'end');
+        if (!ends.has(p.c)) ends.set(p.c, []);
+        ends.get(p.c).push(p);
       }
+    }
+  }
+  // AI clubs decide on their ending contracts together, best first. A club that can't pay its way
+  // lets fringe players go rather than renew them. A veteran (VET.age) still up to the squad's
+  // middle gets a year at a time; while the club would otherwise have fewer than SELL.keep
+  // players it keeps anyone within VET.short of the middle (up to VET.max).
+  for (const [cid, ps] of ends) {
+    const c = club(cid),
+      all = squad(cid),
+      sq = all.map(x => x.r).sort((a, b) => a - b),
+      med = sq[sq.length >> 1] || 0,
+      poor = overW(c);
+    let n = all.length - ps.length;
+    for (const p of ps.sort((a, b) => b.r - a.r)) {
+      const ag = age(p),
+        ok =
+          (ag < VET.age ? p.r >= med - 0.5 : ag <= VET.max && p.r >= med) ||
+          (n < SELL.keep && ag <= VET.max && p.r >= med - VET.short);
+      if (ok && rnd() < 0.85 && !(poor && !key(p))) {
+        p.ce = ag >= VET.age ? S.yr + 2 : S.yr + 3 + (rnd() < 0.5 ? 1 : 0);
+        p.w = r50(Math.max(p.w * RENEW.cut, wageFor(kr(p)) * DM[c.d] * (1 + rich(c))));
+        n++;
+      } else toFree(p, 'end');
     }
   }
   S.yr++;
@@ -689,7 +712,7 @@ export function rollover() {
   if (rg.length) notes.push(retireNote(rg));
   for (const x of S.cl) {
     const due = takeRegens(x.id),
-      k = Math.max(due.length, 2 + (rnd() < 0.5 ? 1 : 0));
+      k = Math.max(due.length, GRAD.n + (rnd() < GRAD.p ? 1 : 0));
     for (let i = 0; i < k; i++) {
       const y = addYouth(x, due[i]);
       if (x.id === S.hc) notes.push(`Youth team graduate: ${nm(y)} (${posS(y)}, ${age(y)}).`);
@@ -711,13 +734,19 @@ export function rollover() {
       );
   }
   euSummer(notes); // after the leagues, so an older save's Scottish clubs keep their usual ids
-  const fr = S.pl.filter(p => p.c < 0).sort((a, b) => b.r - a.r);
-  if (fr.length > 110) {
-    const cut = new Set(fr.slice(110).map(p => p.id));
+  // Too many free agents: those still unsigned at VET.free or over retire first, oldest first,
+  // then the weakest. (Cutting only the weakest made the summer a talent filter: the English
+  // game grew about 2.5 points stronger and much younger over ten seasons.)
+  const old = p => age(p) >= VET.free,
+    fr = S.pl
+      .filter(p => p.c < 0)
+      .sort((a, b) => old(b) - old(a) || (old(a) ? age(b) - age(a) : 0) || a.r - b.r);
+  if (fr.length > VET.pool) {
+    const cut = new Set(fr.slice(0, fr.length - VET.pool).map(p => p.id));
     S.pl = S.pl.filter(p => !cut.has(p.id));
   }
-  let fa = Math.min(fr.length, 110);
-  while (fa++ < 60) genFree();
+  let fa = Math.min(fr.length, VET.pool);
+  while (fa++ < VET.gen) genFree();
   rusty(); // a new season: everyone back to pre-season sharpness
   const newSp = summerSpon(qs);
   for (const x of S.cl) {

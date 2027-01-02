@@ -1,6 +1,6 @@
 import { genEu, startEu } from './europe.js';
 import { genMgrs } from './manager.js';
-import { A, CN, DM, FOREIGN, NOGO, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
+import { A, CN, DM, FOREIGN, GRAD, NOGO, GKLOW, GKONLY, KITS, NAT, PERS, PRICE, REP, W } from './data.js';
 import {
   bill,
   blankF,
@@ -27,10 +27,20 @@ import { startCups } from './cup.js';
 import { genBg } from './bg.js';
 import { regenOf } from './regen.js';
 
+// Names already taken: those of the players in S.pl. Rebuilt whenever the game state has changed
+// since the last name (a new world, a loaded or restored save, players removed), so a name, and
+// the random draws spent finding it, depend on the game alone, not on what ran before it.
 export let USED = new Set();
+let UK = [];
 export const setUsed = x => {
   USED = x;
+  UK = [];
 };
+function used() {
+  if (UK[0] !== S || UK[1] !== S.pl || UK[2] !== S.pl.length || UK[3] !== S.nid)
+    USED = new Set(S.pl.map(p => p.f + p.l));
+  return USED;
+}
 export function genAttrs(pos, q) {
   return W[pos].map((x, i) => {
     let v;
@@ -55,8 +65,10 @@ export function pname(n) {
   for (let k = 0; k < 8; k++) {
     const f = pick(F),
       l = pick(L);
-    if (f !== l && !USED.has(f + l) && !NOGO.has(`${f} ${l}`)) {
+    if (f !== l && !used().has(f + l) && !NOGO.has(`${f} ${l}`)) {
       USED.add(f + l);
+      // genPlayer adds him to S.pl next, under the next id, so the set stays up to date.
+      UK = [S, S.pl, S.pl.length + 1, S.nid + 1];
       return [f, l];
     }
   }
@@ -113,23 +125,30 @@ export function genSquad(c) {
     const starter = cnt[pos] <= START[pos];
     let ag = Math.round(clamp(26.5 + gauss() * 3.8, 18, 35)),
       pq = q + gauss() * 1.1 - (starter ? 0 : 1.4);
-    if (!starter && rnd() < 0.3) {
-      ag = ri(17, 20);
-      pq -= 1;
-    }
+    if (!starter && rnd() < 0.3) ag = ri(17, 20);
+    pq -= young(ag); // a youngster grows into that standard (GRAD.grow)
     const p = genPlayer(pos, pq, ag, pickNat(c.d, false));
     setC(p, c.id);
     p.w = r50(wageFor(kr(p)) * DM[c.d] * (0.8 + rnd() * 0.4));
     p.ce = S.yr + 1 + (rnd() < 0.2 ? 0 : ri(1, 3));
   }
 }
+// A player generated at a standard q under 24 starts below it by the growth still to come (genPA
+// gives about half a point a year to 24), so the world's youngsters grow into its standard
+// rather than past it. Before, each new world's young players ended about two points above it.
+export const young = ag => (ag < 24 ? (24 - ag) * GRAD.grow : 0);
 export function genFree() {
   const pos = pick(['G', 'D', 'D', 'D', 'M', 'M', 'M', 'F', 'F']),
     ag = rnd() < 0.25 ? ri(18, 22) : ri(23, 34);
   // Free agents come from all three levels, most of them Division Two standard.
   const u = rnd(),
     q = u < 0.45 ? 6.6 : u < 0.85 ? 8.3 : 9.8;
-  return genPlayer(pos, q + gauss() * 1.3 + (ag > 29 ? 0.8 : 0), ag, pickNat(u < 0.45 ? 2 : 1, false));
+  return genPlayer(
+    pos,
+    q + gauss() * 1.3 + (ag > 29 ? 0.8 : 0) - young(ag),
+    ag,
+    pickNat(u < 0.45 ? 2 : 1, false)
+  );
 }
 // A youth team graduate; src (regen.js) makes him the regen of a player who has just retired.
 export function addYouth(c, src) {
@@ -137,12 +156,12 @@ export function addYouth(c, src) {
     pos = src ? src.p : pick(['G', 'D', 'D', 'M', 'M', 'F', 'F']),
     p = genPlayer(
       pos,
-      5 + c.rep * 0.58 - 3.5 + yoQ(q) + gauss() * 1.2,
+      5 + c.rep * 0.58 - 3.5 - Math.max(0, c.rep - GRAD.piv) * GRAD.flat + yoQ(q) + gauss() * 1.2,
       ri(16, 17),
       src ? src.n : pickNat(c.d, true)
     );
   if (src) regenOf(p, src);
-  else p.pa = clamp(p.pa + yoP(q), p.r, 20);
+  else p.pa = clamp(p.pa - GRAD.e + yoP(q), p.r, 20);
   setC(p, c.id);
   p.w = r50(Math.max(150, wageFor(kr(p)) * 0.5));
   p.ce = S.yr + 3;

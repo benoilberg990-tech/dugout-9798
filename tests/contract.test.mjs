@@ -9,7 +9,7 @@ import { bonusBill, bonusWk, budB, clauseFee, clauses, extraW, soFee } from '../
 import { complete, negotiate } from '../js/core/market.js';
 import { fcast } from '../js/core/finance.js';
 import { play } from '../js/core/match.js';
-import { bill, demand, me, squad, yrsPref } from '../js/core/model.js';
+import { bill, demand, kr, me, squad, yrsPref } from '../js/core/model.js';
 import { xi } from '../js/core/team.js';
 
 genWorld(5);
@@ -95,7 +95,7 @@ test('bonuses are paid for each appearance and goal, and the forecast counts the
 
 test('a club that would start him triggers a release clause; you get the fee', () => {
   const c = me(),
-    p = mine()[0];
+    p = mine().sort((a, b) => kr(b) - kr(a))[0]; // your best starter, whom other clubs would start too
   delete p.jd;
   p.rcl = 50000; // a bargain any club would take
   const b0 = c.bal,

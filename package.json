@@ -9,6 +9,7 @@
     "test": "eslint . && node --test tests/*.test.mjs",
     "test:ui": "node tests/ui/smoke.mjs",
     "golden": "node tools/engine-hash.mjs --write",
+    "drift": "node tools/drift.mjs",
     "legacy-check": "node tools/legacy-hash.mjs",
     "lint": "eslint .",
     "format": "prettier --write \"js/**/*.js\" css/style.css"
