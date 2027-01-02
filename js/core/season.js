@@ -29,7 +29,7 @@ import { scoutWeek } from './scout.js';
 import { notePeak, regenDue, retireNote, takeRegens } from './regen.js';
 import { assist, initStaff, staffSummer, staffWeek } from './staff.js';
 import { aiSurplus, aiWeek, bidReject, bidsForMe, listAt, overW, pending, SELL } from './market.js';
-import { clauses } from './contract.js';
+import { ccSummer, clauses, honBonus } from './contract.js';
 import { play, playG, setHT, standings } from './match.js';
 import {
   base,
@@ -521,7 +521,10 @@ export function rollover() {
     trimTally(S.hc);
   }
   loanSummer();
+  const notes = [];
+  honBonus(notes); // last season's promotion and trophy bonuses (contract.js)
   const c = em ? me() : null,
+    d0 = em ? c.d : 0,
     T = divs().map(d =>
       fresh && d === LAST ? S.cl.filter(x => x.d === d).sort((a, b) => b.rep - a.rep) : standings(d)
     ),
@@ -529,7 +532,6 @@ export function rollover() {
     pro = em && upOf(c.d, T[c.d]).includes(c),
     rel = em && c.d < LAST && pos >= 18,
     gap = summerWks(S.yr),
-    notes = [],
     qs = {};
   T.forEach((t, d) => t.forEach((x, i) => (qs[x.id] = (19 - i) / 19)));
   T.forEach((t, d) => {
@@ -789,6 +791,7 @@ export function rollover() {
   startCups();
   startEu(eq);
   clearKC();
+  if (em) ccSummer(rel, pro, d0); // relegation and no-promotion release clauses (contract.js)
   setTarget();
   if (em && S.conf <= 0)
     sackMe(

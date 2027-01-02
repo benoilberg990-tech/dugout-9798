@@ -412,7 +412,28 @@ export const CT = {
   rcS: 0.5,
   rcB: 0.5,
   so: [0.1, 0.2, 0.3],
-  soCut: 0.5
+  soCut: 0.5,
+  // Conditional release clauses (p.cc {k, f}): r relegation, n no promotion (below the Premier
+  // only), each at [multiple of his value, share of his demand it is worth to him]. Triggered in
+  // the summer they apply (ccSummer), by the keenest club that finds the fee a bargain, with the
+  // same bargain test as rc but no weekly chance.
+  cc: {
+    r: [
+      [1, 0.06],
+      [1.5, 0.03]
+    ],
+    n: [
+      [1, 0.09],
+      [1.5, 0.05]
+    ]
+  },
+  // Promotion and trophy bonus (p.pb): a lump sum for each honour (promotion or a title counts
+  // once; each cup won once). He expects pbP honours a season, valued at bv like other bonuses.
+  pbP: 0.15,
+  // A new signing whose reputation is ins above your division's average starter (starMid; a
+  // star is STAR.span / 2.5 = 1.6) won't join without a release clause, unless he comes from a
+  // lower division.
+  ins: 1.6
 };
 // Training focus for your squad (S.tf, missing = B; season.js develop). A focus makes its
 // attributes grow by up (and fall more slowly) and the rest by just enough less that the growth

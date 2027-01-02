@@ -1,5 +1,5 @@
 import { A, CT, DAY, DIV, END } from '../core/data.js';
-import { bonusW, budB, clauseFee } from '../core/contract.js';
+import { bonusW, budB, clauseFee, insists } from '../core/contract.js';
 import { answerPoach, answerRise } from '../core/ambition.js';
 import {
   bestOffers,
@@ -293,7 +293,17 @@ function extrasForm(p) {
           `<option value="${m}"${x.rc === m ? ' selected' : ''}>${money(clauseFee(p, m))}: ${m}x value, ${Math.round(d * 100)}% off</option>`
       )
       .join('');
-  return `<details class="ctx"${S.ui.ngx ? ' open' : ''}><summary>Extras: signing-on fee, bonuses, release clause</summary><p class="small mut hlp">He takes less a week for these. A signing-on fee comes out of the transfer budget now (${money(tbFree())} free) and counts as wages spread over the contract. Bonuses are paid for each match he plays and each goal he scores, league or cup, and he values them at a little less than he expects to earn; what he expects counts against your wage budget. A release clause lets another club take him without asking you, if it thinks the fee a bargain: the lower the clause, the likelier. Extras can't make up more than half of what he asks for.</p><div class="ctg"><label for="tsf">Signing-on fee</label><input id="tsf" type="number" inputmode="numeric" min="0" step="5000" value="${x.sf || 0}"><label for="tab">Appearance bonus</label><input id="tab" type="number" inputmode="numeric" min="0" step="50" value="${x.ab || 0}"><label for="tgb">Goal bonus</label><input id="tgb" type="number" inputmode="numeric" min="0" step="50" value="${x.gb || 0}"><label for="trc">Release clause</label><select id="trc"><option value="0">None</option>${rc}</select></div></details>`;
+  const prem = me().d === 0,
+    cc = ['r', ...(prem ? [] : ['n'])]
+      .flatMap(k =>
+        CT.cc[k].map(
+          ([m, d]) =>
+            `<option value="${k}:${m}"${x.cc === `${k}:${m}` ? ' selected' : ''}>${k === 'r' ? 'If relegated' : 'If not promoted'}: ${money(clauseFee(p, m))}, ${Math.round(d * 100)}% off</option>`
+        )
+      )
+      .join(''),
+    must = S.ng.k !== 'pre' && insists(p);
+  return `<details class="ctx"${S.ui.ngx || must ? ' open' : ''}><summary>Extras: signing-on fee, bonuses, release clauses</summary>${must ? `<p class="small"><b>He insists on a release clause</b> (either kind) before he will join a club at your level.</p>` : ''}<p class="small mut hlp">He takes less a week for these. A signing-on fee comes out of the transfer budget now (${money(tbFree())} free) and counts as wages spread over the contract. Bonuses are paid for each match he plays and each goal he scores, league or cup, and he values them at a little less than he expects to earn; what he expects counts against your wage budget. The promotion and trophy bonus is paid once for each honour in the summer after it: promotion or a title, and each cup won. A release clause lets another club take him without asking you, if it thinks the fee a bargain: the lower the clause, the likelier. One that applies only if you are relegated${prem ? '' : ', or are not promoted,'} is tested once, that summer. Extras can't make up more than half of what he asks for.</p><div class="ctg"><label for="tsf">Signing-on fee</label><input id="tsf" type="number" inputmode="numeric" min="0" step="5000" value="${x.sf || 0}"><label for="tab">Appearance bonus</label><input id="tab" type="number" inputmode="numeric" min="0" step="50" value="${x.ab || 0}"><label for="tgb">Goal bonus</label><input id="tgb" type="number" inputmode="numeric" min="0" step="50" value="${x.gb || 0}"><label for="tpb">Promotion and trophy bonus</label><input id="tpb" type="number" inputmode="numeric" min="0" step="1000" value="${x.pb || 0}"><label for="trc">Release clause</label><select id="trc"><option value="0">None</option>${rc}</select><label for="tcc">${prem ? 'Release if relegated' : 'Release if relegated or not promoted'}</label><select id="tcc"><option value="">None</option>${cc}</select></div></details>`;
 }
 export function doTerms(w, y, x) {
   const r = negotiate(w, y, x),
@@ -312,6 +322,12 @@ export function doTerms(w, y, x) {
   }
   if (r.k === 'tb') {
     out(`The signing-on fee is more than the ${money(r.spare)} left in your transfer budget.`);
+    return;
+  }
+  if (r.k === 'insist') {
+    out(
+      `${nm(r.p)} won't sign without a release clause. Add one under Extras: always, or only if you are relegated${r.d ? ' or not promoted' : ''}.`
+    );
     return;
   }
   if (r.k === 'signed') {
@@ -1303,9 +1319,16 @@ document.addEventListener('submit', e => {
       y = +$('#ty').value,
       n = id => Math.max(0, Math.round(+($(id)?.value || 0))),
       x = $('#tsf')
-        ? { sf: n('#tsf'), ab: r50x(n('#tab')), gb: r50x(n('#tgb')), rc: +$('#trc').value || 0 }
+        ? {
+            sf: n('#tsf'),
+            ab: r50x(n('#tab')),
+            gb: r50x(n('#tgb')),
+            pb: r50x(n('#tpb')),
+            rc: +$('#trc').value || 0,
+            cc: $('#tcc').value || ''
+          }
         : null;
-    S.ui.ngx = x && (x.sf || x.ab || x.gb || x.rc) ? x : undefined;
+    S.ui.ngx = x && (x.sf || x.ab || x.gb || x.pb || x.rc || x.cc) ? x : undefined;
     doTerms(w, y, S.ui.ngx);
   }
   if (f.id === 'f-loan') {
