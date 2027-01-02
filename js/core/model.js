@@ -1,5 +1,5 @@
 import { bonusWk, budB } from './contract.js';
-import { A, ABR, AT, BG, DM, FM, FR, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
+import { A, ABR, AT, BG, CPT, DM, FM, FR, FWD, GKONLY, HOME, POS, REP, SC, TRN, W } from './data.js';
 import { clamp, hsh, r50 } from './rng.js';
 import { S } from './state.js';
 import { clearKC, key, xi } from './team.js';
@@ -16,6 +16,8 @@ export const settle = p =>
 // a match. The rules that move it are in morale.js.
 export const MOR = { eff: 0.5, vlow: 5 };
 export const moOf = p => p.mo ?? 10;
+// How well he leads: his Influence, moved CPT.mo a point of morale from 10.
+export const lead = p => clamp(p.a[A.inf] + (moOf(p) - 10) * CPT.mo, 1, 20);
 export const moEff = p => (p.mo == null ? 0 : clamp((p.mo - 10) / 10, -1, 1) * MOR.eff);
 // Morale in talks with you (MOT), a point of morale from 10: your own player asks happy less a
 // week, unhappy sad more, and at Very low won't renew (noRenew, market.js); another club's player

@@ -110,6 +110,7 @@ export function takeOver(cid, how = 'move', t = null) {
   delete S.ue;
   delete S.uw;
   delete S.tk; // set-piece takers were the old club's
+  delete S.cpt; // and so was the captain
   delete club(cid).ins; // and its team instructions the AI's
   delete S.mk;
   const c = me();

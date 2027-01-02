@@ -885,6 +885,15 @@ try {
     await page.selectOption('#tk-p', '');
     assert.equal(await page.evaluate(() => window.dugout.S.tk), undefined);
   });
+  await step('choosing a captain on the Squad screen', async () => {
+    assert.match(await page.textContent('#cps option:first-child'), /Best leader \(/);
+    const v = await page.locator('#cps option').nth(3).getAttribute('value');
+    await page.selectOption('#cps', v);
+    assert.equal(await page.evaluate(() => window.dugout.S.cpt), +v);
+    assert.equal(await page.locator('.tag:text-is("Capt")').count(), 1, 'one Capt tag');
+    await page.selectOption('#cps', '');
+    assert.equal(await page.evaluate(() => window.dugout.S.cpt), undefined);
+  });
   await step('the Stats tab: leaders by division and your squad', async () => {
     await page.click('[data-v=table]');
     await page.click('[data-a=tdiv][data-d=s]');
