@@ -6,6 +6,7 @@ import {
   fiEff,
   fiOf,
   fmOf,
+  lead,
   moEff,
   msg,
   myD,
@@ -68,17 +69,19 @@ const onLine = (x, sl) =>
   (x.x && x.x.some(c => c[0] === sl[0].pos)) ||
   sl.some(s => s.wb && x.s === s.s && (x.p === 'D' || x.p === 'M'));
 
-function finish(out) {
+// The side's rating: the eleven's average, a little for the captain's lead (lead in model.js) and
+// the set-piece taker. cid: the captain you chose (S.cpt), if he is on the pitch; otherwise the
+// best leader there wears the armband.
+function finish(out, cid = null) {
   const ps = out.map(s => s.p).filter(Boolean),
-    best = k => ps.reduce((m, x) => (!m || x.a[k] > m.a[k] ? x : m), null),
-    cap = best(A.inf),
-    spt = best(A.set),
+    cap = ps.find(x => x.id === cid) || ps.reduce((m, x) => (!m || lead(x) > lead(m) ? x : m), null),
+    spt = ps.reduce((m, x) => (!m || x.a[A.set] > m.a[A.set] ? x : m), null),
     sum = out.reduce((t, s) => t + s.eff, 0);
   return {
     xi: out,
     cap,
     spt,
-    str: sum / 11 + (cap ? (cap.a[A.inf] - 10) * 0.015 : 0) + (spt ? (spt.a[A.set] - 10) * 0.015 : 0)
+    str: sum / 11 + (cap ? (lead(cap) - 10) * 0.015 : 0) + (spt ? (spt.a[A.set] - 10) * 0.015 : 0)
   };
 }
 
@@ -261,13 +264,22 @@ export function resolve(sel, fm) {
   const b = [];
   for (const i of sel.b || [])
     if (can.has(i) && !used.has(i) && !b.includes(i) && b.length < BENCH) b.push(i);
-  return { X: finish(out), b, gone, fills };
+  return { X: finish(out, S.cpt), b, gone, fills };
 }
 // The eleven that plays: your selection for your club, the coach's best for everyone else.
 export function lineup(cid, fm) {
   fm = fm || fmOf(club(cid));
   const sel = cid === S.hc && mySel();
-  return sel ? resolve(sel, fm).X : xi(cid, fm);
+  if (sel) return resolve(sel, fm).X;
+  const X = xi(cid, fm);
+  return cid === S.hc && S.cpt != null ? finish(X.xi, S.cpt) : X;
+}
+// Your captain: the one you named (S.cpt) while he is still yours, else the best leader in the
+// eleven. Missing S.cpt = leave it to the coach.
+export function capId() {
+  if (S.cpt != null && squad(S.hc).some(p => p.id === S.cpt)) return S.cpt;
+  const c = lineup(S.hc).cap;
+  return c ? c.id : null;
 }
 // Your substitutes as players (the coach's choice when he picks the team).
 export function bench() {
@@ -296,6 +308,7 @@ export function setAuto(on) {
 // Keep the stored selection in step with the squad. Run each week before the matches; tells
 // you in the inbox when the coach had to fill a gap.
 export function fixSel() {
+  if (S.cpt != null && !squad(S.hc).some(p => p.id === S.cpt)) delete S.cpt; // he has left
   const sel = mySel();
   if (!sel) return;
   const fm = fmOf(club(S.hc)),

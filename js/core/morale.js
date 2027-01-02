@@ -2,11 +2,11 @@
 // model.js. Fields (all missing = none): p.mo morale, p.mx the main reason for the last big
 // change, p.mq weeks in a row at Very low, p.tq week (wkAbs) before which he won't ask to leave
 // again.
-import { A } from './data.js';
-import { MOR, club, isEu, moOf, msg, nm, squad, wkAbs } from './model.js';
+import { A, CPT } from './data.js';
+import { MOR, byId, club, isEu, lead, moOf, msg, nm, squad, wkAbs } from './model.js';
 import { clamp } from './rng.js';
 import { S } from './state.js';
-import { key } from './team.js';
+import { capId, key } from './team.js';
 import { age } from './util.js';
 
 // Sizes of each push. Drops are softened by the captain's Influence (cap) and every week morale
@@ -24,7 +24,7 @@ export const MO = {
   talks: 2, // contract talks broke down
   drift: 0.1, // share of the way back to 10 each week
   det: 0.005, // extra drift per point of Determination above 10
-  cap: 0.03, // drops softened by this much per point of the captain's Influence above 10
+  cap: 0.03, // drops softened by this much per point of the captain's lead above 10 (lead, model.js)
   start: 13, // a new signing
   ask: 3, // weeks at Very low before he asks to leave
   wait: 8, // weeks before he asks again after you refuse
@@ -44,7 +44,9 @@ export const REASON = {
   go: 'his transfer request was granted',
   rise: 'you refused him a rise',
   bid: 'a move to a bigger club was turned down',
-  fr: 'a game in a friendly'
+  fr: 'a game in a friendly',
+  cpt: 'losing the captaincy',
+  cpu: 'being made captain'
 };
 // Move a player's morale by d; big changes (0.8 or more) become the reason shown.
 export function push(p, d, why) {
@@ -52,7 +54,20 @@ export function push(p, d, why) {
   p.mo = clamp(Math.round((moOf(p) + d) * 100) / 100, 1, 20);
   if (Math.abs(d) >= 0.8 || (why && !p.mx)) p.mx = why;
 }
-const soften = cap => clamp(1 - ((cap ? cap.a[A.inf] : 10) - 10) * MO.cap, 0.7, 1.15);
+const soften = cap => clamp(1 - ((cap ? lead(cap) : 10) - 10) * MO.cap, 0.7, 1.15);
+// Name a captain (null = the best leader on the pitch each match). The man who loses the armband
+// takes it badly (CPT.strip morale), the new one is pleased (CPT.up).
+export function pickCap(id) {
+  const was = capId();
+  if (id == null) delete S.cpt;
+  else S.cpt = id;
+  const now = capId();
+  if (was === now) return;
+  const o = was != null && byId(was),
+    n = now != null && byId(now);
+  if (o && o.c === S.hc) push(o, -CPT.strip, 'cpt');
+  if (n) push(n, CPT.up, 'cpu');
+}
 // After a match: results and playing time for both squads. X: each side's { played, cap },
 // g: [home goals, away goals], cup: the cup tie's divisions ([home, away]) or null.
 export function moMatch(ids, X, g, cup) {

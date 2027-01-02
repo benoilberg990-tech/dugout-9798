@@ -258,7 +258,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
     match (results, cup upsets, playing time; starters left out lose most, half at 21 or under;
     the captain's Influence softens drops), `moWeek` (drift to 10, faster with Determination;
     three weeks at Very low and he asks to leave: AI clubs `listAt` him, you get a 'treq'
-    message), `answerReq`, `teamMo`. `MOR.eff` (model.js) caps the match effect at ±0.5 of
+    message), `answerReq`, `teamMo`.
+    Captains (`CPT` in data.js): every side's captain leads as `lead(p)` (model.js: Influence moved
+    `CPT.mo` a point of morale from 10), which both the side's rating (`finish` in team.js) and
+    `soften` read; the armband goes to the best leader on the pitch. Yours: `S.cpt` (missing = that
+    rule; `lineup` and `resolve` pass it to `finish`, a stand-in while he is not playing; `capId`,
+    `pickCap` in morale.js: the man who loses it `CPT.strip` morale, 'cpt', the new one `CPT.up`,
+    'cpu'; `fixSel` forgets one who has left, `takeOver` any). Squad screen, with the set-piece
+    takers. `MOR.eff` (model.js) caps the match effect at ±0.5 of
     ability through `moEff` in `effAt`. AI buying and selling judge starters without morale
     (`base0` in market.js), so a happy eleven doesn't stop a club selling.
     Morale in talks (`MOT`, `moTalk` in model.js; yours only, so AI clubs' talks are unchanged):
@@ -626,7 +633,7 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
   `S.bg` background clubs and `S.bgf` their fixtures (missing = older save, until its summer;
   see bg.js).
   `S.tk` your set-piece takers `{p, f, c}` player ids (missing = best available; cleared on a new
-  job), `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
+  job), `S.cpt` your captain's id (missing = the best leader on the pitch; cleared on a new job), `S.pmo` Match day screen turned off (missing = on), `S.hw` stopped half-way through the week
   (missing = no), `S.htp` stopped at half-time (never saved), `S.ba` board asks `{t, w}` (missing =
   never), `S.bt` the last transfer money they gave `{n, add}` (missing = none), `S.asv` assistant candidates given to an older save (missing = check in `migrate`),
   `S.mc`, `S.ern`, `S.pof` your contract, career earnings and pay-off still owed (missing `S.ern` = an

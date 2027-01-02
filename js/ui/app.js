@@ -20,7 +20,7 @@ import {
 } from '../core/market.js';
 import { CUP, midweek, myNext, venue } from '../core/cup.js';
 import { poOf } from '../core/playoff.js';
-import { answerReq } from '../core/morale.js';
+import { answerReq, pickCap } from '../core/morale.js';
 import { PJ, askBoard, chooseKit, chooseSpon, fcast, pjCost, pjGain, startPj } from '../core/finance.js';
 import { standings } from '../core/match.js';
 import {
@@ -1381,6 +1381,14 @@ document.addEventListener('change', e => {
   save();
   render();
   $('#tk-' + k)?.focus();
+});
+// Your captain on the Squad screen (S.cpt; empty = the best leader on the pitch).
+document.addEventListener('change', e => {
+  if (e.target.id !== 'cps' || !S) return;
+  pickCap(e.target.value ? +e.target.value : null);
+  save();
+  render();
+  $('#cps')?.focus();
 });
 // A scout's assignment on the Staff screen.
 document.addEventListener('change', e => {

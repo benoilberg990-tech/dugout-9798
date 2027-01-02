@@ -272,6 +272,10 @@ export const GRAD = { e: 3, b: 2, n: 1, p: 0.5, grow: 0.6, piv: 4, flat: 0.09 };
 // An AI club renews a contract at his market rate: up if he is worth more, down if he is worth
 // less, but never below cut of his old wage in one go. Wages never fell before, so players of 30
 // and over were paid 2.5 times their market rate by the tenth season.
+// Your captain (S.cpt; team.js capId, pickCap). He leads as his Influence moved mo a point of
+// morale from 10 (lead in model.js), for every club; the armband taken from him costs strip
+// morale, and the man who gets it gains up. Missing S.cpt = the best leader on the pitch.
+export const CPT = { mo: 0.3, strip: 2, up: 1 };
 export const RENEW = { cut: 0.7 };
 // Regens (regen.js): a retiring player whose best ability (p.pk, peak) reached the average
 // Premier starter's comes back as a youngster at a club of his league (in England weighted to the
