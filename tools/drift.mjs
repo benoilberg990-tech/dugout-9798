@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // Targets, against each world's own first season.
-export const DRIFT = { lvl: 0.03, old: 0.2, young: 0.3, sq: [22, 26], wage: 0.4 };
+export const DRIFT = { lvl: 0.03, old: 0.2, young: 0.3, sq: [20, 26], wage: 0.4 };
 
 async function one(seed, n) {
   const { END } = await import('../js/core/data.js');

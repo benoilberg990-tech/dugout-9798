@@ -8,6 +8,7 @@ import { genWorld } from '../js/core/world.js';
 import { startCareer, advance } from '../js/core/season.js';
 import { complete } from '../js/core/market.js';
 import { standings } from '../js/core/match.js';
+import { age } from '../js/core/util.js';
 
 function playSeasons(seed, n, check) {
   genWorld(seed);
@@ -27,10 +28,35 @@ function playSeasons(seed, n, check) {
   }
 }
 
+// Each division's starters: the average of its clubs' best elevens by ability.
+const level = d => {
+  const avg = a => a.reduce((t, x) => t + x, 0) / a.length;
+  return avg(S.cl.filter(c => c.d === d).map(c => avg(S.pl.filter(p => p.c === c.id).map(p => p.r).sort((a, b) => b - a).slice(0, 11))));
+};
+// Drift over four seasons (npm run drift follows ten): the starters against the first season's,
+// and the share of English players aged 29 or over. Before the drift fix the Premier was 6% up
+// by the third season and 11-13% by the sixth, and the 29+ share fell from 29% to 23% and then
+// 11-12%. Now (seeds 1 and 2, fourth season): Premier 0-0.4%, Division One 4.8-5.4%, Division
+// Two 3.5-3.8%, 29+ 37-39%. The lower divisions still creep up (BACKLOG), hence their wider limit.
+const DRIFT4 = { top: 0.05, low: 0.08, old: 0.2 };
 for (const seed of [1, 2]) {
   test(`four seasons stay in sensible ranges (seed ${seed})`, () => {
+    let first;
     playSeasons(seed, 4, season => {
       const tag = `seed ${seed}, season ${season + 1}`;
+      const lv = [0, 1, 2].map(level);
+      if (season === 0) first = lv;
+      if (season === 3) {
+        console.log(`# ${tag}: starters ${lv.map((x, d) => `${x.toFixed(2)} (${((x / first[d] - 1) * 100).toFixed(1)}%)`).join(' / ')}`);
+        lv.forEach((x, d) => {
+          const lim = d ? DRIFT4.low : DRIFT4.top;
+          assert.ok(Math.abs(x / first[d] - 1) <= lim, `${tag}: division ${d} starters ${x.toFixed(2)} against ${first[d].toFixed(2)}`);
+        });
+        const eng = S.pl.filter(p => S.cl.some(c => c.id === p.c)),
+          old = eng.filter(p => age(p) >= 29).length / eng.length;
+        console.log(`# ${tag}: aged 29+ ${(old * 100).toFixed(0)}%`);
+        assert.ok(old >= DRIFT4.old, `${tag}: ${(old * 100).toFixed(0)}% aged 29 or over`);
+      }
       for (const d of [0, 1, 2]) {
         const res = S.res[d].flat();
         assert.equal(res.length, 380, `${tag}: every match played`);

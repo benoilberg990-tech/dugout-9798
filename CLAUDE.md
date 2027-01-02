@@ -6,8 +6,13 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
 ## Commands
 
 - `npm start` - play locally at http://localhost:8080 (modules don't load from `file://`)
-- `npm test` - lint, then unit, balance and golden tests (about two minutes; the balance test alone
+- `npm test` - lint, then unit, balance and golden tests (about five minutes; the balance test alone
   plays eight seasons). Run after every change.
+- `npm run drift` - four worlds x ten seasons against their own first season (`tools/drift.mjs`,
+  targets `DRIFT`; about four minutes, not part of `npm test`): each division's starters, the age
+  mix, squads, Premier wages, ability against reputation and hidden gems. Run after anything that
+  changes who is generated, develops, retires, renews or signs. `node tools/drift.mjs 1 6` plays
+  one world and prints every season.
 - `npm run test:ui` - browser smoke test through every screen. Run before pushing UI changes.
   First time: `npx playwright install chromium`.
 - `npm run golden` - rewrite `tests/golden.json` (only when a behaviour change is intended).
@@ -58,7 +63,8 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
     matches, a straight red 3, two bookings 1), and the summer reset (`cardSummer`). A ban
     counts down one for each match his club plays, league or cup. Anything that picks players
     must skip `p.sb` (`pool` does).
-  - `world.js` world generation. `match.js` matches (in periods between injuries, with
+  - `world.js` world generation. Names in use (`USED`, `pname`) follow `S.pl`, rebuilt when the
+    state has changed since the last name, so a restored snapshot picks the same names and draws. `match.js` matches (in periods between injuries, with
     substitutes, always broken at half-time), ratings, crowds, tables. `playG` is the match as a
     generator: with `setHT(true)` your league, cup or play-off match yields at half-time for your changes
     (`{mt, subs: [[off, on]]}`, 's' events), and again before extra time (`ph: 'et'`; changes from
@@ -156,7 +162,14 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
   - `season.js` the week (`advance`), board, summer rollover (three up and three down between
     each pair of divisions; relegation clauses: 25% off every contract at a relegated club;
     forms Division Two for older saves, electing its three strongest clubs), development,
-    `startCareer`. `upNext()` is your next match (`{k: l/c/p, h, a, t, lab}`; `oppOf(m)` the
+    `startCareer`. Keeping the world's standard steady (`npm run drift`; `VET`, `GRAD`, `RENEW` in
+    data.js): AI clubs decide their ending contracts together, best first (a veteran of `VET.age`
+    up to the squad's middle gets a year at a time; a club under `SELL.keep` keeps anyone within
+    `VET.short`), at his market rate up or down, never below `RENEW.cut` of the old wage; the
+    summer's free cut goes oldest first from `VET.free`, the pool is topped up to `VET.gen`, and in
+    the season one new free agent a week while there are fewer than `VET.low`; `GRAD.n` + `GRAD.p`
+    graduates a club, potential `GRAD.e` under `genPA`, the reputation scale flatter above
+    `GRAD.piv`. A player generated under 24 starts `young()` (world.js) under the standard. `upNext()` is your next match (`{k: l/c/p, h, a, t, lab}`; `oppOf(m)` the
     opponent) for the Match day screen (`views/pre.js`, before every match unless `S.pmo`).
     `advance({half: true})` stops after your midweek cup tie when you also play on Saturday
     (`S.hw` = half-way through the week; the next `advance()` plays the rest). Without `half`
@@ -505,7 +518,9 @@ modules, no build step, hosted on GitHub Pages. Ben plays it on his Mac only (no
    change the key, and tell the player on the new game screen.
 3. **Keep the balance tests green.** Targets: 2.2-3.2 goals a game, home win share 0.36-0.56,
    champions on 60-110 points, bottom AI club on 8-42, squads 13-32, 40-150 free agents, all in
-   each of the three divisions; the richest Premier club under £60m.
+   each of the three divisions; the richest Premier club under £60m; by the fourth season the
+   Premier's starters within 5% of the first season's, the lower divisions' within 8% (they
+   still creep up: BACKLOG), and at least 20% of English players 29 or over.
    If a feature moves these on purpose, adjust the range and explain why in the commit.
 4. **Player-facing text**: UK spelling, single dashes (never em dashes), plain words,
    money as `money()` (£250k, £1.2m), dates as `fmtD()` (Sat 9.8.97).
